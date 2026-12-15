@@ -487,12 +487,14 @@ function backHTML(i){
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 <div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
 <div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
-<div class="links">${c.t?`<a href="https://www.tcgplayer.com/product/${esc(c.t)}" target="_blank" rel="noopener">Bei TCGPlayer</a>`:''}<a href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${q}" target="_blank" rel="noopener">Bei Cardmarket</a></div>`;
+<div class="links">${c.t?`<a href="https://www.tcgplayer.com/product/${esc(c.t)}" target="_blank" rel="noopener">Bei TCGPlayer</a>`:''}<a href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${q}" target="_blank" rel="noopener">Bei Cardmarket</a></div>
+${has(c.k)?'':`<button class="ib gold" id="dTrade" style="width:100%;margin-top:9px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>Was kann ich dafür tauschen?</button>`}`;
 }
 function bindBack(i){
   $('#dHave').onclick=()=>{setHave(i,!has(CARDS[i].k));if(!has(CARDS[i].k)&&dups(CARDS[i].k))setDup(i,0);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dMinus').onclick=()=>{setDup(i,dups(CARDS[i].k)-1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dPlus').onclick=()=>{setDup(i,dups(CARDS[i].k)+1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
+  const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
   const vw=innerWidth,vh=innerHeight;
@@ -849,12 +851,45 @@ function suggestions(){
   return {single,combos:combos.slice(0,6),count:tr.length};
 }
 
+// Umgekehrte Sicht: welche eigenen Karten passen zu EINER gewünschten Karte
+function offersFor(i){
+  const c=CARDS[i],v=tv30(c),tr=tradables();
+  if(v==null)return {v:null,single:[],combos:[]};
+  const single=[];
+  for(const t of tr){
+    if(t.v==null||t.v<1)continue;
+    const d=(v-t.v)/t.v,r=rate(d);if(r)single.push({t,d,r,score:r[2]+Math.abs(d)});
+  }
+  single.sort((a,b)=>a.score-b.score);
+  const units=[];
+  for(const t of tr){if(t.v==null||t.v<0.5||t.v>=v)continue;for(let q=0;q<Math.min(t.qty,3);q++)units.push(t)}
+  units.sort((a,b)=>b.v-a.v);const U=units.slice(0,40),combos=[],seen=new Set();
+  const push=(parts,sum)=>{const d=(v-sum)/sum;if(Math.abs(d)>.15)return;const key=parts.map(p=>p.key).sort().join('|');if(seen.has(key))return;seen.add(key);combos.push({parts,sum,d})};
+  for(let a=0;a<U.length;a++)for(let b=a+1;b<U.length;b++){
+    push([U[a],U[b]],U[a].v+U[b].v);
+    for(let k=b+1;k<U.length&&k<b+15;k++)push([U[a],U[b],U[k]],U[a].v+U[b].v+U[k].v);
+  }
+  combos.sort((x,y)=>(x.parts.length-y.parts.length)*0.05+Math.abs(x.d)-Math.abs(y.d));
+  return {v,single:single.slice(0,10),combos:combos.slice(0,6)};
+}
+let forI=-1;
 let ttab='sug',tSort=LS.get('pb30.tsort','p-d');
 function trImg(src,fb){if(!src)return '<span class="noimg"></span>';return `<img loading="lazy" alt="" src="${esc(src)}"${fb?` data-fb="${esc(fb)}"`:''}>`}
 function renderTrade(){
   const body=$('#tBody');
   document.querySelectorAll('#tTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tt===ttab));
-  if(ttab==='list'){
+  if(ttab==='for'&&forI>=0){
+    const c=CARDS[forI],o=offersFor(forI),de=deName(c);
+    const tRow=x=>`<div class="tcard">${x.t.kind==='dup'?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></div></div>`;
+    body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
+<div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc(c.v==='Holo'?c.r:c.v)} · Seite ${POS[forI].p+1}</span></div><b>${fmt(o.v)}</b></div></div>
+${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Einstellungen die Preise neu oder schau später noch einmal.</p>':`
+<div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
+${o.single.map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 %).</p>'}
+<div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
+${o.combos.map(cb=>{const r=rate(cb.d)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${cb.d>=0?'+':''}${Math.round(cb.d*100)} %</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 %).</p>'}
+<p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
+  }else if(ttab==='list'){
     const tr=sortRows(tradables(),tSort,t=>t.v,t=>t.rar),tot=tr.reduce((s,t)=>s+(t.v||0)*t.qty,0);
     const row=t=>`<div class="tcard">${t.kind==='dup'?`<button class="lim" data-open="${t.i}" aria-label="Karte ansehen">${trImg(t.img,t.fb)}</button>`:trImg(t.img,t.fb)}<div class="t"><b>${esc(t.n)}${t.de?` <i>${esc(t.de)}</i>`:''}</b><span>${esc(t.sub)}${t.rar?' · '+esc(t.rar):''}</span></div><div class="v">${fmt(t.v)}</div><div class="mini">${t.kind==='t'?`<button data-tq="${esc(t.id)}" data-dq="-1" aria-label="Eins weniger">−</button><b>${t.qty}</b><button data-tq="${esc(t.id)}" data-dq="1" aria-label="Eins mehr">+</button>`:`<button data-ld="${t.i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${t.qty}</b><button data-ld="${t.i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button>`}</div></div>`;
     body.innerHTML=`<div class="lvtool"><div class="sum">${tr.reduce((s,t)=>s+t.qty,0)} Karten · ${fmt(tot)}</div><select id="tSort" aria-label="Sortierung">${sortOpts(tSort)}</select></div>
@@ -1176,6 +1211,7 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}finishScan()}
   });
   $('#bTrade').onclick=()=>{openSheet('#shTrade');renderTrade()};
+  $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0}});
   $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
   $('#tTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b){ttab=b.dataset.tt;renderTrade()}};
   $('#tBody').addEventListener('click',e=>{
