@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>30th Binder</title>
+<meta name="theme-color" content="#0e1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="30th Binder">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0c10;--bar:#0e1016;--ink:#eef0f4;--mute:#9aa1ad;--line:#262a33;--binder:#17191f;--pocket:#21242c;--gold:#f2c14e;--gold2:#c8952a;--red:#e5484d;--ok:#46c37b;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#151820;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--bar);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+.row{display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:20px;line-height:1.1;font-weight:800;letter-spacing:.2px;flex:1}
+.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0}
+.ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
+.ib svg{width:20px;height:20px;flex:none}
+.ib.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.ib:disabled{opacity:.6}
+.prog{margin-top:6px;display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+.prog b{font-size:22px;color:var(--ink);font-weight:800}
+.prog .pct{margin-left:auto;color:var(--gold);font-weight:700}
+.bar{height:6px;border-radius:6px;background:#1d2029;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .4s}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.money div{background:#141720;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
+.money span{display:block;font-size:12px;color:var(--mute)}
+.money b{font-size:15px;font-weight:700;white-space:nowrap}
+.pinfo{margin-top:8px;font-size:12px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pinfo .ib{height:38px}
+.dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;flex:none}
+.dot.ok{background:var(--ok)}.dot.busy{background:var(--gold)}.dot.err{background:var(--red)}
+</style>
+<header class="top">
+  <div class="row">
+    <h1>30th Celebration<small>Grand-Master-Set-Binder · 3×3</small></h1>
+    <button class="ib" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
+    <button class="ib" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  </div>
+  <div class="prog"><b id="cnt">0</b><span>von <span id="tot">288</span> Karten</span><span class="pct" id="pct">0 %</span></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="money">
+    <div><span>Im Binder</span><b id="vHave">–</b></div>
+    <div><span>Fehlt noch</span><b id="vMiss">–</b></div>
+    <div><span>Doppelte</span><b id="vDup">–</b></div>
+  </div>
+  <div class="pinfo">
+    <button class="ib gold" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button>
+    <span id="priceInfo">Noch keine Preise geladen</span>
+    <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center"><i class="dot" id="syncDot"></i><span id="syncTxt">Nur lokal</span></span>
+  </div>
+</header>
+
+<style>
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
+.nav .lbl{flex:1;text-align:center;font-weight:700}
+.nav .lbl small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:6px 14px 8px;container-type:size}
+.cover{display:none}
+.sheet{width:min(100%,calc(100cqh * .7),620px);background:var(--binder);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 1px #2a2e38,0 10px 30px #0008;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
+.sheet::before{content:"";position:absolute;left:-7px;top:12%;bottom:12%;width:4px;border-radius:4px;background:repeating-linear-gradient(#3a3f4b 0 14px,transparent 14px 40px)}
+.slot{position:relative;aspect-ratio:63/88;border-radius:7px;background:var(--pocket);overflow:hidden;box-shadow:inset 0 0 0 1px #2d313b}
+.slot::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff14 0,transparent 35%,transparent 70%,#ffffff0a 100%);pointer-events:none}
+.slot img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .3s,opacity .3s}
+.slot.empty{background:transparent;box-shadow:inset 0 0 0 1px #2a2e38;border:1px dashed #2f3440}
+.slot.empty::after{display:none}
+.slot .cardbtn{position:absolute;inset:0;border:0;background:none;padding:0}
+.slot.have img{filter:grayscale(1) brightness(.75);opacity:.55}
+.chk{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#0009;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
+.chk::before{content:"";position:absolute;inset:-7px}
+.chk svg{width:16px;height:16px;opacity:0}
+.have .chk{background:var(--gold);border-color:var(--gold);color:#1a1405}
+.have .chk svg{opacity:1}
+.dup{position:absolute;left:4px;bottom:4px;background:var(--red);color:#fff;font-weight:700;font-size:12px;border-radius:9px;padding:1px 7px;z-index:2}
+.dup:empty{display:none}
+.nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
+.have .nm{opacity:1}
+.dots{display:flex;gap:6px;overflow-x:auto;padding:4px 14px calc(10px + env(safe-area-inset-bottom));scrollbar-width:none}
+.dots::-webkit-scrollbar{display:none}
+.dots button{flex:none;min-width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#141720;font-size:13px;font-weight:500;position:relative;overflow:hidden}
+.dots button i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
+.dots button.full{background:#2a2412;border-color:var(--gold2);color:var(--gold)}
+.dots button.cur{outline:2px solid var(--ink);outline-offset:-2px}
+@media (min-width:900px){
+  .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:24px;align-items:end}
+  .top>.row{grid-column:1}.top .prog,.top .bar{grid-column:1}.top .money{grid-column:2;grid-row:1/3}.top .pinfo{grid-column:2}
+  .pg{flex-basis:50%;scroll-snap-align:none;justify-content:flex-start;padding-left:22px}.pg.sa{scroll-snap-align:start;justify-content:flex-end;padding-right:22px;padding-left:14px}
+  .cover{display:flex}
+  .cover .sheet{background:repeating-linear-gradient(45deg,#15171c 0 10px,#17191f 10px 20px);display:flex;align-items:center;justify-content:center;color:#3a3f4b;font-weight:800;font-size:28px;aspect-ratio:3*63/(3*88)}
+}
+</style>
+<main>
+  <div class="nav">
+    <button class="ib" id="prev" aria-label="Vorherige Seite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="lbl" id="pageLbl">Seite 1<small>0 von 9</small></div>
+    <button class="ib" id="next" aria-label="Nächste Seite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div class="track" id="track" aria-label="Binderseiten"></div>
+  <nav class="dots" id="dots" aria-label="Seitenübersicht"></nav>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:#05060acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
+.ov.on{opacity:1}
+.flip{position:fixed;perspective:1400px;transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-origin:0 0}
+.flip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.flip.turned .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.front{background:#1a1d24;box-shadow:0 20px 60px #000c}
+.front img{width:100%;height:100%;object-fit:cover;display:block}
+.front .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:#000b;color:#fff;font-size:12px;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.back{transform:rotateY(180deg);background:linear-gradient(160deg,#1d2130,#12141b 60%);border:2px solid var(--gold2);box-shadow:0 20px 60px #000c;display:flex;flex-direction:column}
+.back .bd{flex:1;overflow:auto;padding:14px 14px 10px}
+.back h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}
+.back .sub{color:var(--gold);font-weight:700;font-size:13px;margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.tags span{font-size:11.5px;background:#ffffff12;border-radius:6px;padding:2px 7px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px;margin:6px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:500}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.prices div{background:#0d0f15;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.prices span{display:block;font-size:11px;color:var(--mute)}
+.prices b{font-size:17px}
+.prices small{display:block;font-size:11px;color:var(--mute)}
+.own{display:flex;gap:8px;align-items:center;margin-top:8px}
+.own .tg{flex:1;height:44px;border-radius:11px;border:1px solid var(--line);background:#0d0f15;font-weight:700}
+.own .tg.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#0d0f15}
+.step button{width:40px;height:42px;border:0;background:none;font-size:20px}
+.step b{min-width:22px;text-align:center}
+.step span{font-size:11px;color:var(--mute);padding-right:8px}
+.links{display:flex;gap:8px;margin-top:9px}
+.links a{flex:1;text-align:center;font-size:12.5px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+.back .ft{display:flex;border-top:1px solid var(--line)}
+.back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
+.xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
+</style>
+<div class="ov" id="ov" hidden>
+  <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
+  <div class="flip" id="flip">
+    <div class="in">
+      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="hint">Tippen zum Umdrehen</span></div>
+      <div class="face back"><div class="bd" id="fBack"></div><div class="ft"><button id="fTurn">Karte ansehen</button></div></div>
+    </div>
+  </div>
+</div>
+
+<style>
+.sh{position:fixed;inset:0;z-index:40;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sh .pn{width:100%;max-width:620px;max-height:88dvh;background:#12141b;border:1px solid var(--line);border-radius:18px 18px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sh header{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
+.sh header h2{margin:0;font-size:19px;flex:1}
+.sh .ct{overflow:auto;padding:4px 16px 16px}
+.tabs{display:flex;gap:6px;padding:0 16px 8px}
+.tabs button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
+.tabs button.on{background:var(--ink);color:#111}
+.sum{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1d2029;width:100%;border-left:0;border-right:0;border-top:0;background:none;text-align:left}
+.li img{width:38px;aspect-ratio:63/88;object-fit:cover;border-radius:4px;flex:none;background:var(--pocket)}
+.li .t{flex:1}
+.li .t b{display:block;font-weight:500;font-size:14px}
+.li .t span{font-size:12px;color:var(--mute)}
+.li .p{font-weight:700;font-size:14px;white-space:nowrap}
+.li.have .t b{color:var(--mute);text-decoration:line-through}
+.fld{margin:10px 0}
+.fld label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.hlp{font-size:13px;color:var(--mute);margin:6px 0}
+.hlp a{color:var(--gold)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btns .ib{flex:1}
+.seg{display:flex;gap:6px}
+.seg label{flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
+.seg input{width:auto}
+h3{font-size:15px;margin:18px 0 4px}
+.toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#f4f5f7;color:#111;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:500;opacity:0;transition:.3s;z-index:90;max-width:90vw;text-align:center;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="sh" id="shList" hidden>
+  <div class="pn" role="dialog" aria-label="Liste">
+    <header><h2>Karten</h2><button class="ib" data-close aria-label="Schließen">×</button></header>
+    <div class="tabs"><button data-tab="miss" class="on">Fehlt</button><button data-tab="dup">Doppelt</button><button data-tab="all">Alle</button></div>
+    <div style="padding:0 16px 6px"><input id="q" type="search" placeholder="Name oder Nummer suchen" autocomplete="off"></div>
+    <div class="ct"><div class="sum" id="lSum"></div><div id="lBody"></div></div>
+  </div>
+</div>
+
+<div class="sh" id="shSet" hidden>
+  <div class="pn" role="dialog" aria-label="Einstellungen">
+    <header><h2>Einstellungen</h2><button class="ib" data-close aria-label="Schließen">×</button></header>
+    <div class="ct">
+      <h3>Synchronisierung über GitHub</h3>
+      <p class="hlp" id="sStat">Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.</p>
+      <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" autocomplete="off" autocapitalize="off"></div>
+      <div class="fld"><label for="sRepo">Repository</label><input id="sRepo" autocomplete="off" autocapitalize="off"></div>
+      <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+      <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“. Er bleibt nur auf diesem Gerät gespeichert.</p>
+      <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button><button class="ib" id="sOff">Trennen</button></div>
+      <h3>Preisquelle für die Summen</h3>
+      <div class="seg"><label><input type="radio" name="src" value="tcg"> TCGPlayer</label><label><input type="radio" name="src" value="cm"> Cardmarket</label></div>
+      <h3>Datensicherung</h3>
+      <div class="btns"><button class="ib" id="sCopy">Sicherung kopieren</button><button class="ib" id="sImpBtn">Sicherung einfügen</button></div>
+      <div id="sImpBox" hidden><textarea id="sImp" rows="4" placeholder="Sicherung hier einfügen"></textarea><div class="btns"><button class="ib gold" id="sImpGo">Übernehmen</button></div></div>
+      <h3>Quellen</h3>
+      <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
+const usd=new Intl.NumberFormat('de-DE',{style:'currency',currency:'USD'});
+const ICON_CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+
+let D=null,CARDS=[],PAGES=[],POS={};
+let S=LS.get('pb30.state',{h:{},d:{}});
+let P=LS.get('pb30.prices',null);
+let CFG=LS.get('pb30.cfg',{});
+let SRC=LS.get('pb30.src','tcg');
+let dirty=new Set(LS.get('pb30.dirty',[]));
+let sha={state:null,prices:null};
+
+const tcgImg=(c,big)=>c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:c.img;
+const has=k=>!!S.h[k];
+const dups=k=>S.d[k]||0;
+function price(c){
+  const p=P&&P.p&&P.p[c.k];if(!p)return null;
+  const t=p.u!=null&&P.usdEur?p.u*P.usdEur:null, m=p.c??null;
+  return SRC==='cm'?(m??t):(t??m);
+}
+const fmt=v=>v==null?'–':eur.format(v);
+
+/* ---------- Binder ---------- */
+function slotHTML(i){
+  if(i<0)return '<div class="slot empty"></div>';
+  const c=CARDS[i];
+  return `<div class="slot${has(c.k)?' have':''}" data-i="${i}">
+<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}">
+<button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
+<button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
+<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span>
+<span class="nm">${esc(c.n)}</span></div>`;
+}
+function buildBinder(){
+  const tr=$('#track');
+  tr.innerHTML='<section class="pg cover sa" aria-hidden="true"><div class="sheet">30</div></section>'+
+    PAGES.map((p,pi)=>`<section class="pg${pi%2===1?' sa':''}" data-p="${pi}" aria-label="Seite ${pi+1}"><div class="sheet">${p.map(slotHTML).join('')}</div></section>`).join('');
+  tr.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}},{once:false}));
+  $('#dots').innerHTML=PAGES.map((p,pi)=>`<button data-go="${pi}" aria-label="Seite ${pi+1}">${pi+1}<i></i></button>`).join('');
+}
+function refreshSlot(i){
+  const el=document.querySelector(`.slot[data-i="${i}"]`);if(!el)return;
+  const c=CARDS[i];el.classList.toggle('have',has(c.k));
+  el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
+  el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
+}
+function wide(){return matchMedia('(min-width:900px)').matches}
+function curPage(){
+  const tr=$('#track'),w=tr.clientWidth;
+  if(wide()){const x=Math.round(tr.scrollLeft/(w/2));return Math.max(0,x-1)}
+  return Math.round(tr.scrollLeft/w);
+}
+function goPage(pi,smooth=true){
+  const tr=$('#track'),w=tr.clientWidth;
+  const left=wide()?(Math.floor((pi+1)/2)*2)*(w/2):pi*w;
+  tr.scrollTo({left,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
+}
+function pageStats(pi){const ks=PAGES[pi].filter(i=>i>=0);return [ks.filter(i=>has(CARDS[i].k)).length,ks.length]}
+function updNav(){
+  const pi=curPage();
+  if(wide()){
+    const a=pi%2===0?pi-1:pi, b=a+1;
+    const parts=[a,b].filter(x=>x>=0&&x<PAGES.length);
+    const st=parts.map(pageStats);
+    $('#pageLbl').innerHTML=`${parts.length>1?'Seiten '+(parts[0]+1)+'–'+(parts[1]+1):'Seite '+(parts[0]+1)}<small>${st.reduce((s,x)=>s+x[0],0)} von ${st.reduce((s,x)=>s+x[1],0)}</small>`;
+    document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('cur',parts.includes(i)));
+  }else{
+    const [h,n]=pageStats(pi);
+    $('#pageLbl').innerHTML=`Seite ${pi+1} von ${PAGES.length}<small>${h} von ${n} im Binder</small>`;
+    document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('cur',i===pi));
+  }
+  const cur=document.querySelector('#dots .cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
+}
+function updDots(){
+  document.querySelectorAll('#dots button').forEach((b,pi)=>{const [h,n]=pageStats(pi);b.classList.toggle('full',h===n);b.querySelector('i').style.width=(h/n*100)+'%'});
+}
+function updStats(){
+  let n=0,vh=0,vm=0,vd=0;
+  for(const c of CARDS){const p=price(c);if(has(c.k)){n++;vh+=p||0}else vm+=p||0;vd+=(p||0)*dups(c.k)}
+  $('#cnt').textContent=n;$('#tot').textContent=CARDS.length;
+  const pc=CARDS.length?n/CARDS.length*100:0;
+  $('#pct').textContent=pc.toFixed(pc<10?1:0).replace('.',',')+' %';
+  $('#barFill').style.width=pc+'%';
+  const any=P&&P.p;
+  $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
+  $('#priceInfo').textContent=P&&P.updated?`Preise vom ${new Date(P.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${SRC==='cm'?'Cardmarket':'TCGPlayer'}`:'Noch keine Preise geladen';
+  updDots();updNav();
+}
+
+/* ---------- State changes ---------- */
+function setHave(i,v){
+  const k=CARDS[i].k;
+  if(v)S.h[k]=1;else delete S.h[k];
+  changed(k);refreshSlot(i);updStats();
+}
+function setDup(i,n){
+  const k=CARDS[i].k;n=Math.max(0,Math.min(99,n));
+  if(n)S.d[k]=n;else delete S.d[k];
+  if(n&&!S.h[k])S.h[k]=1;
+  changed(k);refreshSlot(i);updStats();
+}
+function changed(k){dirty.add(k);saveLocal();schedulePush()}
+function saveLocal(){LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
+
+/* ---------- Detail (enlarge + flip) ---------- */
+let openI=-1,openFrom=null;
+function backHTML(i){
+  const c=CARDS[i],p=P&&P.p&&P.p[c.k],pg=POS[i];
+  const tE=p&&p.u!=null&&P.usdEur?p.u*P.usdEur:null;
+  const q=encodeURIComponent(c.n);
+  return `<h2>${esc(c.n)}</h2><div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
+<div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:'<span>Holo</span>'}</div>
+<div class="prices">
+ <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
+ <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':'kein Preis'}</small></div>
+</div>
+<dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
+<div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
+<div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
+<div class="links">${c.t?`<a href="https://www.tcgplayer.com/product/${esc(c.t)}" target="_blank" rel="noopener">Bei TCGPlayer</a>`:''}<a href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${q}" target="_blank" rel="noopener">Bei Cardmarket</a></div>`;
+}
+function bindBack(i){
+  $('#dHave').onclick=()=>{setHave(i,!has(CARDS[i].k));if(!has(CARDS[i].k)&&dups(CARDS[i].k))setDup(i,0);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
+  $('#dMinus').onclick=()=>{setDup(i,dups(CARDS[i].k)-1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
+  $('#dPlus').onclick=()=>{setDup(i,dups(CARDS[i].k)+1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
+}
+function targetRect(){
+  const vw=innerWidth,vh=innerHeight;
+  let w=Math.min(vw*.86,380),h=w*88/63;
+  if(h>vh*.8){h=vh*.8;w=h*63/88}
+  return {x:(vw-w)/2,y:(vh-h)/2,w,h};
+}
+function openCard(i,fromEl){
+  const c=CARDS[i];openI=i;openFrom=fromEl;
+  const ov=$('#ov'),fl=$('#flip');
+  $('#fImg').src=tcgImg(c,true);$('#fImg').alt=c.n;
+  $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
+  $('#fBack').innerHTML=backHTML(i);bindBack(i);
+  const T=targetRect();
+  Object.assign(fl.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});
+  fl.classList.remove('turned');
+  const r=fromEl?fromEl.getBoundingClientRect():null;
+  fl.style.transform=r?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
+  ov.hidden=false;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ov.classList.add('on');fl.style.transition='';fl.style.transform='none';
+    setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520);
+  }));
+}
+function closeCard(){
+  if(openI<0)return;
+  const ov=$('#ov'),fl=$('#flip'),T=targetRect();
+  const el=document.querySelector(`.slot[data-i="${openI}"]`);
+  fl.classList.remove('turned');
+  const r=el?el.getBoundingClientRect():null;
+  fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
+  ov.classList.remove('on');
+  openI=-1;
+  setTimeout(()=>{if(openI<0)ov.hidden=true},450);
+}
+
+/* ---------- Lists ---------- */
+let tab='miss';
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();
+  let rows=CARDS.map((c,i)=>({c,i}));
+  if(tab==='miss')rows=rows.filter(r=>!has(r.c.k));
+  if(tab==='dup')rows=rows.filter(r=>dups(r.c.k)>0);
+  if(q)rows=rows.filter(r=>(r.c.n+' '+r.c.no+' '+r.c.v+' '+r.c.c).toLowerCase().includes(q));
+  if(tab!=='all')rows.sort((a,b)=>(price(b.c)||0)-(price(a.c)||0));
+  const tot=rows.reduce((s,r)=>s+(price(r.c)||0)*(tab==='dup'?dups(r.c.k):1),0);
+  $('#lSum').textContent=`${rows.length} Karten`+(P&&P.p?` · ${fmt(tot)}`:'')+(tab!=='all'?' · nach Preis sortiert':'');
+  $('#lBody').innerHTML=rows.slice(0,300).map(({c,i})=>`<button class="li${has(c.k)?' have':''}" data-open="${i}"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}"><span class="t"><b>${esc(c.n)}${tab==='dup'?' ×'+dups(c.k):''}</b><span>${esc(c.no)} · ${esc(c.v==='Holo'?c.r:c.v)} · S. ${POS[i].p+1}</span></span><span class="p">${fmt(price(c))}</span></button>`).join('')||'<p class="hlp">Keine Karten gefunden.</p>';
+}
+
+/* ---------- Toast ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ---------- Prices (TCGdex) ---------- */
+let busyPrice=false;
+async function refreshPrices(){
+  if(busyPrice)return;busyPrice=true;
+  const b=$('#bPrice'),bt=$('#bPriceTxt');b.disabled=true;
+  try{
+    bt.textContent='Kurs …';
+    let rate=null;
+    try{const j=await fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json());rate=j&&j.rates&&j.rates.EUR}catch(e){}
+    if(!rate&&P&&P.usdEur)rate=P.usdEur;
+    if(!rate)throw new Error('Wechselkurs nicht erreichbar');
+    const ids=[...new Set(CARDS.filter(c=>c.x).map(c=>c.x))];
+    const res={};let done=0,fail=0;
+    const q=ids.slice();
+    async function worker(){
+      while(q.length){
+        const id=q.shift();
+        try{
+          const r=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(id));
+          if(!r.ok)throw 0;
+          const j=await r.json();const pr=j.pricing||{};
+          let u=null;const tp=pr.tcgplayer||{};
+          for(const key of ['holofoil','normal',...Object.keys(tp)]){const v=tp[key];if(v&&typeof v==='object'&&v.marketPrice!=null){u=v.marketPrice;break}}
+          if(u==null)for(const key of Object.keys(tp)){const v=tp[key];if(v&&typeof v==='object'&&(v.midPrice??v.lowPrice)!=null){u=v.midPrice??v.lowPrice;break}}
+          const cm=pr.cardmarket||{};
+          const m=cm.trend||cm.avg7||cm.avg||cm.avg30||null;
+          res[id]={u,c:m};
+        }catch(e){fail++}
+        done++;bt.textContent=`Preise ${done}/${ids.length}`;
+      }
+    }
+    await Promise.all(Array.from({length:8},worker));
+    if(fail===ids.length)throw new Error('Preis-Server nicht erreichbar');
+    const p={};
+    for(const c of CARDS){
+      let r=c.x&&res[c.x];
+      if(!r&&c.x&&P&&P.p&&P.p[c.k]){p[c.k]=P.p[c.k];continue}
+      if(!r)continue;
+      const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;
+      if(e.u!=null||e.c!=null)p[c.k]=e;
+    }
+    P={updated:new Date().toISOString(),usdEur:rate,p};
+    LS.set('pb30.prices',P);updStats();if(!$('#shList').hidden)renderList();
+    toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
+    pushPrices();
+  }catch(e){toast('Preise konnten nicht geladen werden: '+e.message)}
+  finally{busyPrice=false;b.disabled=false;bt.textContent='Preise aktualisieren'}
+}
+
+/* ---------- GitHub sync ---------- */
+const connected=()=>!!(CFG.owner&&CFG.repo&&CFG.token);
+const BR='sync';
+function syncUI(state,msg){
+  const d=$('#syncDot');d.className='dot '+(state||'');
+  $('#syncTxt').textContent=msg;
+  $('#sStat').textContent=connected()?`Verbunden mit ${CFG.owner}/${CFG.repo} · ${msg}`:'Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.';
+}
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+CFG.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===404)return {status:404};
+  const j=r.status===204?{}:await r.json().catch(()=>({}));
+  return {status:r.status,ok:r.ok,j};
+}
+const b64e=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(o)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const repoPath=()=>`/repos/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}`;
+async function ensureBranch(){
+  const r=await gh(repoPath()+'/git/ref/heads/'+BR);
+  if(r.status!==404)return true;
+  const repo=await gh(repoPath());if(!repo.ok)throw new Error('Repository nicht gefunden oder Token ohne Zugriff');
+  const base=await gh(repoPath()+'/git/ref/heads/'+encodeURIComponent(repo.j.default_branch));
+  if(!base.ok)throw new Error('Repository ist noch leer');
+  const c=await gh(repoPath()+'/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/'+BR,sha:base.j.object.sha})});
+  if(!c.ok)throw new Error('Sync-Zweig konnte nicht angelegt werden (Token-Rechte?)');
+  return true;
+}
+async function readFile(name){
+  const r=await gh(repoPath()+'/contents/'+name+'?ref='+BR);
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error(r.status===401?'Token ungültig':r.status===403?'Token ohne Berechtigung':'GitHub-Fehler '+r.status);
+  let txt;
+  if(r.j.content)txt=b64d(r.j.content);
+  else{const raw=await fetch(r.j.download_url,{cache:'no-store'});txt=await raw.text()}
+  return {sha:r.j.sha,data:JSON.parse(txt)};
+}
+async function writeFile(name,obj,prevSha,msg){
+  const body={message:msg,content:b64e(JSON.stringify(obj)),branch:BR};if(prevSha)body.sha=prevSha;
+  const r=await gh(repoPath()+'/contents/'+name,{method:'PUT',body:JSON.stringify(body)});
+  if(r.ok)return r.j.content.sha;
+  const e=new Error('GitHub-Fehler '+r.status);e.status=r.status;throw e;
+}
+let pushT=null,pushing=false,again=false;
+function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}syncUI('busy','Ungespeichert …');clearTimeout(pushT);pushT=setTimeout(pushState,1500)}
+function mergeRemote(remote){
+  const m={h:{...(remote.h||{})},d:{...(remote.d||{})}};
+  for(const k of dirty){if(S.h[k])m.h[k]=1;else delete m.h[k];if(S.d[k])m.d[k]=S.d[k];else delete m.d[k]}
+  S=m;
+}
+async function pullState(){
+  if(!connected())return;
+  syncUI('busy','Lade …');
+  try{
+    await ensureBranch();
+    const f=await readFile('state.json');
+    if(f){sha.state=f.sha;mergeRemote(f.data);saveLocal();rerenderAll()}
+    else{for(const k of Object.keys(S.h).concat(Object.keys(S.d)))dirty.add(k)}
+    const pf=await readFile('prices.json').catch(()=>null);
+    if(pf){sha.prices=pf.sha;if(!P||!P.updated||pf.data.updated>P.updated){P=pf.data;LS.set('pb30.prices',P);updStats()}}
+    if(dirty.size||!f)await pushState();else syncUI('ok','Synchronisiert');
+  }catch(e){syncUI('err',e.message)}
+}
+async function pushState(){
+  if(!connected())return;
+  if(pushing){again=true;return}
+  pushing=true;const sending=new Set(dirty);dirty.clear();saveLocal();
+  syncUI('busy','Speichere …');
+  try{
+    for(let t=0;t<3;t++){
+      try{
+        sha.state=await writeFile('state.json',{v:1,h:S.h,d:S.d,at:new Date().toISOString()},sha.state,'Binder aktualisiert');
+        syncUI('ok','Synchronisiert');break;
+      }catch(e){
+        if(e.status===409||e.status===422){
+          for(const k of sending)dirty.add(k);
+          const f=await readFile('state.json');sha.state=f?f.sha:null;if(f){mergeRemote(f.data);rerenderAll()}
+          for(const k of dirty)sending.add(k);dirty.clear();
+          if(t===2)throw e;
+        }else throw e;
+      }
+    }
+  }catch(e){for(const k of sending)dirty.add(k);saveLocal();syncUI('err','Nicht gespeichert – '+e.message)}
+  finally{pushing=false;if(again){again=false;pushState()}}
+}
+async function pushPrices(){
+  if(!connected()||!P)return;
+  try{
+    await ensureBranch();
+    if(!sha.prices){const f=await readFile('prices.json');sha.prices=f?f.sha:null}
+    try{sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}
+    catch(e){if(e.status===409||e.status===422){const f=await readFile('prices.json');sha.prices=f?f.sha:null;sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}else throw e}
+  }catch(e){syncUI('err','Preise nicht synchronisiert')}
+}
+function rerenderAll(){CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(openI>=0){$('#fBack').innerHTML=backHTML(openI);bindBack(openI)}if(!$('#shList').hidden)renderList()}
+
+/* ---------- Sheets ---------- */
+function openSheet(id){$(id).hidden=false}
+function closeSheets(){document.querySelectorAll('.sh').forEach(s=>s.hidden=true)}
+function fillSettings(){
+  const gp=location.hostname.endsWith('.github.io');
+  $('#sOwner').value=CFG.owner||(gp?location.hostname.split('.')[0]:'');
+  $('#sRepo').value=CFG.repo||(gp?location.pathname.split('/').filter(Boolean)[0]||'':'');
+  $('#sTok').value=CFG.token||'';
+  document.querySelectorAll('input[name=src]').forEach(r=>r.checked=r.value===SRC);
+  syncUI($('#syncDot').className.replace('dot','').trim(),$('#syncTxt').textContent);
+}
+
+/* ---------- Events ---------- */
+function bind(){
+  const tr=$('#track');
+  tr.addEventListener('click',e=>{
+    const slot=e.target.closest('.slot[data-i]');if(!slot)return;
+    const i=+slot.dataset.i;
+    if(e.target.closest('.chk')){setHave(i,!has(CARDS[i].k));return}
+    openCard(i,slot);
+  });
+  let st;tr.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{updNav();LS.set('pb30.page',curPage())},80)},{passive:true});
+  $('#prev').onclick=()=>goPage(Math.max(0,curPage()-(wide()?2:1)));
+  $('#next').onclick=()=>goPage(Math.min(PAGES.length-1,curPage()+(wide()?2:1)));
+  $('#dots').onclick=e=>{const b=e.target.closest('[data-go]');if(b)goPage(+b.dataset.go)};
+  addEventListener('keydown',e=>{
+    if(e.key==='Escape'){if(openI>=0)closeCard();else closeSheets();return}
+    if(openI>=0||document.querySelector('.sh:not([hidden])'))return;
+    if(e.target.matches('input,textarea'))return;
+    if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
+  });
+  $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.id==='ovX')closeCard()});
+  $('#fFront').onclick=()=>$('#flip').classList.add('turned');
+  $('#fTurn').onclick=()=>$('#flip').classList.remove('turned');
+  addEventListener('resize',()=>{const p=curPage();if(openI>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>goPage(p,false))});
+
+  $('#bPrice').onclick=refreshPrices;
+  $('#bList').onclick=()=>{openSheet('#shList');renderList()};
+  $('#bSet').onclick=()=>{fillSettings();openSheet('#shSet')};
+  document.querySelectorAll('.sh').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
+  $('#q').addEventListener('input',renderList);
+  $('#lBody').onclick=e=>{
+    const b=e.target.closest('[data-open]');if(!b)return;const i=+b.dataset.open;
+    closeSheets();goPage(POS[i].p,false);
+    setTimeout(()=>openCard(i,document.querySelector(`.slot[data-i="${i}"]`)),120);
+  };
+  $('#sSave').onclick=async()=>{
+    CFG={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sTok').value.trim()};
+    if(!connected()){toast('Bitte Benutzername, Repository und Token ausfüllen');return}
+    LS.set('pb30.cfg',CFG);await pullState();
+    if($('#syncDot').classList.contains('ok'))toast('Verbunden – dein Binder wird jetzt synchronisiert');
+  };
+  $('#sSync').onclick=()=>connected()?pullState():toast('Erst verbinden');
+  $('#sOff').onclick=()=>{CFG={owner:CFG.owner,repo:CFG.repo};LS.set('pb30.cfg',CFG);$('#sTok').value='';syncUI('','Nur lokal');toast('Getrennt – Daten bleiben auf diesem Gerät')};
+  document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{SRC=r.value;LS.set('pb30.src',SRC);updStats()});
+  $('#sCopy').onclick=async()=>{
+    const txt=JSON.stringify({v:1,h:S.h,d:S.d});
+    try{await navigator.clipboard.writeText(txt);toast('Sicherung in die Zwischenablage kopiert')}
+    catch(e){$('#sImpBox').hidden=false;$('#sImp').value=txt;$('#sImp').select();toast('Text markiert – bitte kopieren')}
+  };
+  $('#sImpBtn').onclick=()=>{$('#sImpBox').hidden=false;$('#sImp').value='';$('#sImp').focus()};
+  $('#sImpGo').onclick=()=>{
+    try{const j=JSON.parse($('#sImp').value);if(!j.h)throw 0;
+      const known=new Set(CARDS.map(c=>c.k));S={h:{},d:{}};
+      for(const k in j.h)if(known.has(k))S.h[k]=1;for(const k in (j.d||{}))if(known.has(k)&&+j.d[k]>0)S.d[k]=Math.min(99,+j.d[k]|0);
+      CARDS.forEach(c=>dirty.add(c.k));saveLocal();rerenderAll();schedulePush();$('#sImpBox').hidden=true;toast('Sicherung übernommen');
+    }catch(e){toast('Das ist keine gültige Sicherung')}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&connected()&&!pushing&&!dirty.size)pullState()});
+}
+
+/* ---------- Start ---------- */
+async function start(){
+  try{
+    D=await fetch('cards.json',{cache:'no-cache'}).then(r=>r.json());
+  }catch(e){$('#track').innerHTML='<p style="padding:20px">Kartendaten konnten nicht geladen werden.</p>';return}
+  CARDS=D.cards;PAGES=D.pages;
+  PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
+  buildBinder();bind();updStats();
+  const last=LS.get('pb30.page',0);requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
+  if(connected())pullState();else syncUI('','Nur lokal');
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+start();
+}
+</script>
+</body>
+</html>

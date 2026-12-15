@@ -1,2 +1,36 @@
-# pokemon-binder
-Binder-App für das Pokémon 30th Celebration Grand Master Set
+# 30th Celebration Binder
+
+Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Celebration** (Grand Master Set, 288 Karten auf 33 Seiten im 3×3-Layout).
+
+**App öffnen:** https://benediktcohaupt.github.io/pokemon-binder/
+
+## Funktionen
+- Binderseiten mit 3×3 Fächern in der Reihenfolge des pokecottage.com-Layouts (Hauptset, Secret Rares, Classic Collection, Energien, Varianten, Promos)
+- Häkchen oben rechts: Karte ist im Binder → wird ausgegraut, bleibt sichtbar
+- Karte antippen → vergrößert sich, dreht sich um und zeigt Details, Preise, Binderposition und einen Zähler für Duplikate
+- „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet
+- Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
+- Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
+- Synchronisierung zwischen Handy und PC über dieses Repository (Zweig `sync`, Datei `state.json`)
+
+## Auf dem Handy installieren
+- **iPhone (Safari):** App öffnen → Teilen → „Zum Home-Bildschirm“
+- **Android (Chrome):** App öffnen → Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“
+
+## Synchronisierung einrichten (einmal pro Gerät)
+1. Token erstellen: https://github.com/settings/personal-access-tokens/new
+   - Name: `pokemon-binder`, Ablaufdatum nach Wunsch (z. B. 1 Jahr)
+   - Repository access: **Only select repositories** → `pokemon-binder`
+   - Permissions → Repository permissions → **Contents: Read and write**
+   - „Generate token“ und den Token kopieren
+2. In der App auf das Regler-Symbol → Benutzername und Repository sind vorausgefüllt → Token einfügen → **Verbinden**
+
+Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen Gerät.
+
+## Dateien
+- `index.html` – die App
+- `cards.json` – Kartenliste und Binderlayout
+- `sw.js`, `manifest.webmanifest`, `icon-*.png` – Installation als App / Offline-Start
+- Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
+
+Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
