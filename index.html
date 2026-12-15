@@ -256,6 +256,7 @@ h3{font-size:15px;margin:18px 0 4px}
       <h3>Datensicherung</h3>
       <div class="btns"><button class="ib" id="sCopy">Sicherung kopieren</button><button class="ib" id="sImpBtn">Sicherung einfügen</button></div>
       <div id="sImpBox" hidden><textarea id="sImp" rows="4" placeholder="Sicherung hier einfügen"></textarea><div class="btns"><button class="ib gold" id="sImpGo">Übernehmen</button></div></div>
+      <p class="hlp" id="vdbg"></p>
       <h3>Quellen</h3>
       <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
     </div>
@@ -414,19 +415,24 @@ function refreshSlot(i){
   el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
 }
 function wide(){return matchMedia('(min-width:900px)').matches}
+let lastPage=0;
 function curPage(){
   const tr=$('#track'),w=tr.clientWidth;
-  if(wide()){const x=Math.round(tr.scrollLeft/(w/2));return Math.max(0,x-1)}
-  return Math.round(tr.scrollLeft/w);
+  if(!w||LV)return lastPage; // Binder ausgeblendet (Listenansicht)
+  let p=wide()?Math.round(tr.scrollLeft/(w/2))-1:Math.round(tr.scrollLeft/w);
+  if(!isFinite(p))p=0;
+  lastPage=Math.max(0,Math.min(PAGES.length-1,p));return lastPage;
 }
 function goPage(pi,smooth=true){
+  pi=Math.max(0,Math.min(PAGES.length-1,pi|0));lastPage=pi;
   const tr=$('#track'),w=tr.clientWidth;
   const left=wide()?(Math.floor((pi+1)/2)*2)*(w/2):pi*w;
   tr.scrollTo({left,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
 }
-function pageStats(pi){const ks=PAGES[pi].filter(i=>i>=0);return [ks.filter(i=>has(CARDS[i].k)).length,ks.length]}
+function pageStats(pi){if(!PAGES[pi])return [0,0];const ks=PAGES[pi].filter(i=>i>=0);return [ks.filter(i=>has(CARDS[i].k)).length,ks.length]}
 let lastNav='';
 function updNav(){
+  if(LV||!PAGES.length)return;
   const pi=curPage();let parts=[pi];
   if(wide()){const a=pi%2===0?pi-1:pi;parts=[a,a+1].filter(x=>x>=0&&x<PAGES.length)}
   const st=parts.map(pageStats),h=st.reduce((s,x)=>s+x[0],0),n=st.reduce((s,x)=>s+x[1],0);
@@ -1185,7 +1191,7 @@ function bind(){
   $('#scState').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=lastHits[+b.dataset.hit];$('#scCode').value=h.code;$('#scNum').value=h.num;$('#scTot').value=h.tot;findCards(true)});
   ['#scCode','#scNum','#scTot'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findCards(false)}}));
   $('#scCands').onclick=e=>{const b=e.target.closest('[data-add]');if(b)addCand(+b.dataset.add)};
-  $('#bSet').onclick=()=>{fillSettings();openSheet('#shSet')};
+  $('#bSet').onclick=()=>{fillSettings();fixH();openSheet('#shSet')};
   document.querySelectorAll('.sh').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
   $('#sSave').onclick=async()=>{
     CFG={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sTok').value.trim()};
@@ -1214,13 +1220,20 @@ function bind(){
 }
 
 /* ---------- Start ---------- */
+let VDBG='';
 function fixH(){
-  let h=innerHeight;
-  const sa=(matchMedia('(display-mode: standalone)').matches||navigator.standalone);
-  if(sa&&screen&&screen.height){const sh=innerWidth<innerHeight?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height);if(sh>h&&sh-h<160)h=sh}
+  // iPhone-Web-App: Sichtbereich wird teils um die Statusleiste zu kurz gemeldet -> volle Bildschirmhöhe nutzen
+  const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:1px;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
+  document.body.appendChild(pr);const cs=getComputedStyle(pr),dvh=parseFloat(cs.height),st=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0;pr.remove();
+  let h=Math.max(innerHeight,dvh||0,document.documentElement.clientHeight||0);
+  const sa=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
+  const sh=screen&&screen.height?(innerWidth<innerHeight?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)):0;
+  if(sa&&sh>h&&sh-h<=220)h=sh;
   document.documentElement.style.setProperty('--app-h',h+'px');
+  VDBG=`Anzeige: ${Math.round(innerHeight)} / ${Math.round(dvh)} / ${sh} → ${Math.round(h)} px · App-Modus ${sa?'ja':'nein'} · Ränder ${Math.round(st)}/${Math.round(sb)}`;
+  const d=document.getElementById('vdbg');if(d)d.textContent=VDBG;
 }
-fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300));
+document.addEventListener('DOMContentLoaded',fixH);fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300));
 async function start(){
   try{
     D=await fetch('cards.json',{cache:'no-cache'}).then(r=>r.json());
