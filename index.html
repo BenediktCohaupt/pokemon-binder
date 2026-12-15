@@ -30,31 +30,33 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 <body>
 
 <style>
-.top{background:var(--bar);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
-.row{display:flex;align-items:center;gap:10px}
-.top h1{margin:0;font-size:20px;line-height:1.1;font-weight:800;letter-spacing:.2px;flex:1}
-.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0}
+.top{background:var(--bar);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
+.row{display:flex;align-items:center;gap:8px}
+.top h1{margin:0;font-size:19px;line-height:1.1;font-weight:800;letter-spacing:.2px;flex:1}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
 .ib svg{width:20px;height:20px;flex:none}
+.top .ib{height:40px;min-width:40px;padding:0 10px}
 .ib.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.ib.sm{font-size:13px;padding:0 10px;gap:5px}.ib.sm svg{width:16px;height:16px}
 .ib:disabled{opacity:.6}
-.prog{margin-top:6px;display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
-.prog b{font-size:22px;color:var(--ink);font-weight:800}
+.prog{margin-top:6px;display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--mute)}
+.prog b{font-size:18px;color:var(--ink);font-weight:800}
 .prog .pct{margin-left:auto;color:var(--gold);font-weight:700}
-.bar{height:6px;border-radius:6px;background:#1d2029;overflow:hidden;margin-top:6px}
+.bar{height:5px;border-radius:5px;background:#1d2029;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .4s}
-.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
-.money div{background:#141720;border:1px solid var(--line);border-radius:10px;padding:5px 9px}
-.money span{display:block;font-size:12px;color:var(--mute)}
-.money b{font-size:15px;font-weight:700;white-space:nowrap}
-.pinfo{margin-top:8px;font-size:12px;color:var(--mute);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.pinfo .ib{height:38px}
+.money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.money div{background:#141720;border:1px solid var(--line);border-radius:9px;padding:3px 8px}
+.money span{display:block;font-size:11px;color:var(--mute)}
+.money b{font-size:14px;font-weight:700;white-space:nowrap}
+.pinfo{margin-top:5px;font-size:11.5px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.pinfo #priceInfo{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;flex:none}
 .dot.ok{background:var(--ok)}.dot.busy{background:var(--gold)}.dot.err{background:var(--red)}
 </style>
 <header class="top">
   <div class="row">
-    <h1>30th Celebration<small>Grand-Master-Set-Binder · 3×3</small></h1>
+    <h1>30th Celebration</h1>
+    <button class="ib gold sm" id="bPrice" aria-label="Preise aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise</span></button>
     <button class="ib" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
     <button class="ib" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   </div>
@@ -66,24 +68,20 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
     <div><span>Doppelte</span><b id="vDup">–</b></div>
   </div>
   <div class="pinfo">
-    <button class="ib gold" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button>
     <span id="priceInfo">Noch keine Preise geladen</span>
-    <span style="margin-left:auto;display:inline-flex;gap:6px;align-items:center"><i class="dot" id="syncDot"></i><span id="syncTxt">Nur lokal</span></span>
+    <span style="display:inline-flex;gap:6px;align-items:center;flex:none"><i class="dot" id="syncDot"></i><span id="syncTxt">Nur lokal</span></span>
   </div>
 </header>
 
 <style>
 main{flex:1;display:flex;flex-direction:column;min-height:0}
-.nav{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
-.nav .lbl{flex:1;text-align:center;font-weight:700}
-.nav .lbl small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 .track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .track::-webkit-scrollbar{display:none}
-.pg{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:6px 14px 8px;container-type:size}
+.pg{flex:0 0 100%;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:6px 4px 4px 10px;container-type:size;contain:layout paint}
 .cover{display:none}
-.sheet{width:min(100%,calc(100cqh * .7),620px);background:var(--binder);border-radius:14px;padding:10px;box-shadow:inset 0 0 0 1px #2a2e38,0 10px 30px #0008;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative}
-.sheet::before{content:"";position:absolute;left:-7px;top:12%;bottom:12%;width:4px;border-radius:4px;background:repeating-linear-gradient(#3a3f4b 0 14px,transparent 14px 40px)}
-.slot{position:relative;aspect-ratio:63/88;border-radius:7px;background:var(--pocket);overflow:hidden;box-shadow:inset 0 0 0 1px #2d313b}
+.sheet{width:min(100%,calc(100cqh * .705),640px);background:var(--binder);border-radius:12px;padding:5px;box-shadow:inset 0 0 0 1px #2a2e38,0 8px 24px #0008;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;position:relative}
+.sheet::before{content:"";position:absolute;left:-6px;top:12%;bottom:12%;width:4px;border-radius:4px;background:repeating-linear-gradient(#3a3f4b 0 14px,transparent 14px 40px)}
+.slot{position:relative;aspect-ratio:63/88;border-radius:6px;background:var(--pocket);overflow:hidden;box-shadow:inset 0 0 0 1px #2d313b}
 .slot::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff14 0,transparent 35%,transparent 70%,#ffffff0a 100%);pointer-events:none}
 .slot img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .3s,opacity .3s}
 .slot.empty{background:transparent;box-shadow:inset 0 0 0 1px #2a2e38;border:1px dashed #2f3440}
@@ -99,14 +97,18 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .dup:empty{display:none}
 .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 .have .nm{opacity:1}
-.dots{display:flex;gap:6px;overflow-x:auto;padding:4px 14px calc(10px + env(safe-area-inset-bottom));scrollbar-width:none}
-.dots::-webkit-scrollbar{display:none}
-.dots button{flex:none;min-width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:#141720;font-size:13px;font-weight:500;position:relative;overflow:hidden}
-.dots button i{position:absolute;left:0;bottom:0;height:3px;background:var(--gold)}
-.dots button.full{background:#2a2412;border-color:var(--gold2);color:var(--gold)}
-.dots button.cur{outline:2px solid var(--ink);outline-offset:-2px}
+.pnav{display:flex;align-items:center;gap:6px;padding:2px max(12px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.pnav .ib{width:46px;min-width:46px;padding:0}
+.pmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
+#pageBtn{border:0;background:none;padding:2px 10px;font-weight:800;font-size:17px;border-radius:8px;min-height:30px}
+#pageBtn span{font-weight:500;color:var(--mute);font-size:14px}
+#pageIn{width:84px;text-align:center;padding:3px 6px;font-weight:700}
+.pstat{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
+.pstat i{display:block;width:60px;height:4px;border-radius:4px;background:#1d2029;overflow:hidden}
+.pstat i b{display:block;height:100%;width:0;background:var(--gold)}
+.pstat.full{color:var(--gold)}
 @media (min-width:900px){
-  .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:24px;align-items:end}
+  .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:24px;align-items:end}
   .top>.row{grid-column:1}.top .prog,.top .bar{grid-column:1}.top .money{grid-column:2;grid-row:1/3}.top .pinfo{grid-column:2}
   .pg{flex-basis:50%;scroll-snap-align:none;justify-content:flex-start;padding-left:22px}.pg.sa{scroll-snap-align:start;justify-content:flex-end;padding-right:22px;padding-left:14px}
   .cover{display:flex}
@@ -114,13 +116,18 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 }
 </style>
 <main>
-  <div class="nav">
-    <button class="ib" id="prev" aria-label="Vorherige Seite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button>
-    <div class="lbl" id="pageLbl">Seite 1<small>0 von 9</small></div>
-    <button class="ib" id="next" aria-label="Nächste Seite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
-  </div>
   <div class="track" id="track" aria-label="Binderseiten"></div>
-  <nav class="dots" id="dots" aria-label="Seitenübersicht"></nav>
+  <nav class="pnav" aria-label="Seitennavigation">
+    <button class="ib" id="prev10" aria-label="10 Seiten zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m12 5-7 7 7 7M19 5l-7 7 7 7"/></svg></button>
+    <button class="ib" id="prev" aria-label="Eine Seite zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="pmid">
+      <button id="pageBtn" aria-label="Seitenzahl eingeben"><span id="pageWord">Seite</span> <b id="pageNum">1</b> <span>/ <span id="pageTot">33</span></span></button>
+      <input id="pageIn" type="number" inputmode="numeric" min="1" hidden aria-label="Seite">
+      <div class="pstat" id="pstat"><span id="pageStat">0 von 9</span><i><b id="pageBar"></b></i></div>
+    </div>
+    <button class="ib" id="next" aria-label="Eine Seite weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="ib" id="next10" aria-label="10 Seiten weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg></button>
+  </nav>
 </main>
 
 <style>
@@ -274,7 +281,7 @@ function buildBinder(){
   tr.innerHTML='<section class="pg cover sa" aria-hidden="true"><div class="sheet">30</div></section>'+
     PAGES.map((p,pi)=>`<section class="pg${pi%2===1?' sa':''}" data-p="${pi}" aria-label="Seite ${pi+1}"><div class="sheet">${p.map(slotHTML).join('')}</div></section>`).join('');
   tr.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}},{once:false}));
-  $('#dots').innerHTML=PAGES.map((p,pi)=>`<button data-go="${pi}" aria-label="Seite ${pi+1}">${pi+1}<i></i></button>`).join('');
+  $('#pageTot').textContent=PAGES.length;$('#pageIn').max=PAGES.length;
 }
 function refreshSlot(i){
   const el=document.querySelector(`.slot[data-i="${i}"]`);if(!el)return;
@@ -294,23 +301,17 @@ function goPage(pi,smooth=true){
   tr.scrollTo({left,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
 }
 function pageStats(pi){const ks=PAGES[pi].filter(i=>i>=0);return [ks.filter(i=>has(CARDS[i].k)).length,ks.length]}
+let lastNav='';
 function updNav(){
-  const pi=curPage();
-  if(wide()){
-    const a=pi%2===0?pi-1:pi, b=a+1;
-    const parts=[a,b].filter(x=>x>=0&&x<PAGES.length);
-    const st=parts.map(pageStats);
-    $('#pageLbl').innerHTML=`${parts.length>1?'Seiten '+(parts[0]+1)+'–'+(parts[1]+1):'Seite '+(parts[0]+1)}<small>${st.reduce((s,x)=>s+x[0],0)} von ${st.reduce((s,x)=>s+x[1],0)}</small>`;
-    document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('cur',parts.includes(i)));
-  }else{
-    const [h,n]=pageStats(pi);
-    $('#pageLbl').innerHTML=`Seite ${pi+1} von ${PAGES.length}<small>${h} von ${n} im Binder</small>`;
-    document.querySelectorAll('#dots button').forEach((b,i)=>b.classList.toggle('cur',i===pi));
-  }
-  const cur=document.querySelector('#dots .cur');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
-}
-function updDots(){
-  document.querySelectorAll('#dots button').forEach((b,pi)=>{const [h,n]=pageStats(pi);b.classList.toggle('full',h===n);b.querySelector('i').style.width=(h/n*100)+'%'});
+  const pi=curPage();let parts=[pi];
+  if(wide()){const a=pi%2===0?pi-1:pi;parts=[a,a+1].filter(x=>x>=0&&x<PAGES.length)}
+  const st=parts.map(pageStats),h=st.reduce((s,x)=>s+x[0],0),n=st.reduce((s,x)=>s+x[1],0);
+  const key=parts.join('-')+':'+h;if(key===lastNav)return;lastNav=key;
+  $('#pageWord').textContent=parts.length>1?'Seiten':'Seite';
+  $('#pageNum').textContent=parts.map(x=>x+1).join('–');
+  $('#pageStat').textContent=`${h} / ${n} im Binder`;
+  $('#pageBar').style.width=(n?h/n*100:0)+'%';
+  $('#pstat').classList.toggle('full',n>0&&h===n);
 }
 function updStats(){
   let n=0,vh=0,vm=0,vd=0;
@@ -322,7 +323,7 @@ function updStats(){
   const any=P&&P.p;
   $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
   $('#priceInfo').textContent=P&&P.updated?`Preise vom ${new Date(P.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${SRC==='cm'?'Cardmarket':'TCGPlayer'}`:'Noch keine Preise geladen';
-  updDots();updNav();
+  lastNav='';updNav();
 }
 
 /* ---------- State changes ---------- */
@@ -420,7 +421,7 @@ async function refreshPrices(){
   if(busyPrice)return;busyPrice=true;
   const b=$('#bPrice'),bt=$('#bPriceTxt');b.disabled=true;
   try{
-    bt.textContent='Kurs …';
+    bt.textContent='…';
     let rate=null;
     try{const j=await fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json());rate=j&&j.rates&&j.rates.EUR}catch(e){}
     if(!rate&&P&&P.usdEur)rate=P.usdEur;
@@ -442,7 +443,7 @@ async function refreshPrices(){
           const m=cm.trend||cm.avg7||cm.avg||cm.avg30||null;
           res[id]={u,c:m};
         }catch(e){fail++}
-        done++;bt.textContent=`Preise ${done}/${ids.length}`;
+        done++;bt.textContent=`${Math.round(done/ids.length*100)} %`;
       }
     }
     await Promise.all(Array.from({length:8},worker));
@@ -460,7 +461,7 @@ async function refreshPrices(){
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();
   }catch(e){toast('Preise konnten nicht geladen werden: '+e.message)}
-  finally{busyPrice=false;b.disabled=false;bt.textContent='Preise aktualisieren'}
+  finally{busyPrice=false;b.disabled=false;bt.textContent='Preise'}
 }
 
 /* ---------- GitHub sync ---------- */
@@ -579,10 +580,17 @@ function bind(){
     if(e.target.closest('.chk')){setHave(i,!has(CARDS[i].k));return}
     openCard(i,slot);
   });
-  let st;tr.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{updNav();LS.set('pb30.page',curPage())},80)},{passive:true});
-  $('#prev').onclick=()=>goPage(Math.max(0,curPage()-(wide()?2:1)));
-  $('#next').onclick=()=>goPage(Math.min(PAGES.length-1,curPage()+(wide()?2:1)));
-  $('#dots').onclick=e=>{const b=e.target.closest('[data-go]');if(b)goPage(+b.dataset.go)};
+  let st,raf=0;tr.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;updNav()});clearTimeout(st);st=setTimeout(()=>LS.set('pb30.page',curPage()),200)},{passive:true});
+  const step=d=>goPage(Math.max(0,Math.min(PAGES.length-1,curPage()+d)),Math.abs(d)<3);
+  $('#prev').onclick=()=>step(wide()?-2:-1);
+  $('#next').onclick=()=>step(wide()?2:1);
+  $('#prev10').onclick=()=>step(-10);
+  $('#next10').onclick=()=>step(10);
+  const pin=$('#pageIn'),pbtn=$('#pageBtn');
+  pbtn.onclick=()=>{pbtn.hidden=true;pin.hidden=false;pin.value=curPage()+1;pin.focus();pin.select()};
+  const commit=()=>{if(pin.hidden)return;const v=parseInt(pin.value,10);pin.hidden=true;pbtn.hidden=false;if(v>=1)goPage(Math.min(v,PAGES.length)-1,false)};
+  pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
+  pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(openI>=0)closeCard();else closeSheets();return}
     if(openI>=0||document.querySelector('.sh:not([hidden])'))return;
