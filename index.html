@@ -1225,11 +1225,12 @@ function fixH(){
   // iPhone-Web-App: Sichtbereich wird teils um die Statusleiste zu kurz gemeldet -> volle Bildschirmhöhe nutzen
   const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:1px;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none';
   document.body.appendChild(pr);const cs=getComputedStyle(pr),dvh=parseFloat(cs.height),st=parseFloat(cs.paddingTop)||0,sb=parseFloat(cs.paddingBottom)||0;pr.remove();
-  let h=innerHeight||dvh||document.documentElement.clientHeight;
+  // Höhe des tatsächlich sichtbaren Bereichs (innerHeight ist auf dem iPhone teils größer)
+  let h=document.documentElement.clientHeight||innerHeight||dvh;
   const sa=(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
   const sh=screen&&screen.height?(innerWidth<innerHeight?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height)):0;
   document.documentElement.style.setProperty('--app-h',h+'px');
-  VDBG=`Anzeige: ${Math.round(innerHeight)} / ${Math.round(dvh)} / ${sh} → ${Math.round(h)} px · App-Modus ${sa?'ja':'nein'} · Ränder ${Math.round(st)}/${Math.round(sb)}`;
+  VDBG=`Anzeige: ${Math.round(innerHeight)} / ${Math.round(dvh)} / ${document.documentElement.clientHeight} / ${sh} → ${Math.round(h)} px · App-Modus ${sa?'ja':'nein'} · Ränder ${Math.round(st)}/${Math.round(sb)}`;
   const d=document.getElementById('vdbg');if(d)d.textContent=VDBG;
 }
 document.addEventListener('DOMContentLoaded',fixH);fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300));
