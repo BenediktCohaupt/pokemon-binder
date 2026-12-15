@@ -56,7 +56,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 <header class="top">
   <div class="row">
     <h1>30th Binder</h1>
-    <button class="ib gold sm" id="bPrice" aria-label="Preise aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise</span></button>
+    <button class="ib gold sm" id="bScan" aria-label="Karte scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg><span>Scannen</span></button>
     <button class="ib" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg></button>
     <button class="ib" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
     <button class="ib" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
@@ -227,6 +227,9 @@ h3{font-size:15px;margin:18px 0 4px}
       <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>
       <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“. Er bleibt nur auf diesem Gerät gespeichert.</p>
       <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button><button class="ib" id="sOff">Trennen</button></div>
+      <h3>Preise</h3>
+      <p class="hlp" id="sPriceInfo">TCGPlayer- und Cardmarket-Preise für alle Binder- und Tauschkarten neu laden.</p>
+      <div class="btns"><button class="ib gold" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button></div>
       <h3>Preisquelle für die Summen</h3>
       <div class="seg"><label><input type="radio" name="src" value="tcg"> TCGPlayer</label><label><input type="radio" name="src" value="cm"> Cardmarket</label></div>
       <h3>Datensicherung</h3>
@@ -515,7 +518,7 @@ async function refreshPrices(){
   if(busyPrice)return;busyPrice=true;
   const b=$('#bPrice'),bt=$('#bPriceTxt');b.disabled=true;
   try{
-    bt.textContent='…';
+    bt.textContent='Kurs wird geladen …';
     let rate=null;
     try{const j=await fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json());rate=j&&j.rates&&j.rates.EUR}catch(e){}
     if(!rate&&P&&P.usdEur)rate=P.usdEur;
@@ -532,7 +535,7 @@ async function refreshPrices(){
           const j=await r.json();
           res[id]=pricingOf(j);
         }catch(e){fail++}
-        done++;bt.textContent=`${Math.round(done/ids.length*100)} %`;
+        done++;bt.textContent=`Lädt … ${Math.round(done/ids.length*100)} %`;
       }
     }
     await Promise.all(Array.from({length:8},worker));
@@ -555,7 +558,7 @@ async function refreshPrices(){
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();
   }catch(e){toast('Preise konnten nicht geladen werden: '+e.message)}
-  finally{busyPrice=false;b.disabled=false;bt.textContent='Preise'}
+  finally{busyPrice=false;b.disabled=false;bt.textContent='Preise aktualisieren'}
 }
 
 /* ---------- GitHub sync ---------- */
@@ -757,12 +760,12 @@ function renderTrade(){
 <li>Bevorzugt werden fehlende Karten, die eine Binderseite (fast) vollständig machen.</li>
 <li>Karten unter 1 € gelten als Kleinkram und kommen nur in Kombi-Vorschlägen vor (2–3 Karten gegen eine, bis 15 % Unterschied).</li>
 <li>Fehlende Karten unter 0,30 € schlage ich nicht vor, die bekommst du meist einfach dazu.</li></ul></details>
-${!P||!P.updated?'<p class="note">Lade zuerst die Preise (gelber Knopf oben), dann kann ich vergleichen.</p>':''}
+${!P||!P.updated?'<p class="note">Lade zuerst die Preise (Einstellungen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
 ${count?'':'<p class="note">Noch keine Tauschkarten. Trage Duplikate im Binder ein oder scanne andere Karten unter „Tauschkarten“.</p>'}
 ${withOpts.map(x=>`<div class="sug"><div class="hd">${trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><b>${fmt(x.t.v)}</b></div>${x.opts.map(opt).join('')}</div>`).join('')}
 ${combos.length?`<div class="tr-sec">Kombi-Tausch: mehrere Karten gegen eine</div>${combos.map(cb=>`<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b></div>${opt({m:cb.m,d:cb.d,r:rate(cb.d)||['Okay','b-ok',2]})}</div>`).join('')}`:''}
 ${single.length&&!withOpts.length&&P&&P.updated?'<p class="note">Für deine Tauschkarten gibt es gerade keine fehlende Karte mit ähnlichem Wert.</p>':''}
-${noPrice?`<p class="hlp">${noPrice} Tauschkarte(n) ohne Preis – „Preise“ oben aktualisieren.</p>`:''}${bulk?`<p class="hlp">${bulk} Tauschkarte(n) unter 1 € nur in Kombis berücksichtigt.</p>`:''}`;
+${noPrice?`<p class="hlp">${noPrice} Tauschkarte(n) ohne Preis – in den Einstellungen „Preise aktualisieren“ tippen.</p>`:''}${bulk?`<p class="hlp">${bulk} Tauschkarte(n) unter 1 € nur in Kombis berücksichtigt.</p>`:''}`;
   }
   body.querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
 }
@@ -999,6 +1002,7 @@ function bind(){
   addEventListener('resize',()=>{const p=curPage();if(openI>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>goPage(p,false))});
 
   $('#bPrice').onclick=refreshPrices;
+  $('#bScan').onclick=()=>openScanner(false);
   $('#bList').onclick=()=>{openSheet('#shList');renderList()};
   $('#bTrade').onclick=()=>{openSheet('#shTrade');renderTrade()};
   $('#tTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b){ttab=b.dataset.tt;renderTrade()}};
