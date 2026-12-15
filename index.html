@@ -104,9 +104,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 #pageBtn span{font-weight:500;color:var(--mute);font-size:14px}
 #pageIn{width:84px;text-align:center;padding:3px 6px;font-weight:700}
 .pstat{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
-.pstat i{display:block;width:60px;height:4px;border-radius:4px;background:#1d2029;overflow:hidden}
+.pstat i{display:block;width:90px;height:4px;border-radius:4px;background:#1d2029;overflow:hidden}
 .pstat i b{display:block;height:100%;width:0;background:var(--gold)}
-.pstat.full{color:var(--gold)}
+.pstat.full i{box-shadow:0 0 0 1px var(--gold)}
 @media (min-width:900px){
   .top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:24px;align-items:end}
   .top>.row{grid-column:1}.top .prog,.top .bar{grid-column:1}.top .money{grid-column:2;grid-row:1/3}.top .pinfo{grid-column:2}
@@ -123,7 +123,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
     <div class="pmid">
       <button id="pageBtn" aria-label="Seitenzahl eingeben"><span id="pageWord">Seite</span> <b id="pageNum">1</b> <span>/ <span id="pageTot">33</span></span></button>
       <input id="pageIn" type="number" inputmode="numeric" min="1" hidden aria-label="Seite">
-      <div class="pstat" id="pstat"><span id="pageStat">0 von 9</span><i><b id="pageBar"></b></i></div>
+      <div class="pstat" id="pstat" role="img" aria-label="Fortschritt der Seite"><i><b id="pageBar"></b></i></div>
     </div>
     <button class="ib" id="next" aria-label="Eine Seite weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="ib" id="next10" aria-label="10 Seiten weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg></button>
@@ -309,7 +309,7 @@ function updNav(){
   const key=parts.join('-')+':'+h;if(key===lastNav)return;lastNav=key;
   $('#pageWord').textContent=parts.length>1?'Seiten':'Seite';
   $('#pageNum').textContent=parts.map(x=>x+1).join('–');
-  $('#pageStat').textContent=`${h} / ${n} im Binder`;
+  $('#pstat').setAttribute('aria-label',`${h} von ${n} Karten dieser Seite im Binder`);
   $('#pageBar').style.width=(n?h/n*100:0)+'%';
   $('#pstat').classList.toggle('full',n>0&&h===n);
 }
