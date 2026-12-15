@@ -629,6 +629,34 @@ function pricingOf(j){
   return {u,c:m};
 }
 const r2=r=>{const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;return e};
+// Zuordnung Binderkarte -> TCGdex-ID über den Namen prüfen
+// (Nummern weichen teils ab, z. B. Classic Collection: Charizard ist bei TCGdex 30th-c-001)
+const XORIG={};let XMAP=LS.get('pb30.xmap',{v:0,m:{}});
+const normN=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function applyXMap(){for(const c of CARDS){if(!(c.k in XORIG))XORIG[c.k]=c.x;const v=XMAP.m[c.k];c.x=v===undefined?XORIG[c.k]:(v||undefined)}}
+async function resolveIds(force){
+  if(!force&&XMAP.v===1&&Object.keys(XMAP.m).length)return;
+  const sets={};
+  for(const c of CARDS){const x=XORIG[c.k];if(!x)continue;const sid=x.slice(0,x.lastIndexOf('-'));(sets[sid]=sets[sid]||[]).push(c)}
+  const m={};
+  await Promise.all(Object.keys(sets).map(async sid=>{
+    let list;try{list=(await fetch('https://api.tcgdex.net/v2/en/sets/'+encodeURIComponent(sid)).then(r=>r.ok?r.json():null)).cards}catch(e){return}
+    if(!list)return;
+    const byName={};
+    list.slice().sort((a,b)=>(parseInt(a.localId,10)||0)-(parseInt(b.localId,10)||0)||String(a.localId).localeCompare(b.localId)).forEach(t=>{(byName[normN(t.name)]=byName[normN(t.name)]||[]).push(t.id)});
+    const ours=sets[sid].slice().sort((a,b)=>{const la=XORIG[a.k].split('-').pop(),lb=XORIG[b.k].split('-').pop();return (parseInt(la,10)||0)-(parseInt(lb,10)||0)||la.localeCompare(lb)});
+    const used={};
+    for(const c of ours){
+      const n=normN(c.n),cand=byName[n];used[n]=used[n]||0;
+      if(cand&&cand[used[n]]){m[c.k]=cand[used[n]];used[n]++;continue}
+      // Namenszusatz (z. B. „LV.X“, „δ“): eindeutigen Treffer über den Namensanfang suchen
+      const pre=Object.keys(byName).filter(k=>k.length>=4&&(n.startsWith(k)||k.startsWith(n))&&(byName[k].length>(used[k]||0)));
+      if(pre.length===1){const k=pre[0];used[k]=used[k]||0;m[c.k]=byName[k][used[k]];used[k]++;continue}
+      {const same=list.find(t=>t.id===XORIG[c.k]);m[c.k]=same&&normN(same.name)===n?same.id:''}
+    }
+  }));
+  if(Object.keys(m).length){XMAP={v:1,m};LS.set('pb30.xmap',XMAP);applyXMap()}
+}
 async function refreshPrices(){
   if(busyPrice)return;busyPrice=true;
   const b=$('#bPrice'),bt=$('#bPriceTxt');b.disabled=true;
@@ -638,6 +666,7 @@ async function refreshPrices(){
     try{const j=await fetch('https://open.er-api.com/v6/latest/USD').then(r=>r.json());rate=j&&j.rates&&j.rates.EUR}catch(e){}
     if(!rate&&P&&P.usdEur)rate=P.usdEur;
     if(!rate)throw new Error('Wechselkurs nicht erreichbar');
+    bt.textContent='Zuordnung …';await resolveIds(true);
     const ids=[...new Set(CARDS.filter(c=>c.x).map(c=>c.x).concat(Object.keys(S.t||{})))];
     const res={};let done=0,fail=0;
     const q=ids.slice();
@@ -658,10 +687,10 @@ async function refreshPrices(){
     const p={};
     for(const c of CARDS){
       let r=c.x&&res[c.x];
-      if(!r&&c.x&&P&&P.p&&P.p[c.k]){p[c.k]=P.p[c.k];continue}
+      if(!r&&c.x&&P&&P.p&&P.p[c.k]&&P.p[c.k].x===c.x){p[c.k]=P.p[c.k];continue}
       if(!r)continue;
       const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;
-      if(e.u!=null||e.c!=null)p[c.k]=e;
+      if(e.u!=null||e.c!=null){e.x=c.x;p[c.k]=e}
     }
     const x={};
     for(const id of Object.keys(S.t||{})){
@@ -1274,12 +1303,24 @@ async function start(){
   try{
     D=await fetch('cards.json',{cache:'no-cache'}).then(r=>r.json());
   }catch(e){$('#track').innerHTML='<p style="padding:20px">Kartendaten konnten nicht geladen werden.</p>';return}
-  CARDS=D.cards;PAGES=D.pages;
+  CARDS=D.cards;PAGES=D.pages;applyXMap();
   PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
   buildBinder();bind();updStats();
   const last=LS.get('pb30.page',0);requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
   if(connected())pullState();else syncUI('','Nur lokal');
-  setTimeout(()=>{loadDE();fillTradeDE()},1500);
+  setTimeout(async()=>{
+    await resolveIds(false);
+    // Preise von falsch zugeordneten Karten sofort korrigieren
+    if(P&&P.p){
+      const bad=CARDS.filter(c=>{const e=P.p[c.k];if(!e)return false;return e.x!==undefined?e.x!==c.x:XORIG[c.k]!==c.x});
+      await Promise.all(bad.map(async c=>{
+        delete P.p[c.k];if(!c.x)return;
+        try{const j=await fetch('https://api.tcgdex.net/v2/en/cards/'+encodeURIComponent(c.x)).then(r=>r.ok?r.json():null);if(j){const e=r2(pricingOf(j));if(e.u!=null||e.c!=null){e.x=c.x;P.p[c.k]=e}}}catch(e){}
+      }));
+      if(bad.length){LS.set('pb30.prices',P);updStats();if(LV)renderLV();pushPrices()}
+    }
+    loadDE();fillTradeDE();
+  },1200);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 start();
