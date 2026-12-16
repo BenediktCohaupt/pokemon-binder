@@ -368,6 +368,12 @@ h3{font-size:15px;margin:18px 0 4px}
 .scan .bar2{display:flex;gap:8px;align-items:center;justify-content:center;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#0c0d12}
 .shoot{width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:var(--gold)}
 .scan .res{position:absolute;inset:0;z-index:6;background:#0c0d12;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 16px 20px}
+#scDone{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}#scDone[hidden]{display:none}
+#scDoneBody{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:12px;margin:0 -4px;padding-left:4px;padding-right:4px}
+#scDoneFoot{flex:none;border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:#0c0d12}
+#scDoneFoot .btns{margin:0}#scDoneFoot .btns .ib{flex:1}
+.scrl{position:absolute;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#1a1d27ee;color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px #0008;transition:transform .2s,opacity .2s}
+.scrl[hidden]{display:none}.scrl svg{width:22px;height:22px;transition:transform .25s}.scrl.up svg{transform:rotate(180deg)}.scrl:active{transform:scale(.92)}
 .scan .res h2{margin:0 0 8px;font-size:19px}
 .strip{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;display:block;margin:6px 0}
 .trow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -427,6 +433,8 @@ h3{font-size:15px;margin:18px 0 4px}
   <div class="res" id="scDone" hidden>
     <div class="row"><h2 style="flex:1" id="scDoneT">Hinzugefügt</h2></div>
     <div id="scDoneBody"></div>
+    <button class="scrl" id="scScrl" type="button" hidden aria-label="Weiter nach unten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6 6 6-6"/></svg></button>
+    <div id="scDoneFoot"></div>
   </div>
 </div>
 <style>
@@ -506,7 +514,7 @@ h3{font-size:15px;margin:18px 0 4px}
   <div class="bx" role="dialog" aria-label="Binder-Optionen">
     <button class="ib xcl" data-bmclose aria-label="Schließen">×</button><h3 id="bmT" style="padding-right:44px">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
     <div id="bmModes"><p class="sec">Art des Binders</p>
-    <button class="opt2" data-bmode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer</span></button>
+    <button class="opt2" data-bmode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer. Reverse Holos zählen dann als normale Karten.</span></button>
     <button class="opt2" data-bmode="master"><b>Masterset</b><span>Zusätzlich Fächer für Reverse Holos</span></button></div>
     <p class="sec">Tauschen</p>
     <button class="row2" id="bmLock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b id="bmLockT">Sperren</b><span id="bmLockS"></span></span></button>
@@ -609,8 +617,18 @@ function closeBM(){$('#bmDlg').hidden=true;bmSid=null}
 function binderTot(sid,m){try{const def=LS.get('pb30.set.'+sid,null);return def?buildCards(def,m).cards.length:null}catch(e){return null}}
 async function setBinderMode(sid,m){
   const b=S.b[sid];if(!b||b.m===m)return;
+  let merged=0;
+  if(m==='std'){
+    for(const rk of Object.keys(b.h).filter(x=>x.endsWith('-rh'))){
+      const k=rk.slice(0,-3),n=1+(b.d[rk]||0);merged+=n;
+      if(b.h[k])b.d[k]=(b.d[k]||0)+n;else{b.h[k]=1;if(n>1)b.d[k]=(b.d[k]||0)+n-1}
+      if(b.keep&&b.keep[rk]){b.keep[k]=1;delete b.keep[rk]}
+      delete b.h[rk];delete b.d[rk];changed(bk(k,sid));changed(bk(rk,sid));
+    }
+    for(const rk of Object.keys(b.d).filter(x=>x.endsWith('-rh'))){delete b.d[rk];changed(bk(rk,sid))}
+  }
   b.m=m;const t=binderTot(sid,m);if(t)b.tot=t;changed('m:'+sid);
-  toast(m==='master'?'Binder ist jetzt ein Masterset':'Binder zeigt jetzt jede Karte einmal');
+  toast(m==='master'?'Binder ist jetzt ein Masterset':merged?`Binder zeigt jetzt jede Karte einmal – ${merged} Reverse Holo${merged>1?'s':''} als normale Karten übernommen`:'Binder zeigt jetzt jede Karte einmal');
   if(sid===CUR){await openSet(sid);openSets()}else renderSets();
 }
 function deleteBinder(sid){
@@ -1666,7 +1684,8 @@ function candVars(j){
     if(cs.length)return cs.map(c=>({sid:SET30,k:c.k,lab:!c.v||c.v==='Holo'?'Holo':c.v==='Reverse Holo'?'Reverse Holo':c.v}))}
   const sid=(j.set&&j.set.id)||'',k=j.localId,v=j.variants||{};
   const out=[{sid,k,lab:v.holo&&!v.normal?'Holo':'Normal'}];
-  if(v.reverse)out.push({sid,k:k+'-rh',lab:'Reverse Holo',rh:1});
+  const std=S.b[sid]&&S.b[sid].m==='std';
+  if(v.reverse)out.push(std?{sid,k,lab:'Reverse Holo',rhv:1}:{sid,k:k+'-rh',lab:'Reverse Holo',rh:1});
   return out;
 }
 function candLab(sid,k,q){
@@ -1678,12 +1697,12 @@ function candLab(sid,k,q){
 function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
-      const cv=vs[sel.v],pr=pricingOf(j),v=cv.rh?(pr.ur!=null||pr.cr!=null?eurOf({u:pr.ur,c:pr.cr}):null):eurOf(pr);
+      const cv=vs[sel.v],pr=pricingOf(j),v=cv.rh||cv.rhv?(pr.ur!=null||pr.cr!=null?eurOf({u:pr.ur,c:pr.cr}):null):eurOf(pr);
       const bb=S.b[cv.sid],have=bb&&bb.h[cv.k]?1+(bb.d[cv.k]||0):0;
       return `<div class="cand"><img alt="" src="${esc(jImg(j))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
 ${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
 <div class="cqty"><span>${have?`Hast du: ${have}×`:'Noch nicht im Binder'}</span><div class="stp"><button data-cq="${ix}:-1" aria-label="Weniger"${sel.q<=1?' disabled':''}>−</button><b>${sel.q}</b><button data-cq="${ix}:1" aria-label="Mehr">+</button></div></div>
-${cv.rh&&bb&&bb.m==='std'?'<span class="cwarn">Binder zeigt keine Reverse Holos – stell ihn per langem Druck auf Masterset.</span>':''}
+${cv.rhv?'<span class="cwarn">Dieser Binder zeigt jede Karte einmal – das Reverse Holo zählt als normale Karte.</span>':''}
 <button class="ib gold" data-add="${ix}">${candLab(cv.sid,cv.k,sel.q)}</button></div>`}).join('');
 }
 function addCand(ix){
@@ -1713,8 +1732,18 @@ function addCand(ix){
   $('#scDoneT').textContent='Hinzugefügt';
   $('#scDoneBody').innerHTML=`<div class="okmsg"><span class="okb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>${entry.img?`<img alt="" src="${esc(entry.img)}">`:'<span class="noimg"></span>'}<div><b>${esc(entry.n)}</b><span>${esc(entry.sub)}</span></div></div>
 <p class="hlp">${scanSession.length} Karte${scanSession.length>1?'n':''} in diesem Durchgang.</p>
-<div class="btns"><button class="ib gold" data-next>Nächste Karte scannen</button><button class="ib" data-fin>Fertig</button></div>`;
+<div class="btns"><button class="ib gold" data-next>Nächste Karte scannen</button><button class="ib" data-fin>Fertig</button></div>`;scFoot();
   if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV();
+}
+// Knöpfe aus dem Inhalt in die feste Fußleiste verschieben, Scroll-Pfeil aktualisieren
+function scFoot(){
+  const body=$('#scDoneBody'),f=$('#scDoneFoot'),b=body.querySelector(':scope > .btns:last-child');
+  f.innerHTML='';if(b)f.appendChild(b);body.scrollTop=0;requestAnimationFrame(scrlSync);
+}
+function scrlSync(){
+  const b=$('#scDoneBody'),x=$('#scScrl');if(!b||!x)return;
+  const more=b.scrollHeight>b.clientHeight+8;x.hidden=!more||$('#scDone').hidden;if(!more)return;
+  const up=b.scrollTop>24;x.classList.toggle('up',up);x.setAttribute('aria-label',up?'Nach oben':'Weiter nach unten');
 }
 function finishScan(){
   if(!scanSession.length){closeScanner();return}
@@ -1722,7 +1751,7 @@ function finishScan(){
   const live=scanSession.filter(e=>!e.removed).length;
   $('#scDoneT').textContent=`Dieser Durchgang (${live})`;
   $('#scDoneBody').innerHTML=`<p class="hlp">Fehlgriff dabei? Mit „Entfernen“ machst du ihn rückgängig.</p>`+scanSession.map((e,ix)=>`<div class="tcard${e.removed?' gone':''}">${e.img?`<img alt="" src="${esc(e.img)}">`:'<span class="noimg"></span>'}<div class="t"><b>${esc(e.n)}</b><span>${esc(e.removed?'entfernt':e.sub)}</span></div>${e.removed?'':`<button class="ib sm" data-undo="${ix}">Entfernen</button>`}</div>`).join('')+
-  `<div class="btns"><button class="ib gold" data-close-scan>Schließen</button><button class="ib" data-next>Weiter scannen</button></div>`;
+  `<div class="btns"><button class="ib gold" data-close-scan>Schließen</button><button class="ib" data-next>Weiter scannen</button></div>`;scFoot();
 }
 
 /* ---------- Halten zum Bestätigen ---------- */
@@ -1803,14 +1832,16 @@ function bind(){
   });
   addTopBtn($('#lvBody'),$('#lv'));
   addTopBtn($('#tBody'));addTopBtn(document.querySelector('#shSet .ct'));
-  addTopBtn($('#scRes'),$('#scan'));addTopBtn($('#scDone'),$('#scan'));
+  addTopBtn($('#scRes'),$('#scan'));
+  $('#scDoneBody').addEventListener('scroll',scrlSync,{passive:true});addEventListener('resize',scrlSync);
+  $('#scScrl').onclick=()=>{const b=$('#scDoneBody');if($('#scScrl').classList.contains('up'))b.scrollTo({top:0,behavior:'smooth'});else b.scrollBy({top:b.clientHeight*.8,behavior:'smooth'})};
   $('#scManual').onclick=()=>{stopCam();openScanner(true)};
   $('#scCamSel').onchange=e=>{LS.set('pb30.cam',e.target.value);startCam()};
   $('#scDone').addEventListener('click',e=>{
     if(e.target.closest('[data-next]')){openScanner(false);return}
     if(e.target.closest('[data-fin]')){finishScan();return}
     if(e.target.closest('[data-close-scan]')){closeScanner();return}
-    const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}finishScan()}
+    const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
   $('#bTrade').onclick=()=>{openSheet('#shTrade');renderTrade()};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
