@@ -323,6 +323,13 @@ h3{font-size:15px;margin:18px 0 4px}
 .mini b{min-width:20px;text-align:center;font-size:14px}
 .sug{background:#151821;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0}
 .sug .hd{display:flex;gap:10px;align-items:center}
+.hdb{width:100%;border:0;background:none;padding:0;text-align:left;color:inherit}
+.give{font-size:12px;color:var(--mute);margin:8px 0 0}
+.opt.off{cursor:default}
+.keep{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:var(--ink)}
+.keep input{width:22px;height:22px;accent-color:var(--gold)}
+.lock{position:absolute;left:4px;bottom:4px;z-index:2;width:20px;height:20px;border-radius:50%;background:#000a;display:flex;align-items:center;justify-content:center}
+.lock svg{width:12px;height:12px;color:#fff}
 .sug .hd img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:4px;flex:none}
 .sug .hd .t{flex:1}.sug .hd b{display:block;font-size:14px}.sug .hd span{font-size:12px;color:var(--mute)}
 .opt{display:flex;gap:9px;align-items:center;width:100%;border:0;border-top:1px solid #222631;background:none;padding:7px 0;text-align:left}
@@ -363,7 +370,7 @@ h3{font-size:15px;margin:18px 0 4px}
 <div class="sh" id="shTrade" hidden>
   <div class="pn" role="dialog" aria-label="Tauschen">
     <header><h2>Tauschen</h2><button class="ib" data-close aria-label="Schließen">×</button></header>
-    <div class="tabs" id="tTabs"><i class="pill"></i><button data-tt="sug" class="on">Vorschläge</button><button data-tt="list">Tauschkarten</button></div>
+    <div class="tabs" id="tTabs" hidden><i class="pill"></i></div>
     <div class="ct" id="tBody"></div>
   </div>
 </div>
@@ -382,7 +389,6 @@ h3{font-size:15px;margin:18px 0 4px}
   <div class="res" id="scRes" hidden>
     <div class="row"><h2 style="flex:1">Karte suchen</h2><button class="ib" id="scX2" aria-label="Schließen">×</button></div>
     <img class="strip" id="scStrip" alt="Ausschnitt mit Kartennummer" hidden>
-    <div class="seg2" id="scTgt" role="group" aria-label="Karte verwenden für"><button data-tg="binder">Für meinen Binder</button><button data-tg="trade">Zum Tauschen</button></div>
     <div id="scState"></div>
     <div class="cands" id="scCands"></div>
     <details class="note" id="scFix"><summary>Kürzel und Nummer prüfen oder von Hand eingeben</summary>
@@ -492,7 +498,8 @@ function migrateS(s){
   if(s.h||s.d){const o=s.b[SET30]||{m:'pc',h:{},d:{}};Object.assign(o.h,s.h||{});Object.assign(o.d,s.d||{});s.b[SET30]=o;delete s.h;delete s.d}
   if(!s.b[SET30])s.b[SET30]={m:'pc',h:{},d:{}};
   for(const sid in s.b){const o=s.b[sid];o.h=o.h||{};o.d=o.d||{}}
-  if(!s.t)s.t={};
+  if(!s.t)s.t={};if(!s.ci)s.ci={};
+  for(const sid in s.b)s.b[sid].keep=s.b[sid].keep||{};
   return s;
 }
 function migrateP(p){
@@ -511,6 +518,30 @@ const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
 function ensureP(){if(!P)P={updated:null,usdEur:null,s:{},x:{}};if(!P.s)P.s={};if(!P.x)P.x={};return P}
 function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[k])}
 
+/* ---------- Karteninfos für Sets ohne geladene Definition ---------- */
+// S.ci['sid|k'] = {n,img,no,r}: reicht für Tauschvorschläge, ohne das ganze Set zu laden
+function rememberCard(sid,k,j){
+  if(sid===SET30)return;if(!S.ci)S.ci={};
+  const off=j.set&&j.set.cardCount&&j.set.cardCount.official;
+  S.ci[sid+'|'+k]={n:j.name||'',img:j.image||'',no:j.localId+(off?'/'+off:''),r:j.rarity||''};
+}
+// alte Tauschliste (S.t) einmalig in Mastersets überführen
+function migrateTrade(){
+  if(!S.t||!Object.keys(S.t).length)return false;
+  ensureP();
+  for(const id in S.t){
+    const t=S.t[id],cut=id.lastIndexOf('-'),sid=id.slice(0,cut),k=id.slice(cut+1);if(!sid||!k)continue;
+    let tsid=sid,tk=k;
+    const c30=D30&&D30.cards.find(c=>c.x===id&&(!c.v||c.v==='Holo'));if(c30){tsid=SET30;tk=c30.k}
+    if(!S.b[tsid]){S.b[tsid]={m:tsid===SET30?'pc':'master',h:{},d:{}};dirty.add('m:'+tsid);const meta=SETMETA();meta[tsid]={...(meta[tsid]||{}),n:meta[tsid]&&meta[tsid].n||t.set||tsid};LS.set('pb30.setmeta',meta)}
+    const b=S.b[tsid],q=Math.max(1,t.q||1);
+    if(b.h[tk])b.d[tk]=(b.d[tk]||0)+q;else{b.h[tk]=1;if(q>1)b.d[tk]=(b.d[tk]||0)+q-1}
+    dirty.add(bk(tk,tsid));
+    if(tsid!==SET30){if(!S.ci)S.ci={};S.ci[tsid+'|'+tk]={n:t.n,img:t.img||'',no:t.no||tk,r:t.r||''}}
+    const px=P.x&&P.x[id];if(px){if(!P.s[tsid])P.s[tsid]={updated:null,p:{}};if(!P.s[tsid].p[tk])P.s[tsid].p[tk]=px}
+  }
+  S.t={};dirty.add('t:*');LS.set('pb30.prices',P);saveLocal();return true;
+}
 /* ---------- Set-Definitionen (TCGdex) ---------- */
 const TDB='https://api.tcgdex.net/v2/';
 const SETMETA=()=>LS.get('pb30.setmeta',{});
@@ -650,7 +681,7 @@ function slotHTML(i){
 <img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
-<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span>${c.v==='Reverse Holo'?'<span class="rh">RH</span>':''}</div>`;
+<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span>${c.v==='Reverse Holo'?'<span class="rh">RH</span>':''}<span class="lock"${B().keep&&B().keep[c.k]&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
 }
 function buildBinder(){
   const tr=$('#track');
@@ -664,6 +695,7 @@ function refreshSlot(i){
   const c=CARDS[i];el.classList.toggle('have',has(c.k));
   el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
   el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
+  const lk=el.querySelector('.lock');if(lk)lk.hidden=!(B().keep&&B().keep[c.k]&&!dups(c.k));
 }
 function wide(){return matchMedia('(min-width:900px)').matches}
 let lastPage=0;
@@ -746,6 +778,7 @@ function backHTML(i){
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':'kein Preis'}</small></div>
 </div>
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
+${has(c.k)?`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> Letzte behalten – diese Karte nicht komplett wegtauschen</label>`:''}
 <div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
 <div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
 <div class="links">${c.t?`<a href="https://www.tcgplayer.com/product/${esc(c.t)}" target="_blank" rel="noopener">Bei TCGPlayer</a>`:''}<a href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${q}" target="_blank" rel="noopener">Bei Cardmarket</a></div>
@@ -755,6 +788,7 @@ function bindBack(i){
   $('#dHave').onclick=()=>{setHave(i,!has(CARDS[i].k));if(!has(CARDS[i].k)&&dups(CARDS[i].k))setDup(i,0);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dMinus').onclick=()=>{setDup(i,dups(CARDS[i].k)-1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dPlus').onclick=()=>{setDup(i,dups(CARDS[i].k)+1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
+  const dk=$('#dKeep');if(dk)dk.onchange=()=>{const b=B(),k=CARDS[i].k;b.keep=b.keep||{};if(dk.checked)b.keep[k]=1;else delete b.keep[k];changed(bk(k));refreshSlot(i)};
   const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
@@ -1029,11 +1063,14 @@ function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}syncUI('
 function mergeRemote(remote){
   const m=migrateS(JSON.parse(JSON.stringify(remote||{})));
   for(const k of dirty){
+    if(k==='t:*'){m.t={};continue}
     if(k.startsWith('t:')){const id=k.slice(2);if(S.t&&S.t[id])m.t[id]=S.t[id];else delete m.t[id];continue}
     if(k.startsWith('m:')){const sid=k.slice(2);if(S.b[sid]){const r=m.b[sid]||{h:{},d:{}};m.b[sid]={...r,m:S.b[sid].m,tot:S.b[sid].tot}}continue}
     if(k.startsWith('b:')){const [sid,ck]=k.slice(2).split('|');const lb=S.b[sid];if(!lb)continue;
       const rb=m.b[sid]||(m.b[sid]={m:lb.m,tot:lb.tot,h:{},d:{}});
-      if(lb.h[ck])rb.h[ck]=1;else delete rb.h[ck];if(lb.d[ck])rb.d[ck]=lb.d[ck];else delete rb.d[ck]}
+      if(lb.h[ck])rb.h[ck]=1;else delete rb.h[ck];if(lb.d[ck])rb.d[ck]=lb.d[ck];else delete rb.d[ck];
+      rb.keep=rb.keep||{};if(lb.keep&&lb.keep[ck])rb.keep[ck]=1;else delete rb.keep[ck];
+      const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
   S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
 }
@@ -1061,7 +1098,7 @@ async function pushState(){
   try{
     for(let t=0;t<3;t++){
       try{
-        sha.state=await writeFile('state.json',{v:2,b:S.b,t:S.t,at:new Date().toISOString()},sha.state,'Binder aktualisiert');
+        sha.state=await writeFile('state.json',{v:2,b:S.b,t:S.t,ci:S.ci,at:new Date().toISOString()},sha.state,'Binder aktualisiert');
         syncUI('ok','Synchronisiert');break;
       }catch(e){
         if(e.status===409||e.status===422){
@@ -1115,13 +1152,19 @@ const IGNORE=new Set(['EN','DE','FR','IT','ES','PT','THE','AND','POKEMON','ILLUS
 
 function tradables(){
   const out=[];
-  // Doppelte aus allen Bindern
   for(const sid in S.b){
-    const d=S.b[sid].d;if(!Object.keys(d).length)continue;
-    const cs=sid===CUR?CARDS:cardsOf(sid);
-    cs.forEach((c,i)=>{const n=d[c.k];if(n)out.push({kind:'dup',key:'d:'+sid+'|'+c.k,sid,k:c.k,i:sid===CUR?i:-1,n:c.n,de:deName(c),sub:`${c.no} · ${setName(sid)} · doppelt`,img:tcgImg(c),fb:c.img,qty:n,v:valOf(sid,c.k),rar:c.r})});
+    const b=S.b[sid],own=Object.keys(b.h);if(!own.length)continue;
+    const cur=sid===CUR;
+    let cs=cur?CARDS:cardsOf(sid),idx={};cs.forEach((c,i)=>idx[c.k]=i);
+    for(const k of own){
+      const d=b.d[k]||0,qty=cur?d:d+(b.keep&&b.keep[k]?0:1);if(qty<=0)continue;
+      const i=idx[k],c=i!=null?cs[i]:null,ci=!c&&S.ci&&S.ci[sid+'|'+k];
+      if(!c&&!ci)continue;
+      const n=c?c.n:ci.n,no=c?c.no:ci.no,img=c?tcgImg(c):tdImg(ci.img),fb=c?c.img:'',rar=c?c.r:ci.r;
+      out.push({kind:'own',key:sid+'|'+k,sid,k,i:cur&&i!=null?i:-1,n,de:c?deName(c):'',
+        sub:`${no} · ${setName(sid)}${d?` · ${d+1}× vorhanden`:' · letzte'}`,img,fb,qty,v:valOf(sid,k),rar});
+    }
   }
-  for(const id in S.t){const t=S.t[id];out.push({kind:'t',key:'t:'+id,id,n:t.n,de:t.de||'',sub:`${t.no||''} · ${t.set||''}`,img:tdImg(t.img),qty:t.q||1,v:tvX(id),rar:t.r||''})}
   return out;
 }
 function missingTargets(){
@@ -1132,46 +1175,17 @@ function missingTargets(){
 }
 function rate(diff){const a=Math.abs(diff);return a<=.10?['Fair','b-fair',0]:a<=.20?['Gut','b-gut',1]:a<=.35?['Okay','b-ok',2]:null}
 function suggestions(){
-  const tr=tradables(),miss=missingTargets(),single=[];
-  for(const t of tr){
-    if(t.v==null||t.v<1){single.push({t,opts:[]});continue}
-    const opts=[];
-    for(const m of miss){
-      const d=(m.v-t.v)/t.v,r=rate(d);if(!r)continue;
-      const bonus=(m.pm<=2?-0.6:0)+(m.pm<=1?-0.3:0);
-      opts.push({m,d,r,score:r[2]+Math.abs(d)+bonus});
-    }
-    opts.sort((a,b)=>a.score-b.score);
-    single.push({t,opts:opts.slice(0,3)});
+  const tr=tradables(),miss=missingTargets().sort((a,b)=>b.v-a.v),rows=[];
+  for(const m of miss){
+    const o=offersFor(m.i,tr);
+    if(o.single.length||o.combos.length)rows.push({m,single:o.single.slice(0,3),combo:o.single.length?null:o.combos[0]||null});
   }
-  // Kombi: 2-3 eigene Karten gegen eine teurere fehlende Karte
-  const units=[];
-  for(const t of tr){if(t.v==null||t.v<0.5)continue;for(let q=0;q<Math.min(t.qty,3);q++)units.push(t)}
-  units.sort((a,b)=>b.v-a.v);const U=units.slice(0,30);
-  const bestSingle=Math.max(0,...tr.map(t=>t.v||0));
-  const combos=[];
-  const big=miss.filter(m=>m.v>bestSingle*1.2).sort((a,b)=>a.v-b.v).slice(0,25);
-  for(const m of big){
-    let bp=null,bt=null;
-    for(let a=0;a<U.length;a++)for(let b=a+1;b<U.length;b++){
-      const s2=U[a].v+U[b].v,d2=(m.v-s2)/s2;
-      if(Math.abs(d2)<=.15&&(!bp||Math.abs(d2)<Math.abs(bp.d)))bp={parts:[U[a],U[b]],sum:s2,d:d2};
-      if(bp)continue;
-      for(let c=b+1;c<U.length&&c<b+12;c++){
-        const s3=s2+U[c].v,d3=(m.v-s3)/s3;
-        if(Math.abs(d3)<=.15&&(!bt||Math.abs(d3)<Math.abs(bt.d)))bt={parts:[U[a],U[b],U[c]],sum:s3,d:d3};
-      }
-    }
-    const best=bp||bt;
-    if(best)combos.push({m,...best});
-  }
-  combos.sort((a,b)=>b.m.v-a.m.v);
-  return {single,combos:combos.slice(0,6),count:tr.length};
+  return {rows,count:tr.length,miss:miss.length};
 }
 
 // Umgekehrte Sicht: welche eigenen Karten passen zu EINER gewünschten Karte
-function offersFor(i){
-  const c=CARDS[i],v=tv30(c),tr=tradables();
+function offersFor(i,trIn){
+  const c=CARDS[i],v=tv30(c),tr=trIn||tradables();
   if(v==null)return {v:null,single:[],combos:[]};
   const single=[];
   for(const t of tr){
@@ -1209,37 +1223,28 @@ function renderTrade(){
   movePill();
   if(ttab==='for'&&forI>=0){
     const c=CARDS[forI],o=offersFor(forI),de=deName(c);
-    const tRow=x=>`<div class="tcard">${x.t.kind==='dup'&&x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></div></div>`;
+    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></div></div>`;
     body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
 <div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · Seite ${POS[forI].p+1}</span></div><b>${fmt(o.v)}</b></div></div>
 ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Einstellungen die Preise neu oder schau später noch einmal.</p>':`
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
-${o.single.map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 %).</p>'}
+${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 %).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
 ${o.combos.map(cb=>{const r=rate(cb.d)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${cb.d>=0?'+':''}${Math.round(cb.d*100)} %</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 %).</p>'}
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
-  }else if(ttab==='list'){
-    const tr=sortRows(tradables(),tSort,t=>t.v,t=>t.rar),tot=tr.reduce((s,t)=>s+(t.v||0)*t.qty,0);
-    const row=t=>`<div class="tcard">${t.kind==='dup'&&t.i>=0?`<button class="lim" data-open="${t.i}" aria-label="Karte ansehen">${trImg(t.img,t.fb)}</button>`:trImg(t.img,t.fb)}<div class="t"><b>${esc(t.n)}${t.de?` <i>${esc(t.de)}</i>`:''}</b><span>${esc(t.sub)}${t.rar?' · '+esc(t.rar):''}</span></div><div class="v">${fmt(t.v)}</div><div class="mini">${t.kind==='t'?`<button data-tq="${esc(t.id)}" data-dq="-1" aria-label="Eins weniger">−</button><b>${t.qty}</b><button data-tq="${esc(t.id)}" data-dq="1" aria-label="Eins mehr">+</button>`:`<button data-ls="${esc(t.sid)}" data-lk="${esc(t.k)}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${t.qty}</b><button data-ls="${esc(t.sid)}" data-lk="${esc(t.k)}" data-dq="1" aria-label="Ein Duplikat mehr">+</button>`}</div></div>`;
-    body.innerHTML=`<div class="lvtool"><div class="sum">${tr.reduce((s,t)=>s+t.qty,0)} Karten · ${fmt(tot)}</div><select id="tSort" aria-label="Sortierung">${sortOpts(tSort)}</select></div>
-${tr.map(row).join('')||'<p class="note">Noch keine Tauschkarten. Tippe oben auf „Scannen“, um Karten hinzuzufügen, oder trage Duplikate im Binder ein.</p>'}`;
   }else{
-    const {single,combos,count}=suggestions();
-    const withOpts=single.filter(x=>x.opts.length).sort((a,b)=>(b.t.v||0)-(a.t.v||0));
-    const noPrice=single.filter(x=>x.t.v==null).length,bulk=single.filter(x=>x.t.v!=null&&x.t.v<1).length;
-    const opt=o=>`<button class="opt" data-open="${o.m.i}">${trImg(tcgImg(o.m.c),o.m.c.img)}<span class="t"><b>${esc(o.m.c.n)}${o.m.pm<=2?`<span class="tag">Seite ${POS[o.m.i].p+1} fast voll</span>`:''}</b><span>${esc(o.m.c.no)} · ${esc((o.m.c.v&&o.m.c.v!=='Holo'?o.m.c.v:o.m.c.r))}</span></span><span class="v">${fmt(o.m.v)}<br><span class="badge ${o.r[1]}">${o.r[0]} ${o.d>=0?'+':''}${Math.round(o.d*100)} %</span></span></button>`;
+    const {rows,count,miss}=suggestions();
+    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></span></div>`;
+    const combo=cb=>{const r=rate(cb.d)||['Okay','b-ok',2];return `<div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${cb.d>=0?'+':''}${Math.round(cb.d*100)} %</span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
-<li><b>Tauschwert</b> = Mittel aus TCGPlayer-Marktpreis (in €) und Cardmarket-Trendpreis. Gibt es nur einen, zählt dieser.</li>
-<li><b>Fair</b>: Wertunterschied bis 10 %, <b>Gut</b>: bis 20 %, <b>Okay</b>: bis 35 %. Plus heißt: die Wunschkarte ist mehr wert.</li>
-<li>Bevorzugt werden fehlende Karten, die eine Binderseite (fast) vollständig machen.</li>
-<li>Karten unter 1 € gelten als Kleinkram und kommen nur in Kombi-Vorschlägen vor (2–3 Karten gegen eine, bis 15 % Unterschied).</li>
-<li>Fehlende Karten unter 0,30 € schlage ich nicht vor, die bekommst du meist einfach dazu.</li></ul></details>
+<li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
+<li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
+<li><b>Tauschwert</b> = Mittel aus TCGPlayer (in €) und Cardmarket. <b>Fair</b> bis 10 %, <b>Gut</b> bis 20 %, <b>Okay</b> bis 35 % Unterschied. Plus heißt: die Wunschkarte ist mehr wert.</li>
+<li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 %). Karten unter 1 € nur in solchen Kombis, fehlende Karten unter 0,30 € gar nicht.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Einstellungen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
-${count?'':'<p class="note">Noch keine Tauschkarten. Trage Duplikate im Binder ein oder scanne andere Karten unter „Tauschkarten“.</p>'}
-${withOpts.map(x=>`<div class="sug"><div class="hd">${trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><b>${fmt(x.t.v)}</b></div>${x.opts.map(opt).join('')}</div>`).join('')}
-${combos.length?`<div class="tr-sec">Kombi-Tausch: mehrere Karten gegen eine</div>${combos.map(cb=>`<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b></div>${opt({m:cb.m,d:cb.d,r:rate(cb.d)||['Okay','b-ok',2]})}</div>`).join('')}`:''}
-${single.length&&!withOpts.length&&PS()?'<p class="note">Für deine Tauschkarten gibt es gerade keine fehlende Karte mit ähnlichem Wert.</p>':''}
-${noPrice?`<p class="hlp">${noPrice} Tauschkarte(n) ohne Preis – in den Einstellungen „Preise aktualisieren“ tippen.</p>`:''}${bulk?`<p class="hlp">${bulk} Tauschkarte(n) unter 1 € nur in Kombis berücksichtigt.</p>`:''}`;
+${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten haben einen Tauschvorschlag · ${count} tauschbare Karten</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
+${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b><span>${esc(x.m.c.no)} · ${esc((x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r))}</span></div><b>${fmt(x.m.v)}</b></button>
+<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}</div>`).join('')}`;
   }
   body.querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
 }
@@ -1447,43 +1452,34 @@ async function findCards(keep){
     renderCands();
   }catch(e){$('#scState').innerHTML='<p class="note">Kartendatenbank nicht erreichbar. Prüfe die Internetverbindung.</p>'}
 }
-let scanTarget=LS.get('pb30.scantgt','binder');
+const scanTarget='binder';
 function binderHit(j){
   const c=D30&&D30.cards.find(c=>c.x===j.id&&(!c.v||c.v==='Holo'));
   if(c)return {sid:SET30,k:c.k};
   return {sid:(j.set&&j.set.id)||'',k:j.localId};
 }
 function renderCands(){
-  document.querySelectorAll('#scTgt button').forEach(b=>b.classList.toggle('on',b.dataset.tg===scanTarget));
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const pr=pricingOf(j),v=eurOf(pr),h=binderHit(j),bb=S.b[h.sid],got=bb&&bb.h[h.k];
-      const lab=scanTarget==='trade'?'Zum Tauschen':(got?'+1 Doppelte':(bb?'Im Binder abhaken':'Binder anlegen + abhaken'));
+      const lab=got?'+1 Doppelte':(bb?'Im Binder abhaken':'Masterset anlegen + abhaken');
       return `<div class="cand"><img alt="" src="${esc(tdImg(j.image))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
 <button class="ib gold" data-add="${ix}">${lab}</button></div>`}).join('');
 }
 function addCand(ix){
   const j=lastCands[ix];if(!j)return;
   let entry;
-  if(scanTarget==='binder'){
+  {
     const {sid,k}=binderHit(j);
-    const isNew=!S.b[sid];const b=B(sid);
+    const isNew=!S.b[sid];if(isNew)S.b[sid]={m:sid===SET30?'pc':'master',h:{},d:{}};const b=B(sid);
+    rememberCard(sid,k,j);
     if(isNew){changed('m:'+sid);const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:(j.set&&j.set.name)||sid};LS.set('pb30.setmeta',meta)}
     const prev={h:b.h[k],d:b.d[k]};
     if(b.h[k])b.d[k]=(b.d[k]||0)+1;else b.h[k]=1;
     changed(bk(k,sid));
     ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};if(!P.s[sid].p[k]){const e=r2(pricingOf(j));if(e.u!=null||e.c!=null){P.s[sid].p[k]=e;LS.set('pb30.prices',P)}}
     const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
-    entry={n:j.name,sub:`${setName(sid)} · ${prev.h?'+1 doppelt':'abgehakt'}${isNew?' · neuer Binder':''}`,img:tdImg(j.image),
+    entry={n:j.name,sub:`${setName(sid)} · ${prev.h?'+1 doppelt':'abgehakt'}${isNew?' · neues Masterset':''}`,img:tdImg(j.image),
       undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];changed(bk(k,sid));sync()}};
-  }else{
-    const id=j.id,cur=S.t[id],prevQ=cur?(cur.q||1):0;
-    S.t[id]=cur?{...cur,q:(cur.q||1)+1}:{n:j.name,set:(j.set&&j.set.name)||'',no:j.localId+(j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+j.set.cardCount.official:''),img:j.image||'',r:j.rarity||'',q:1,at:new Date().toISOString().slice(0,10)};
-    if(!P)P={updated:null,usdEur:null,p:{}};if(!P.x)P.x={};
-    const pr=r2(pricingOf(j));if(pr.u!=null||pr.c!=null){P.x[id]=pr;LS.set('pb30.prices',P)}
-    changed('t:'+id);
-    if(S.t[id].de===undefined)fetch('https://api.tcgdex.net/v2/de/cards/'+encodeURIComponent(id)).then(r=>r.ok?r.json():null).then(d=>{if(S.t[id]){S.t[id].de=d&&d.name&&d.name!==S.t[id].n?d.name:'';changed('t:'+id)}}).catch(()=>{});
-    entry={n:j.name,sub:`${(j.set&&j.set.name)||''} · Tauschkarte${cur?' (jetzt '+S.t[id].q+'×)':''}`,img:tdImg(j.image),
-      undo:()=>{if(prevQ&&S.t[id])S.t[id].q=prevQ;else delete S.t[id];changed('t:'+id)}};
   }
   scanSession.push(entry);
   stopCam();$('#scRes').hidden=true;$('#scDone').hidden=false;$('#scDone').scrollTop=0;
@@ -1552,7 +1548,7 @@ function bind(){
   $('#modeDlg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b&&e.target.id!=='modeDlg')return;
     const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';$('#modeDlg').hidden=true;if(m)openSet(sid,m)});
   addTopBtn($('#setsBody'),$('#sets'));
-  $('#scTgt').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b)return;scanTarget=b.dataset.tg;LS.set('pb30.scantgt',scanTarget);renderCands()};
+
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>LV===b.dataset.lv?closeLV():openLV(b.dataset.lv,false,b));
   $('#lvBack').onclick=closeLV;
   $('#lvSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderLV()};
@@ -1573,7 +1569,8 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}finishScan()}
   });
   $('#bTrade').onclick=()=>{openSheet('#shTrade');renderTrade()};
-  $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0}});
+  $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
+    const f=e.target.closest('[data-for]');if(f){forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
   $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
   $('#tTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b){ttab=b.dataset.tt;renderTrade()}};
   $('#tBody').addEventListener('click',e=>{
@@ -1604,14 +1601,14 @@ function bind(){
   holdBtn($('#sOff'),'Zum Trennen gedrückt halten',()=>{CFG={owner:CFG.owner,repo:CFG.repo};LS.set('pb30.cfg',CFG);$('#sTok').value='';syncUI('','Nur lokal');toast('Getrennt – Daten bleiben auf diesem Gerät')});
   document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{SRC=r.value;LS.set('pb30.src',SRC);updStats()});
   $('#sCopy').onclick=async()=>{
-    const txt=JSON.stringify({v:2,b:S.b,t:S.t});
+    const txt=JSON.stringify({v:2,b:S.b,ci:S.ci});
     try{await navigator.clipboard.writeText(txt);toast('Sicherung in die Zwischenablage kopiert')}
     catch(e){$('#sImpBox').hidden=false;$('#sImp').value=txt;$('#sImp').select();toast('Text markiert – bitte kopieren')}
   };
   $('#sImpBtn').onclick=()=>{$('#sImpBox').hidden=false;$('#sImp').value='';$('#sImp').focus()};
   holdBtn($('#sImpGo'),'Zum Übernehmen gedrückt halten – ersetzt deine Häkchen',()=>{
     try{const j=JSON.parse($('#sImp').value);if(!j.h&&!j.b)throw 0;
-      const oldT=S.t||{};S=migrateS({h:j.h,d:j.d,b:j.b,t:j.t&&typeof j.t==='object'?j.t:oldT});
+      const oldT=S.t||{};S=migrateS({h:j.h,d:j.d,b:j.b,ci:j.ci,t:j.t&&typeof j.t==='object'?j.t:oldT});migrateTrade();
       for(const id in S.t)dirty.add('t:'+id);
       for(const sid in S.b){dirty.add('m:'+sid);for(const k of Object.keys(S.b[sid].h).concat(Object.keys(S.b[sid].d)))dirty.add(bk(k,sid))}saveLocal();rerenderAll();schedulePush();$('#sImpBox').hidden=true;toast('Sicherung übernommen');
     }catch(e){toast('Das ist keine gültige Sicherung')}
@@ -1643,6 +1640,7 @@ async function start(){
   if(!LS.get('pb30.page.'+SET30,null))LS.set('pb30.page.'+SET30,LS.get('pb30.page',0));
   const want=CUR;CUR=SET30;CARDS=D30.cards;PAGES=D30.pages;applyXMap();
   PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
+  if(migrateTrade())toast('Tauschkarten wurden in ihre Mastersets übernommen');
   await openSet(want===SET30||S.b[want]?want:SET30);
   if(connected())pullState();else syncUI('','Nur lokal');
   setTimeout(async()=>{
@@ -1657,7 +1655,7 @@ async function start(){
       }));
       if(bad.length){LS.set('pb30.prices',P);updStats();if(LV)renderLV();pushPrices()}
     }
-    loadDE();fillTradeDE();
+    loadDE();
   },1200);
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
