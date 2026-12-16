@@ -40,7 +40,11 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .top h1{margin:0;font-size:17px;line-height:22px;height:22px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
 .ib svg{width:20px;height:20px;flex:none}
-.top .ib{height:40px;min-width:40px;padding:0 10px}
+.top .ib{height:46px;min-width:40px;padding:0 10px}
+.top .ib.lbl{flex-direction:column;gap:2px;min-width:46px;padding:0 5px}
+.top .ib.lbl svg{width:19px;height:19px}
+.top .ib.lbl small{font-size:10px;line-height:1;color:var(--mute);font-weight:500}
+.top .ib.lbl.on small{color:var(--gold)}
 .ib.gold{background:var(--gold);color:#1a1405;border-color:var(--gold)}
 .ib.sm{font-size:13px;padding:0 10px;gap:5px}.ib.sm svg{width:16px;height:16px}
 .ib:disabled{opacity:.6}
@@ -63,9 +67,9 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
   <div class="row">
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <button class="ib gold sm" id="bScan" aria-label="Karte scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg><span>Scannen</span></button>
-    <button class="ib" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg></button>
-    <button class="ib" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
-    <button class="ib" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="ib lbl" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
+    <button class="ib lbl" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
+    <button class="ib lbl" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><small>Mehr</small></button>
   </div>
   <div class="prog"><b id="cnt">0</b><span>von <span id="tot">288</span> Karten</span><span class="pct" id="pct">0 %</span></div>
   <div class="bar"><i id="barFill"></i></div>
@@ -282,11 +286,12 @@ h3{font-size:15px;margin:18px 0 4px}
     <div class="ct">
       <h3>Synchronisierung über GitHub</h3>
       <p class="hlp" id="sStat">Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.</p>
-      <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" autocomplete="off" autocapitalize="off"></div>
-      <div class="fld"><label for="sRepo">Repository</label><input id="sRepo" autocomplete="off" autocapitalize="off"></div>
-      <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" autocomplete="off" placeholder="github_pat_…"></div>
+      <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" autocomplete="off" autocapitalize="off"><p class="fhint" id="hOwner"></p></div>
+      <div class="fld"><label for="sRepo">Repository</label><input id="sRepo" autocomplete="off" autocapitalize="off"><p class="fhint" id="hRepo"></p></div>
+      <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" autocomplete="off" placeholder="github_pat_…"><p class="fhint" id="hTok"></p></div>
       <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“. Er bleibt nur auf diesem Gerät gespeichert.</p>
-      <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button><button class="ib hold" id="sOff">Halten: Trennen</button></div>
+      <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button></div><p class="why" id="sWhy"></p>
+      <div class="dz" id="sOffBox"><button class="ib danger hold" id="sOff">Halten: Trennen</button><p class="why">Danach speichert die App nur noch auf diesem Gerät.</p></div>
       <h3>Dieses Set beim Tauschen</h3>
       <label class="keep"><input type="checkbox" id="sKa"> <span>Letzte behalten – aus <b id="sKaN">diesem Set</b> nur Doppelte zum Tauschen vorschlagen</span></label>
       <p class="hlp">Das Schloss gibt es auch in der Set-Übersicht neben jedem Binder.</p>
@@ -429,7 +434,15 @@ h3{font-size:15px;margin:18px 0 4px}
 .setwrap.press{transform:scale(.97);background:#1a1c24}
 .kai{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--gold)}.kai svg{width:16px;height:16px}
 .tr-hint{font-weight:400;color:#5d6373;text-transform:none;letter-spacing:0}
-.dlg .opt2.on{border-color:var(--gold);background:#2a2412}
+.dlg .opt2.on{border-color:var(--gold);background:#2a2412;position:relative;padding-right:40px}
+.dlg .opt2.on::after{content:'';position:absolute;right:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1405' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
+.rec{font-style:normal;font-size:11px;font-weight:600;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.empty{text-align:center;padding:28px 18px;color:var(--mute);max-width:36ch;margin:0 auto}.empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}.empty p{margin:0 0 12px;font-size:13px;line-height:1.45}
+.hlp,.note,.empty p{max-width:62ch}
+.fhint{font-size:12px;margin:4px 0 0;color:#ff8a80;min-height:0}.fhint:empty{display:none}.fhint.ok{color:#7bd88f}
+.why{font-size:12px;color:var(--mute);margin:6px 0 0}.why:empty{display:none}
+.dz{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.dlg .bx{position:relative}.dlg .bx .xcl{position:absolute;right:10px;top:10px;min-width:36px;height:36px;padding:0;font-size:18px}
 .dlg .row2{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#161922;border-radius:12px;padding:12px;margin-top:8px;color:inherit}
 .dlg .row2 svg{width:20px;height:20px;flex:none}.dlg .row2 b{display:block;font-size:15px}.dlg .row2 span{font-size:12.5px;color:var(--mute)}
 .dlg .row2.on{border-color:var(--gold);color:var(--gold)}.dlg .row2.on span{color:#c9b680}
@@ -474,19 +487,19 @@ h3{font-size:15px;margin:18px 0 4px}
   <div class="bx" role="dialog" aria-label="Binder anlegen">
     <h3>Binder anlegen</h3><p class="hlp" id="modeT" style="margin:0"></p>
     <button class="opt2" data-mode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer, inklusive Secret Rares</span></button>
-    <button class="opt2" data-mode="master"><b>Masterset</b><span>Zusätzlich ein Fach für die Reverse-Holo-Version, wo es eine gibt</span></button>
+    <button class="opt2" data-mode="master"><b>Masterset<em class="rec">empfohlen</em></b><span>Zusätzlich ein Fach für die Reverse-Holo-Version, wo es eine gibt</span></button>
     <div class="btns"><button class="ib" data-mode="">Abbrechen</button></div>
   </div>
 </div>
 <div class="dlg" id="bmDlg" hidden>
   <div class="bx" role="dialog" aria-label="Binder-Optionen">
-    <h3 id="bmT">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
+    <button class="ib xcl" data-bmclose aria-label="Schließen">×</button><h3 id="bmT" style="padding-right:44px">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
     <div id="bmModes"><p class="sec">Art des Binders</p>
     <button class="opt2" data-bmode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer</span></button>
     <button class="opt2" data-bmode="master"><b>Masterset</b><span>Zusätzlich Fächer für Reverse Holos</span></button></div>
     <p class="sec">Tauschen</p>
     <button class="row2" id="bmLock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b id="bmLockT">Sperren</b><span id="bmLockS"></span></span></button>
-    <div class="btns" style="margin-top:14px"><button class="ib danger hold" id="bmDel">Halten: Binder löschen</button><button class="ib" data-bmclose>Schließen</button></div>
+    <div class="dz"><button class="ib danger hold" id="bmDel" style="width:100%">Halten: Binder löschen</button><p class="why">Löscht alle Häkchen und Doppelten dieses Sets, auch auf deinen anderen Geräten.</p></div>
   </div>
 </div>
 <div class="ldov" id="setLoad" hidden><div class="bx"><b id="setLoadT">Lade Set …</b><div class="bar"><i id="setLoadBar"></i></div><p class="hlp">Nur beim ersten Öffnen eines Sets – danach ist es gespeichert.</p></div></div>
@@ -550,6 +563,19 @@ const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
 function ensureP(){if(!P)P={updated:null,usdEur:null,s:{},x:{}};if(!P.s)P.s={};if(!P.x)P.x={};return P}
 function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[k])}
 
+/* ---------- Fehlertolerante Suche ---------- */
+// klein, ohne Akzente, ß→ss, Satzzeichen weg, führende Nullen weg (025 ≙ 25)
+function normS(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').replace(/\b0+(\d)/g,'$1').trim()}
+function lev(a,b,max){if(Math.abs(a.length-b.length)>max)return max+1;let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];let m=i;for(let j=1;j<=b.length;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(c[j]<m)m=c[j]}if(m>max)return max+1;p=c}return p[b.length]}
+// jedes Suchwort muss zu einem Wort passen: Anfang gleich, oder 1 Tippfehler (ab 4 Zeichen), 2 Tippfehler (ab 7 Zeichen)
+function fuzzy(hay,q){
+  const h=normS(hay),n=normS(q);if(!n)return true;if(h.includes(n))return true;
+  const ws=h.split(' ');
+  return n.split(' ').every(t=>{if(/^\d+$/.test(t))return ws.some(w=>w===t||w.startsWith(t));
+    const tol=t.length>=7?2:t.length>=4?1:0;
+    return ws.some(w=>w.startsWith(t)||(tol&&(lev(t,w,tol)<=tol||(w.length>t.length&&lev(t,w.slice(0,t.length),tol)<=tol))))});
+}
 /* ---------- Schutz: letzte Karte behalten (einzeln oder ganzes Set) ---------- */
 function kept(sid,k){const b=S.b[sid];return !!(b&&(b.ka||b.keep&&b.keep[k]))}
 function setKeepAll(sid,on){const b=S.b[sid];if(!b)return;if(on)b.ka=1;else delete b.ka;changed('m:'+sid);
@@ -690,7 +716,7 @@ async function openSet(sid,mode){
     }
     if(S.b[sid].tot!==data.cards.length){S.b[sid].tot=data.cards.length;changed('m:'+sid)}
     if($('#track').children.length)LS.set('pb30.page.'+CUR,curPage());
-    CUR=sid;LS.set('pb30.cur',CUR);
+    CUR=sid;LS.set('pb30.cur',CUR);{const rc=LS.get('pb30.recent',{});rc[sid]=Date.now();LS.set('pb30.recent',rc)}
     CARDS=data.cards;PAGES=data.pages;POS={};
     PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
     if(CUR===SET30)applyXMap();
@@ -699,7 +725,7 @@ async function openSet(sid,mode){
     buildBinder();lastNav='';updStats();
     const last=LS.get('pb30.page.'+CUR,0);lastPage=0;requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
     closeSets();
-  }catch(e){toast('Set konnte nicht geladen werden: '+(e.message||e))}
+  }catch(e){toast(/fetch|network|load/i.test(e.message||'')?'Set konnte nicht geladen werden – keine Verbindung. Prüfe das Internet und tippe das Set erneut an.':'Set konnte nicht geladen werden ('+(e.message||e)+') – tippe es erneut an.')}
   finally{ov.hidden=true;loadingSet=false}
   if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
 }
@@ -762,13 +788,15 @@ async function renderSets(){
   if(!SERIES){body.innerHTML='<div class="busy"><i class="spin"></i>Lade alle Sets …</div>';try{await loadSeries()}catch(e){body.innerHTML='<p class="note">Setliste nicht erreichbar. Prüfe die Internetverbindung.</p>';return}}
   const all=[];for(const s of SERIES)for(const x of s.sets)all.push({...x,serie:s.n});
   const special={id:SET30,n:'30th Celebration',de:'inkl. Classic Collection, Promos & Varianten',logo:(all.find(x=>x.id==='30th')||{}).logo||'',off:288};
-  const match=x=>!q||(x.n+' '+(x.de||'')+' '+x.id+' '+(x.serie||'')).toLowerCase().includes(q);
-  const mine=[special,...all.filter(x=>x.id!==SET30&&S.b[x.id])].filter(match);
-  let html=`<div class="tr-sec">Meine Binder <span class="tr-hint">· lange drücken für Optionen</span></div>${mine.map(x=>setRow(x,true)).join('')||'<p class="hlp">Kein Treffer.</p>'}`;
+  const match=x=>!q||fuzzy(x.n+' '+(x.de||'')+' '+x.id+' '+(x.serie||''),q);
+  const rc=LS.get('pb30.recent',{});
+  const mine=[special,...all.filter(x=>x.id!==SET30&&S.b[x.id])].filter(match).sort((a,b)=>(rc[b.id]||0)-(rc[a.id]||0));
+  let html=`<div class="tr-sec">Meine Binder <span class="tr-hint">· zuletzt geöffnet zuerst · lange drücken für Optionen</span></div>${mine.map(x=>setRow(x,true)).join('')||(q?'':'<p class="hlp">Noch kein Binder angelegt.</p>')}`;
   for(const s of SERIES){
     const sets=s.sets.filter(x=>x.id!==SET30).filter(match);if(!sets.length)continue;
     html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
   }
+  if(q&&!mine.length&&html.indexOf('<details')<0)html+=`<div class="empty"><b>Kein Set zu „${esc(q)}“ gefunden</b><p>Versuch den englischen oder deutschen Namen oder das Kürzel, z. B. „SSP“ oder „151“.</p></div>`;
   body.innerHTML=html;
   const lc=LS.get('pb30.series',null);
   if(!q&&lc&&SERIES.some(s=>s.sets.some(x=>!x.logo))&&Date.now()-(lc.lgChk||0)>6*3600e3){
@@ -778,8 +806,9 @@ async function renderSets(){
       if(JSON.stringify(SERIES.map(s=>s.sets.map(x=>x.logo)))!==before&&!$('#sets').hidden)renderSets()}).catch(()=>{});
   }
 }
-function openSets(){const ov=$('#sets');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));renderSets()}
-function closeSets(){const ov=$('#sets');ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
+let setsSc=0;
+function openSets(){const ov=$('#sets');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));renderSets().then(()=>{if(!$('#setsQ').value)$('#setsBody').scrollTop=setsSc})}
+function closeSets(){const ov=$('#sets');setsSc=$('#setsBody').scrollTop;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function askMode(sid){
   const m=SETMETA()[sid]||{};
   $('#modeT').textContent=m.n||sid;$('#modeDlg').hidden=false;$('#modeDlg').dataset.sid=sid;
@@ -980,14 +1009,15 @@ async function fillTradeDE(){
 }
 
 /* ---------- Listenansicht anstelle des Binders ---------- */
-let LV=null,lvSort=LS.get('pb30.lvsort','p-d');
+const LVSC={};let LV=null,lvSort=LS.get('pb30.lvsort','p-d');
 const LV_TITLE={have:'Im Binder',miss:'Fehlt noch',dup:'Doppelte',all:'Alle Karten'};
 function openLV(mode,focus,from){
+  if(LV)LVSC[LV]=$('#lvBody').scrollTop;
   const first=!LV;LV=mode;
   document.querySelector('main').classList.add('lvon');$('#lv').hidden=false;
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.toggle('on',b.dataset.lv===mode));$('#bList').classList.toggle('on',mode==='all');
   $('#lvSort').innerHTML=sortOpts(lvSort);
-  renderLV();$('#lvBody').scrollTop=0;
+  renderLV();$('#lvBody').scrollTop=!$('#q').value&&LVSC[mode]||0;
   // Liste wächst aus dem angetippten Kasten heraus (nur beim Öffnen, nicht beim Wechsel)
   const lv=$('#lv');
   if(first&&from&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -998,7 +1028,14 @@ function openLV(mode,focus,from){
   const q=$('#q');q.classList.toggle('grow',!!focus);
   if(focus)setTimeout(()=>q.focus(),50);
 }
-function closeLV(){LV=null;$('#lv').hidden=true;$('#bList').classList.remove('on');document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
+function closeLV(){if(LV)LVSC[LV]=$('#lvBody').scrollTop;LV=null;$('#lv').hidden=true;$('#bList').classList.remove('on');document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
+function emptyLV(q){
+  if(q)return `<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach der Kartennummer, z. B. „25“.</p>${LV!=='all'?'<button class="ib" data-lvall>In allen Karten suchen</button>':''}</div>`;
+  if(LV==='have')return '<div class="empty"><b>Noch keine Karte abgehakt</b><p>Tippe im Binder auf den Kreis oben rechts an einer Karte oder scanne sie mit „Scannen“.</p></div>';
+  if(LV==='miss')return '<div class="empty"><b>Set komplett!</b><p>Alle Karten in diesem Binder sind abgehakt.</p></div>';
+  if(LV==='dup')return '<div class="empty"><b>Keine Doppelten</b><p>Tippe eine Karte an und erhöhe „doppelt“ mit +. Scannst du eine Karte, die du schon hast, zählt sie automatisch als Doppelte.</p></div>';
+  return '<div class="empty"><b>Keine Karten</b></div>';
+}
 function renderLV(){
   if(!LV)return;
   const q=$('#q').value.trim().toLowerCase();
@@ -1006,7 +1043,7 @@ function renderLV(){
   if(LV==='have')rows=rows.filter(r=>has(r.c.k));
   if(LV==='miss')rows=rows.filter(r=>!has(r.c.k));
   if(LV==='dup')rows=rows.filter(r=>dups(r.c.k)>0);
-  if(q)rows=rows.filter(r=>(r.c.n+' '+deName(r.c)+' '+r.c.no+' '+r.c.v+' '+r.c.c+' '+r.c.r).toLowerCase().includes(q));
+  if(q)rows=rows.filter(r=>fuzzy(r.c.n+' '+deName(r.c)+' '+r.c.no+' '+r.c.v+' '+r.c.c+' '+r.c.r,q));
   sortRows(rows,lvSort,r=>price(r.c),r=>r.c.r);
   const mult=LV==='dup';
   const tot=rows.reduce((s,r)=>s+(price(r.c)||0)*(mult?dups(r.c.k):1),0);
@@ -1016,7 +1053,7 @@ function renderLV(){
     return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · S. ${POS[i].p+1}</span></button>
 ${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
-<span class="p">${fmt(price(c))}</span></div>`}).join('')||'<p class="hlp">Keine Karten gefunden.</p>';
+<span class="p">${fmt(price(c))}</span></div>`}).join('')||emptyLV(q);
   $('#lBody').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
 }
 
@@ -1122,7 +1159,7 @@ async function refreshPrices(){
     LS.set('pb30.prices',P);updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade();
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();ok=true;
-  }catch(e){toast('Preise konnten nicht geladen werden: '+e.message)}
+  }catch(e){toast(/fetch|network|load/i.test(e.message||'')?'Preise konnten nicht geladen werden – keine Verbindung. Prüfe das Internet und versuche es erneut.':'Preise konnten nicht geladen werden ('+e.message+') – versuche es in ein paar Minuten erneut.')}
   finally{busyPrice=false;b.disabled=false;b.classList.remove('prog');if(ok)setTimeout(()=>fillMissingImages(CUR,true,true),800);
     if(ok){bt.textContent='Aktualisiert ✓';b.classList.remove('okd');void b.offsetWidth;b.classList.add('okd');setTimeout(()=>{if(!busyPrice)bt.textContent='Preise aktualisieren'},1800)}else bt.textContent='Preise aktualisieren'}
 }
@@ -1158,7 +1195,7 @@ async function ensureBranch(){
 async function readFile(name){
   const r=await gh(repoPath()+'/contents/'+name+'?ref='+BR);
   if(r.status===404)return null;
-  if(!r.ok)throw new Error(r.status===401?'Token ungültig':r.status===403?'Token ohne Berechtigung':'GitHub-Fehler '+r.status);
+  if(!r.ok)throw new Error(ghErr(r.status));
   let txt;
   if(r.j.content)txt=b64d(r.j.content);
   else{const raw=await fetch(r.j.download_url,{cache:'no-store'});txt=await raw.text()}
@@ -1168,7 +1205,7 @@ async function writeFile(name,obj,prevSha,msg){
   const body={message:msg,content:b64e(JSON.stringify(obj)),branch:BR};if(prevSha)body.sha=prevSha;
   const r=await gh(repoPath()+'/contents/'+name,{method:'PUT',body:JSON.stringify(body)});
   if(r.ok)return r.j.content.sha;
-  const e=new Error('GitHub-Fehler '+r.status);e.status=r.status;throw e;
+  const e=new Error(ghErr(r.status));e.status=r.status;throw e;
 }
 let pushT=null,pushing=false,again=false;
 function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}syncUI('busy','Ungespeichert …');clearTimeout(pushT);pushT=setTimeout(pushState,1500)}
@@ -1238,6 +1275,24 @@ function rerenderAll(){CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(openI>
 /* ---------- Sheets ---------- */
 function openSheet(id){$(id).hidden=false}
 function closeSheets(){document.querySelectorAll('.sh').forEach(s=>s.hidden=true)}
+function ghErr(st){
+  if(st===401)return 'Token ungültig oder abgelaufen – erstelle auf GitHub einen neuen und trage ihn in den Einstellungen ein';
+  if(st===403)return 'Token darf nicht schreiben – gib ihm auf GitHub „Contents: Read and write“ für dieses Repository';
+  if(st===404)return 'Repository nicht gefunden – prüfe Benutzername und Repository-Namen in den Einstellungen';
+  if(st===409||st===422)return 'Gleichzeitige Änderung – bitte gleich noch einmal synchronisieren';
+  return 'GitHub antwortet nicht ('+st+') – prüfe die Internetverbindung, die App versucht es später erneut';
+}
+function valCfg(){
+  const o=$('#sOwner').value.trim(),r=$('#sRepo').value.trim(),t=$('#sTok').value.trim();
+  const ho=!o?'':!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(o)?'Nur Buchstaben, Ziffern und Bindestrich – so wie in deiner GitHub-Adresse github.com/name.':'';
+  const hr=!r?'':r.includes('/')?'Nur den Namen des Repositorys eintragen, ohne Benutzername und Schrägstrich – z. B. „pokemon-binder“.':!/^[A-Za-z0-9._-]+$/.test(r)?'Erlaubt sind Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.':'';
+  const ht=!t?'':/^https?:/.test(t)?'Das ist eine Adresse. Kopiere den Token selbst – er beginnt mit „github_pat_“.':!/^(github_pat_|ghp_)/.test(t)?'Ein Token beginnt mit „github_pat_“ (oder „ghp_“). Prüfe, ob er vollständig kopiert ist.':t.length<36?'Der Token wirkt zu kurz – wahrscheinlich nicht vollständig kopiert.':'';
+  $('#hOwner').textContent=ho;$('#hRepo').textContent=hr;$('#hTok').textContent=ht;
+  const ok=o&&r&&t&&!ho&&!hr&&!ht,con=connected();
+  $('#sSave').disabled=!ok;$('#sSave').classList.toggle('gold',!con);
+  $('#sSync').disabled=!con;$('#sOffBox').hidden=!con;
+  $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Jetzt synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Jetzt synchronisieren“ geht erst nach dem Verbinden.');
+}
 function fillSettings(){
   $('#sKa').checked=!!B().ka;$('#sKaN').textContent=setName(CUR);
   const gp=location.hostname.endsWith('.github.io');
@@ -1246,6 +1301,7 @@ function fillSettings(){
   $('#sTok').value=CFG.token||'';
   document.querySelectorAll('input[name=src]').forEach(r=>r.checked=r.value===SRC);
   syncUI($('#syncDot').className.replace('dot','').trim(),$('#syncTxt').textContent);
+  valCfg();
 }
 
 /* ---------- Tauschen ---------- */
@@ -1687,6 +1743,7 @@ function bind(){
   addTopBtn($('#setsBody'),$('#sets'));
 
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>LV===b.dataset.lv?closeLV():openLV(b.dataset.lv,false,b));
+  $('#lBody').addEventListener('click',e=>{if(e.target.closest('[data-lvall]')){const q=$('#q').value;openLV('all',false,null);$('#q').value=q;renderLV()}});
   $('#lvSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderLV()};
   $('#q').addEventListener('input',renderLV);
   $('#lBody').addEventListener('click',e=>{
@@ -1731,11 +1788,12 @@ function bind(){
   $('#sSave').onclick=async()=>{
     CFG={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sTok').value.trim()};
     if(!connected()){toast('Bitte Benutzername, Repository und Token ausfüllen');return}
-    LS.set('pb30.cfg',CFG);await pullState();
+    LS.set('pb30.cfg',CFG);valCfg();await pullState();
     if($('#syncDot').classList.contains('ok'))toast('Verbunden – dein Binder wird jetzt synchronisiert');
   };
   $('#sSync').onclick=()=>connected()?pullState():toast('Erst verbinden');
-  holdBtn($('#sOff'),'Zum Trennen gedrückt halten',()=>{CFG={owner:CFG.owner,repo:CFG.repo};LS.set('pb30.cfg',CFG);$('#sTok').value='';syncUI('','Nur lokal');toast('Getrennt – Daten bleiben auf diesem Gerät')});
+  ['#sOwner','#sRepo','#sTok'].forEach(id=>$(id).addEventListener('input',valCfg));
+  holdBtn($('#sOff'),'Zum Trennen gedrückt halten',()=>{CFG={owner:CFG.owner,repo:CFG.repo};LS.set('pb30.cfg',CFG);$('#sTok').value='';syncUI('','Nur lokal');valCfg();toast('Getrennt – Daten bleiben auf diesem Gerät')});
   document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{SRC=r.value;LS.set('pb30.src',SRC);updStats()});
   $('#sCopy').onclick=async()=>{
     const txt=JSON.stringify({v:2,b:S.b,ci:S.ci});
