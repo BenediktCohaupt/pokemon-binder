@@ -700,6 +700,32 @@ async function openSet(sid,mode){
     closeSets();
   }catch(e){toast('Set konnte nicht geladen werden: '+(e.message||e))}
   finally{ov.hidden=true;loadingSet=false}
+  if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
+}
+// Bilder nachladen, die TCGdex beim ersten Laden noch nicht hatte (höchstens alle 6 Stunden pro Set, nur betroffene Karten)
+let fillingImg=false;
+async function fillMissingImages(sid,force,quiet){
+  if(fillingImg||sid===SET30)return;
+  const key='pb30.set.'+sid,def=LS.get(key,null);if(!def)return;
+  const miss=def.cards.filter(c=>!c.img&&!c.t);
+  if(!miss.length||(!force&&def.imgChk&&Date.now()-def.imgChk<6*3600e3))return;
+  fillingImg=true;let found=0;const q=miss.slice();
+  try{
+    async function w(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(!r.ok)continue;const j=await r.json();
+      if(j.image){c.img=j.image;found++}else{const t=tpid(j);if(t){c.t=t;found++}}
+      if(found&&S.ci&&S.ci[sid+'|'+c.l]){const ci=S.ci[sid+'|'+c.l];if(j.image)ci.img=j.image;else if(c.t)ci.t=c.t}
+      const pr=r2(pricingOf(j));if(pr.u!=null||pr.c!=null){ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};if(!P.s[sid].p[c.l]){P.s[sid].p[c.l]=pr;LS.set('pb30.prices',P)}}
+    }catch(e){}}}
+    await Promise.all(Array.from({length:4},w));
+    def.imgChk=Date.now();LS.set(key,def);
+    if(found&&CUR===sid&&!loadingSet){
+      const pg=curPage(),data=buildCards(def,B(sid).m);
+      CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
+      buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV();
+      toast(found===1?'1 fehlendes Bild nachgeladen':found+' fehlende Bilder nachgeladen');
+    }
+    if(force&&!found&&!quiet)toast('Keine neuen Bilder gefunden – '+miss.length+' Karte'+(miss.length>1?'n haben':' hat')+' noch kein Bild');
+  }finally{fillingImg=false}
 }
 
 /* ---------- Set-Übersicht ---------- */
@@ -1089,7 +1115,7 @@ async function refreshPrices(){
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();ok=true;
   }catch(e){toast('Preise konnten nicht geladen werden: '+e.message)}
-  finally{busyPrice=false;b.disabled=false;b.classList.remove('prog');
+  finally{busyPrice=false;b.disabled=false;b.classList.remove('prog');if(ok)setTimeout(()=>fillMissingImages(CUR,true,true),800);
     if(ok){bt.textContent='Aktualisiert ✓';b.classList.remove('okd');void b.offsetWidth;b.classList.add('okd');setTimeout(()=>{if(!busyPrice)bt.textContent='Preise aktualisieren'},1800)}else bt.textContent='Preise aktualisieren'}
 }
 
