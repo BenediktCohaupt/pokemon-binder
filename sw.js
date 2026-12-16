@@ -1,6 +1,6 @@
 // Offline-Start: App-Dateien zuerst aus dem Netz, bei fehlender Verbindung aus dem Cache.
 // Kartenbilder übernimmt der normale Browser-Cache.
-const APP = 'pb30-app-v16';
+const APP = 'pb30-app-v17';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-192.png','ocr.js']).catch(() => {}));
