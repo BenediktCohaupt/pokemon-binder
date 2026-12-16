@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
 <meta name="theme-color" content="#0e1016">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,7 +18,12 @@
 <style>
 :root{--bg:#0b0c10;--bar:#0e1016;--ink:#eef0f4;--mute:#9aa1ad;--line:#262a33;--binder:#17191f;--pocket:#21242c;--gold:#f2c14e;--gold2:#c8952a;--red:#e5484d;--ok:#46c37b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{height:100%}
+html{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;color:#8a90a0;font-size:10.5px;line-height:1.2}
+.slot .ph b{color:#c9ccd6;font-size:11.5px;font-weight:600}
+.slot .ph i{font-style:normal;font-size:9.5px;color:#6b7180}
 body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#151820;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
@@ -652,7 +657,8 @@ async function loadSetDefs(sid,progress,force){
 function buildCards(def,mode){
   const cards=[],sorted=def.cards.slice().sort((a,b)=>{const x=parseInt(a.l,10),y=parseInt(b.l,10);return (isNaN(x)?1e4:x)-(isNaN(y)?1e4:y)||String(a.l).localeCompare(b.l)});
   for(const c of sorted){
-    const no=/^\d+$/.test(c.l)?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
+    const promo=/promo/i.test(def.name||'');
+    const no=/^\d+$/.test(c.l)&&!promo?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
     const img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'';
     cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:c.t||'',img,hi,x:c.id,a:''});
     if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',rh:1});
@@ -749,8 +755,8 @@ function askMode(sid){
 function slotHTML(i){
   if(i<0)return '<div class="slot empty"></div>';
   const c=CARDS[i];
-  return `<div class="slot${has(c.k)?' have':''}" data-i="${i}">
-<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">
+  return `<div class="slot${has(c.k)?' have':''}${tcgImg(c)?'':' ld'}" data-i="${i}">
+${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
 <span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span>${c.v==='Reverse Holo'?'<span class="rh">RH</span>':''}<span class="lock"${kept(CUR,c.k)&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
@@ -872,7 +878,7 @@ function targetRect(){
 function openCard(i,fromEl){
   const c=CARDS[i];openI=i;openFrom=fromEl;
   const ov=$('#ov'),fl=$('#flip');
-  $('#fImg').src=tcgImg(c,true);$('#fImg').alt=c.n;
+  const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
   $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
   $('#fBack').innerHTML=backHTML(i);bindBack(i);
   const T=targetRect();
@@ -1589,6 +1595,8 @@ function holdBtn(el,label,action){
 }
 /* ---------- Events ---------- */
 function bind(){
+  // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
+  ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
   tr.addEventListener('click',e=>{
     const slot=e.target.closest('.slot[data-i]');if(!slot)return;
