@@ -585,7 +585,7 @@ function deleteBinder(sid){
 function rememberCard(sid,k,j){
   if(sid===SET30)return;if(!S.ci)S.ci={};
   const off=j.set&&j.set.cardCount&&j.set.cardCount.official;
-  S.ci[sid+'|'+k]={n:j.name||'',img:j.image||'',no:j.localId+(off?'/'+off:''),r:j.rarity||''};
+  S.ci[sid+'|'+k]={n:j.name||'',img:j.image||'',t:j.image?undefined:tpid(j)||undefined,no:j.localId+(off?'/'+off:''),r:j.rarity||''};
 }
 // alte Tauschliste (S.t) einmalig in Mastersets überführen
 function migrateTrade(){
@@ -611,7 +611,16 @@ function setName(sid){if(sid===SET30)return '30th Celebration';const m=SETMETA()
 // Karten eines TCGdex-Sets einmalig laden (mit Details: Seltenheit, Varianten, Preise)
 async function loadSetDefs(sid,progress,force){
   const key='pb30.set.'+sid,cached=LS.get(key,null);
-  if(cached&&!force)return cached;
+  if(cached&&!force){
+    if(cached.v!==2){
+      const miss=cached.cards.filter(c=>!c.img&&!c.t);
+      if(miss.length){progress&&progress('Lade fehlende Bilder …',0);let done=0;const q=miss.slice();
+        async function w(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok){const t=tpid(await r.json());if(t)c.t=t}}catch(e){}done++;progress&&progress(`Lade fehlende Bilder ${done}/${miss.length}`,done/miss.length)}}
+        await Promise.all(Array.from({length:8},w));}
+      cached.v=2;LS.set(key,cached);
+    }
+    return cached;
+  }
   progress&&progress('Lade Set …',0);
   const [en,de]=await Promise.all([
     fetch(TDB+'en/sets/'+encodeURIComponent(sid)).then(r=>r.ok?r.json():null),
@@ -626,10 +635,10 @@ async function loadSetDefs(sid,progress,force){
   await Promise.all(Array.from({length:8},worker));
   const cards=list.map(c=>{
     const j=det[c.id]||{},v=j.variants||{};
-    return {id:c.id,l:c.localId,n:c.name,de:deM[c.id]&&deM[c.id]!==c.name?deM[c.id]:'',r:j.rarity||'',img:c.image||j.image||'',
+    return {id:c.id,l:c.localId,n:c.name,de:deM[c.id]&&deM[c.id]!==c.name?deM[c.id]:'',r:j.rarity||'',img:c.image||j.image||'',t:c.image||j.image?undefined:tpid(j)||undefined,
       rev:!!v.reverse,base:v.normal!==false||v.holo!==false};
   });
-  const def={sid,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
+  const def={sid,v:2,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
   LS.set(key,def);
   // Preise gleich mitnehmen
   ensureP();const p={};
@@ -645,8 +654,8 @@ function buildCards(def,mode){
   for(const c of sorted){
     const no=/^\d+$/.test(c.l)?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
     const img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'';
-    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:'',img,hi,x:c.id,a:''});
-    if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t:'',img,hi,x:c.id,a:'',rh:1});
+    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:c.t||'',img,hi,x:c.id,a:''});
+    if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',rh:1});
   }
   const pages=[];for(let i=0;i<cards.length;i+=9)pages.push(Array.from({length:9},(_,j)=>i+j<cards.length?i+j:-1));
   return {cards,pages};
@@ -1211,6 +1220,13 @@ const tv30=c=>valOf(CUR,c.k);
 const tvX=id=>eurOf(P&&P.x&&P.x[id]);
 const TD='https://api.tcgdex.net/v2/en/';
 const tdImg=(img,q)=>img?img+'/'+(q||'low')+'.webp':'';
+// TCGPlayer-Produktnummer aus TCGdex-Kartendetails (Ersatz, wenn TCGdex kein Bild hat, z. B. bei Promos)
+function tpid(j){if(!j)return null;
+  for(const v of j.variants_detailed||[]){const t=v.thirdParty&&v.thirdParty.tcgplayer;if(t)return t}
+  const tp=j.pricing&&j.pricing.tcgplayer;if(tp)for(const k in tp){if(tp[k]&&tp[k].productId)return tp[k].productId}
+  return null}
+const tpImg=(t,big)=>t?`https://tcgplayer-cdn.tcgplayer.com/product/${t}_in_${big?'1000x1000':'400x400'}.jpg`:'';
+const jImg=j=>j.image?tdImg(j.image):tpImg(tpid(j));
 const CODE_MAP={'30C':'30th',SVI:'sv01',PAL:'sv02',OBF:'sv03',MEW:'sv03.5',PAR:'sv04',PAF:'sv04.5',TEF:'sv05',TWM:'sv06',SFA:'sv06.5',SCR:'sv07',SSP:'sv08',PRE:'sv08.5',JTG:'sv09',DRI:'sv10',SVP:'svp',MEP:'mep',MEE:'mee',SVE:'sve'};
 const IGNORE=new Set(['EN','DE','FR','IT','ES','PT','THE','AND','POKEMON','ILLUS','HP','GAME','FREAK','NINTENDO','CREATURES','INC']);
 
@@ -1224,7 +1240,7 @@ function tradables(){
       const d=b.d[k]||0,qty=cur?d:d+(kept(sid,k)?0:1);if(qty<=0)continue;
       const i=idx[k],c=i!=null?cs[i]:null,ci=!c&&S.ci&&S.ci[sid+'|'+k];
       if(!c&&!ci)continue;
-      const n=c?c.n:ci.n,no=c?c.no:ci.no,img=c?tcgImg(c):tdImg(ci.img),fb=c?c.img:'',rar=c?c.r:ci.r;
+      const n=c?c.n:ci.n,no=c?c.no:ci.no,img=c?tcgImg(c):(ci.img?tdImg(ci.img):tpImg(ci.t)),fb=c?c.img:'',rar=c?c.r:ci.r;
       out.push({kind:'own',key:sid+'|'+k,sid,k,i:cur&&i!=null?i:-1,n,de:c?deName(c):'',
         sub:`${no} · ${setName(sid)}${d?` · ${d+1}× vorhanden`:' · letzte'}`,img,fb,qty,v:valOf(sid,k),rar});
     }
@@ -1526,7 +1542,7 @@ function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const pr=pricingOf(j),v=eurOf(pr),h=binderHit(j),bb=S.b[h.sid],got=bb&&bb.h[h.k];
       const lab=got?'+1 Doppelte':(bb?'Im Binder abhaken':'Masterset anlegen + abhaken');
-      return `<div class="cand"><img alt="" src="${esc(tdImg(j.image))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
+      return `<div class="cand"><img alt="" src="${esc(jImg(j))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
 <button class="ib gold" data-add="${ix}">${lab}</button></div>`}).join('');
 }
 function addCand(ix){
@@ -1542,7 +1558,7 @@ function addCand(ix){
     changed(bk(k,sid));
     ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};if(!P.s[sid].p[k]){const e=r2(pricingOf(j));if(e.u!=null||e.c!=null){P.s[sid].p[k]=e;LS.set('pb30.prices',P)}}
     const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
-    entry={n:j.name,sub:`${setName(sid)} · ${prev.h?'+1 doppelt':'abgehakt'}${isNew?' · neues Masterset':''}`,img:tdImg(j.image),
+    entry={n:j.name,sub:`${setName(sid)} · ${prev.h?'+1 doppelt':'abgehakt'}${isNew?' · neues Masterset':''}`,img:jImg(j),
       undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];changed(bk(k,sid));sync()}};
   }
   scanSession.push(entry);
