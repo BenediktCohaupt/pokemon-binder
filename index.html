@@ -440,6 +440,8 @@ h3{font-size:15px;margin:18px 0 4px}
 .ka svg{width:18px;height:18px}.ka:active{transform:scale(.9)}.ka.on{background:#3a2f10;border-color:var(--gold);color:var(--gold)}
 .slogo{width:64px;height:30px;flex:none;display:flex;align-items:center;justify-content:center}
 .slogo img{max-width:64px;max-height:30px;object-fit:contain}
+.slogo img.sym{max-height:24px;opacity:.9}
+.nologo{font-style:normal;font-weight:700;font-size:12px;letter-spacing:.06em;color:#8a90a0;border:1px solid #2a2e3a;border-radius:7px;padding:4px 7px}
 .setrow .t{flex:1;min-width:0}
 .setrow .t b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setrow .t span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -730,28 +732,28 @@ async function fillMissingImages(sid,force,quiet){
 
 /* ---------- Set-Übersicht ---------- */
 let SERIES=null;
-async function loadSeries(){
+async function loadSeries(force){
   const c=LS.get('pb30.series',null);
-  if(c&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
+  if(!force&&c&&c.v===2&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
   const list=await fetch(TDB+'en/series').then(r=>r.json());
   const deSets=await fetch(TDB+'de/sets').then(r=>r.ok?r.json():[]).catch(()=>[]);
-  const deM={};for(const s of deSets)deM[s.id]=s.name;
+  const deM={},deL={};for(const s of deSets){deM[s.id]=s.name;if(s.logo)deL[s.id]=s.logo}
   const out=[];
   await Promise.all(list.filter(s=>s.id!=='tcgp').map(async(s,ix)=>{
     try{const j=await fetch(TDB+'en/series/'+encodeURIComponent(s.id)).then(r=>r.json());
-      out.push({id:s.id,n:s.name,ix,sets:(j.sets||[]).filter(x=>x.id!=='30th-c').map(x=>({id:x.id,n:x.name,de:deM[x.id]&&deM[x.id]!==x.name?deM[x.id]:'',logo:x.logo||'',sym:x.symbol||'',tot:x.cardCount&&x.cardCount.total,off:x.cardCount&&x.cardCount.official}))})}catch(e){}
+      out.push({id:s.id,n:s.name,ix,logo:j.logo||'',sets:(j.sets||[]).filter(x=>x.id!=='30th-c').map(x=>({id:x.id,n:x.name,de:deM[x.id]&&deM[x.id]!==x.name?deM[x.id]:'',logo:x.logo||deL[x.id]||'',sym:x.symbol||'',slogo:j.logo||'',tot:x.cardCount&&x.cardCount.total,off:x.cardCount&&x.cardCount.official}))})}catch(e){}
   }));
   out.sort((a,b)=>b.ix-a.ix);out.forEach(s=>s.sets.reverse());
-  SERIES=out;LS.set('pb30.series',{at:Date.now(),list:out});
+  SERIES=out;LS.set('pb30.series',{v:2,at:Date.now(),list:out});
   const meta=SETMETA();for(const s of out)for(const x of s.sets)meta[x.id]={...(meta[x.id]||{}),n:x.n,de:x.de,logo:x.logo};LS.set('pb30.setmeta',meta);
   return out;
 }
 function progOf(sid){const b=S.b[sid];if(!b)return null;const h=Object.keys(b.h).length,t=b.tot||0;return {h,t,pc:t?Math.min(100,h/t*100):0}}
 function setRow(x,mine){
-  const pr=progOf(x.id),logo=x.logo?x.logo+'.webp':'';
+  const pr=progOf(x.id),srcs=[x.logo,x.sym,x.slogo].filter(Boolean).map(u=>u+'.webp'),logo=srcs[0]||'';
   if(mine&&S.b[x.id]){const on=!!S.b[x.id].ka;return `<div class="setwrap" data-bm="${esc(x.id)}">${setRow(x,false)}${on?`<span class="kai" aria-label="gesperrt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`:''}</div>`}
   return `<button class="setrow${x.id===CUR?' cur':''}" data-set="${esc(x.id)}">
-<span class="slogo">${logo?`<img loading="lazy" alt="" src="${esc(logo)}">`:''}</span>
+<span class="slogo">${logo?`<img loading="lazy" alt="" src="${esc(logo)}" data-alt="${esc(srcs.slice(1).join(' '))}" onerror="const a=(this.dataset.alt||'').split(' ').filter(Boolean);if(a.length){this.dataset.alt=a.slice(1).join(' ');this.src=a[0]}else this.remove()"${!x.logo&&x.sym?' class="sym"':''}>`:`<i class="nologo">${esc((x.n||'').replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</i>`}</span>
 <span class="t"><b>${esc(x.n)}</b><span>${x.de?esc(x.de)+' · ':''}${x.off?esc(x.off)+' Karten':''}${pr?` · ${S.b[x.id].m==='master'?'Masterset':S.b[x.id].m==='pc'?'Grand Master Set':'Jede Karte einmal'}${S.b[x.id].ka?' · letzte behalten':''}`:''}</span>
 ${pr&&pr.t?`<i class="sbar"><b style="width:${pr.pc.toFixed(1)}%"></b></i>`:''}</span>
 ${pr?`<span class="sp">${pr.h}${pr.t?' / '+pr.t:''}</span>`:''}</button>`;
@@ -769,6 +771,13 @@ async function renderSets(){
     html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
   }
   body.innerHTML=html;
+  const lc=LS.get('pb30.series',null);
+  if(!q&&lc&&SERIES.some(s=>s.sets.some(x=>!x.logo))&&Date.now()-(lc.lgChk||0)>6*3600e3){
+    lc.lgChk=Date.now();LS.set('pb30.series',lc);
+    const before=JSON.stringify(SERIES.map(s=>s.sets.map(x=>x.logo)));
+    loadSeries(true).then(()=>{const l2=LS.get('pb30.series',null);if(l2){l2.lgChk=Date.now();LS.set('pb30.series',l2)}
+      if(JSON.stringify(SERIES.map(s=>s.sets.map(x=>x.logo)))!==before&&!$('#sets').hidden)renderSets()}).catch(()=>{});
+  }
 }
 function openSets(){const ov=$('#sets');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));renderSets()}
 function closeSets(){const ov=$('#sets');ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
