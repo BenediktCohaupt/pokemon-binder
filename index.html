@@ -142,10 +142,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 main.lvon .track,main.lvon .pnav{display:none}
 .lv{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .lvh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
-.lvh b{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lvh select,.lvtool select{width:auto;max-width:52%;height:40px;padding:0 30px 0 10px;font-size:14px;border-radius:10px}
-.lvq{padding:0 12px 6px;display:flex;justify-content:flex-end}
-.lvq input.grow{animation:sx .32s cubic-bezier(.2,.8,.2,1)}
+.lvh input{flex:1;min-width:0}
+.lvh input.grow{animation:sx .32s cubic-bezier(.2,.8,.2,1)}
+.lvh select,.lvtool select{width:auto;max-width:46%;flex:none;height:40px;padding:0 30px 0 10px;font-size:14px;border-radius:10px}
+#bList.on{border-color:var(--gold);color:var(--gold);background:#2a2412}
 @keyframes sx{from{width:44px;opacity:.4}to{width:100%;opacity:1}}
 .lv.reveal{animation:rv .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes rv{from{clip-path:circle(0 at var(--ox) var(--oy))}to{clip-path:circle(150% at var(--ox) var(--oy))}}
@@ -177,8 +177,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 </style>
 <main>
   <section class="lv" id="lv" hidden>
-    <div class="lvh"><button class="ib" id="lvBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Binder</button><b id="lvTitle"></b><select id="lvSort" aria-label="Sortierung"></select></div>
-    <div class="lvq"><input id="q" type="search" placeholder="Name (deutsch oder englisch) oder Nummer" autocomplete="off"></div>
+    <div class="lvh"><input id="q" type="search" placeholder="Name oder Nummer" autocomplete="off"><select id="lvSort" aria-label="Sortierung"></select></div>
     <div class="lvb" id="lvBody"><div class="sum" id="lSum"></div><div id="lBody"></div></div>
   </section>
   <div class="track" id="track" aria-label="Binderseiten"></div>
@@ -984,9 +983,9 @@ async function fillTradeDE(){
 let LV=null,lvSort=LS.get('pb30.lvsort','p-d');
 const LV_TITLE={have:'Im Binder',miss:'Fehlt noch',dup:'Doppelte',all:'Alle Karten'};
 function openLV(mode,focus,from){
-  const first=!LV;LV=mode;$('#lvTitle').textContent=LV_TITLE[mode];
+  const first=!LV;LV=mode;
   document.querySelector('main').classList.add('lvon');$('#lv').hidden=false;
-  document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.toggle('on',b.dataset.lv===mode));
+  document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.toggle('on',b.dataset.lv===mode));$('#bList').classList.toggle('on',mode==='all');
   $('#lvSort').innerHTML=sortOpts(lvSort);
   renderLV();$('#lvBody').scrollTop=0;
   // Liste wächst aus dem angetippten Kasten heraus (nur beim Öffnen, nicht beim Wechsel)
@@ -999,7 +998,7 @@ function openLV(mode,focus,from){
   const q=$('#q');q.classList.toggle('grow',!!focus);
   if(focus)setTimeout(()=>q.focus(),50);
 }
-function closeLV(){LV=null;$('#lv').hidden=true;document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
+function closeLV(){LV=null;$('#lv').hidden=true;$('#bList').classList.remove('on');document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
 function renderLV(){
   if(!LV)return;
   const q=$('#q').value.trim().toLowerCase();
@@ -1663,7 +1662,7 @@ function bind(){
 
   $('#bPrice').onclick=refreshPrices;
   $('#bScan').onclick=()=>openScanner(false);
-  $('#bList').onclick=e=>openLV('all',true,e.currentTarget);
+  $('#bList').onclick=e=>LV==='all'?closeLV():openLV('all',true,e.currentTarget);
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
   $('#setsQ').addEventListener('input',()=>renderSets());
   $('#setsBody').addEventListener('click',e=>{if(bmFired){bmFired=false;e.preventDefault();return}
@@ -1688,7 +1687,6 @@ function bind(){
   addTopBtn($('#setsBody'),$('#sets'));
 
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>LV===b.dataset.lv?closeLV():openLV(b.dataset.lv,false,b));
-  $('#lvBack').onclick=closeLV;
   $('#lvSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderLV()};
   $('#q').addEventListener('input',renderLV);
   $('#lBody').addEventListener('click',e=>{
