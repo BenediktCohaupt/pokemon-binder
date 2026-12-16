@@ -37,7 +37,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 <style>
 .top{flex:none;background:var(--bar);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .row{display:flex;align-items:center;gap:6px}
-.top h1{margin:0;font-size:17px;line-height:22px;height:22px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1.lg{display:flex;align-items:center}.tlogo{max-height:32px;max-width:100%;object-fit:contain;object-position:left center;display:block}
+.top h1{margin:0;font-size:17px;line-height:32px;height:32px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
 .ib svg{width:20px;height:20px;flex:none}
 .top .ib{height:46px;min-width:40px;padding:0 10px}
@@ -720,7 +721,7 @@ async function openSet(sid,mode){
     CARDS=data.cards;PAGES=data.pages;POS={};
     PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
     if(CUR===SET30)applyXMap();
-    $('#setTitle').textContent=setName(CUR);
+    updTitle();
     if(LV)closeLV();
     buildBinder();lastNav='';updStats();
     const last=LS.get('pb30.page.'+CUR,0);lastPage=0;requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
@@ -757,6 +758,21 @@ async function fillMissingImages(sid,force,quiet){
 
 /* ---------- Set-Übersicht ---------- */
 let SERIES=null;
+// Titel oben links: Logo des Sets (Ersatz: deutsches Logo, Set-Symbol, Serienlogo), sonst der Name als Text
+function setLogos(sid){
+  const list=SERIES||(LS.get('pb30.series',null)||{}).list||[];
+  for(const s of list)for(const x of s.sets)if(x.id===sid)return [x.logo,x.sym,x.slogo].filter(Boolean).map(u=>u+'.webp');
+  return [];
+}
+function updTitle(){
+  const h=$('#setTitle'),n=setName(CUR),srcs=setLogos(CUR===SET30?'30th':CUR);
+  $('#bSets').setAttribute('aria-label',n+' – Set wechseln');
+  if(!srcs.length){h.textContent=n;h.classList.remove('lg');return}
+  h.classList.add('lg');h.innerHTML='';
+  const im=new Image();im.alt=n;im.className='tlogo';let k=0;
+  im.onerror=()=>{k++;if(k<srcs.length)im.src=srcs[k];else{h.classList.remove('lg');h.textContent=n}};
+  im.src=srcs[0];h.appendChild(im);
+}
 async function loadSeries(force){
   const c=LS.get('pb30.series',null);
   if(!force&&c&&c.v===2&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
@@ -769,7 +785,7 @@ async function loadSeries(force){
       out.push({id:s.id,n:s.name,ix,logo:j.logo||'',sets:(j.sets||[]).filter(x=>x.id!=='30th-c').map(x=>({id:x.id,n:x.name,de:deM[x.id]&&deM[x.id]!==x.name?deM[x.id]:'',logo:x.logo||deL[x.id]||'',sym:x.symbol||'',slogo:j.logo||'',tot:x.cardCount&&x.cardCount.total,off:x.cardCount&&x.cardCount.official}))})}catch(e){}
   }));
   out.sort((a,b)=>b.ix-a.ix);out.forEach(s=>s.sets.reverse());
-  SERIES=out;LS.set('pb30.series',{v:2,at:Date.now(),list:out});
+  SERIES=out;LS.set('pb30.series',{v:2,at:Date.now(),list:out});if(CUR)updTitle();
   const meta=SETMETA();for(const s of out)for(const x of s.sets)meta[x.id]={...(meta[x.id]||{}),n:x.n,de:x.de,logo:x.logo};LS.set('pb30.setmeta',meta);
   return out;
 }
