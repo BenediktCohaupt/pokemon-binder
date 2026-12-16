@@ -122,6 +122,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .have .chk svg{opacity:1;filter:none;transform:none}
 .dup{position:absolute;right:4px;bottom:4px;background:var(--red);color:#fff;font-weight:700;font-size:12px;border-radius:9px;padding:1px 7px;z-index:2}
 .dup:empty{display:none}
+.frh{left:12px;top:12px;font-size:12px;padding:4px 8px!important;border-radius:8px}
+.rvsw{display:flex;gap:6px;margin:10px 0 0}.rvsw button{flex:1;min-height:40px;border:1px solid var(--line);background:#161922;border-radius:10px;font-size:13.5px;color:var(--mute)}
+.rvsw button.on{border-color:var(--gold);background:#2a2412;color:var(--gold);font-weight:600}.rvsw button.on::before{content:'✓ '}
+.rh[hidden]{display:none}
 .rh{position:absolute;left:4px;top:4px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
 .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 .have .nm{opacity:1}
@@ -239,7 +243,7 @@ main.lvon .track,main.lvon .pnav{display:none}
   <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
   <div class="flip" id="flip">
     <div class="in">
-      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="hint">Tippen zum Umdrehen</span></div>
+      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="rh frh" id="fRh" hidden>Reverse Holo</span><span class="hint">Tippen zum Umdrehen</span></div>
       <div class="face back"><div class="bd" id="fBack"></div><div class="ft"><button id="fTurn">Karte ansehen</button></div></div>
     </div>
   </div>
@@ -544,8 +548,11 @@ let sha={state:null,prices:null};
 const tcgImg=(c,big)=>c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:(big&&c.hi?c.hi:c.img);
 const has=k=>!!B().h[k];
 const dups=k=>B().d[k]||0;
+// „Jede Karte einmal“: pro Fach merken, ob dort das Reverse Holo steckt (S.b[sid].rv)
+const isRv=c=>!!(c&&!c.rh&&B().m==='std'&&B().rv&&B().rv[c.k]);
+function priceKey(sid,k){const b=S.b[sid],ps=PS(sid);if(b&&b.m==='std'&&b.rv&&b.rv[k]&&ps&&ps.p&&ps.p[k+'-rh'])return k+'-rh';return k}
 function price(c){
-  const ps=PS(),p=ps&&ps.p&&ps.p[c.k];if(!p)return null;
+  const ps=PS(),p=ps&&ps.p&&ps.p[c.rh?c.k:priceKey(CUR,c.k)];if(!p)return null;
   const t=p.u!=null&&P.usdEur?p.u*P.usdEur:null, m=p.c??null;
   return SRC==='cm'?(m??t):(t??m);
 }
@@ -580,7 +587,7 @@ const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
 const PS=(sid=CUR)=>P&&P.s&&P.s[sid]||null;
 const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
 function ensureP(){if(!P)P={updated:null,usdEur:null,s:{},x:{}};if(!P.s)P.s={};if(!P.x)P.x={};return P}
-function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[k])}
+function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[priceKey(sid,k)])}
 
 /* ---------- Fehlertolerante Suche ---------- */
 // klein, ohne Akzente, ß→ss, Satzzeichen weg, führende Nullen weg (025 ≙ 25)
@@ -621,11 +628,16 @@ async function setBinderMode(sid,m){
   if(m==='std'){
     for(const rk of Object.keys(b.h).filter(x=>x.endsWith('-rh'))){
       const k=rk.slice(0,-3),n=1+(b.d[rk]||0);merged+=n;
-      if(b.h[k])b.d[k]=(b.d[k]||0)+n;else{b.h[k]=1;if(n>1)b.d[k]=(b.d[k]||0)+n-1}
+      if(b.h[k])b.d[k]=(b.d[k]||0)+n;else{b.h[k]=1;if(n>1)b.d[k]=(b.d[k]||0)+n-1;b.rv=b.rv||{};b.rv[k]=1}
       if(b.keep&&b.keep[rk]){b.keep[k]=1;delete b.keep[rk]}
       delete b.h[rk];delete b.d[rk];changed(bk(k,sid));changed(bk(rk,sid));
     }
     for(const rk of Object.keys(b.d).filter(x=>x.endsWith('-rh'))){delete b.d[rk];changed(bk(rk,sid))}
+  }
+  if(m==='master'&&b.rv){
+    for(const k of Object.keys(b.rv)){const rk=k+'-rh';
+      if(b.h[k]&&!b.h[rk]){b.h[rk]=1;if(b.d[k]>0)b.d[k]--;else delete b.h[k];if(!b.d[k])delete b.d[k];changed(bk(k,sid));changed(bk(rk,sid))}}
+    b.rv={};
   }
   b.m=m;const t=binderTot(sid,m);if(t)b.tot=t;changed('m:'+sid);
   toast(m==='master'?'Binder ist jetzt ein Masterset':merged?`Binder zeigt jetzt jede Karte einmal – ${merged} Reverse Holo${merged>1?'s':''} als normale Karten übernommen`:'Binder zeigt jetzt jede Karte einmal');
@@ -716,7 +728,7 @@ function buildCards(def,mode){
     const promo=/promo/i.test(def.name||'');
     const no=/^\d+$/.test(c.l)&&!promo?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
     const img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'';
-    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:c.t||'',img,hi,x:c.id,a:''});
+    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',crv:c.rev?1:0});
     if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',rh:1});
   }
   const pages=[];for(let i=0;i<cards.length;i+=9)pages.push(Array.from({length:9},(_,j)=>i+j<cards.length?i+j:-1));
@@ -866,7 +878,7 @@ function slotHTML(i){
 ${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
-<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span>${c.v==='Reverse Holo'?'<span class="rh">RH</span>':''}<span class="lock"${kept(CUR,c.k)&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
+<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${c.v==='Reverse Holo'||isRv(c)?'':' hidden'}>RH</span><span class="lock"${kept(CUR,c.k)&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
 }
 function buildBinder(){
   const tr=$('#track');
@@ -881,6 +893,8 @@ function refreshSlot(i){
   el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
   el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
   const lk=el.querySelector('.lock');if(lk)lk.hidden=!(kept(CUR,c.k)&&!dups(c.k));
+  const rb=el.querySelector('.rh');if(rb)rb.hidden=!(c.v==='Reverse Holo'||isRv(c));
+  const pe=el.querySelector('.pr');if(pe)pe.textContent=fmt(price(c));
 }
 function wide(){return matchMedia('(min-width:900px)').matches}
 let lastPage=0;
@@ -952,12 +966,13 @@ function saveLocal(){LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
 /* ---------- Detail (enlarge + flip) ---------- */
 let openI=-1,openFrom=null;
 function backHTML(i){
-  const c=CARDS[i],ps=PS(),p=ps&&ps.p&&ps.p[c.k],pg=POS[i];
+  const c=CARDS[i],ps=PS(),rv=isRv(c),p=ps&&ps.p&&ps.p[c.rh?c.k:priceKey(CUR,c.k)],pg=POS[i];
   const tE=p&&p.u!=null&&P.usdEur?p.u*P.usdEur:null;
   const q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
-<div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}</div>
+<div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?'<span>Reverse Holo</span>':''}</div>
+${B().m==='std'&&c.crv?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder"><button role="radio" aria-checked="${!rv}" class="${rv?'':'on'}" data-rv="0">Normal</button><button role="radio" aria-checked="${rv}" class="${rv?'on':''}" data-rv="1">Reverse Holo</button></div>`:''}
 <div class="prices">
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':'kein Preis'}</small></div>
@@ -974,6 +989,8 @@ function bindBack(i){
   $('#dMinus').onclick=()=>{setDup(i,dups(CARDS[i].k)-1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dPlus').onclick=()=>{setDup(i,dups(CARDS[i].k)+1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   const dk=$('#dKeep');if(dk)dk.onchange=()=>{const b=B(),k=CARDS[i].k;b.keep=b.keep||{};if(dk.checked)b.keep[k]=1;else delete b.keep[k];changed(bk(k));refreshSlot(i)};
+  document.querySelectorAll('#fBack [data-rv]').forEach(x=>x.onclick=()=>{const b=B(),k=CARDS[i].k;b.rv=b.rv||{};if(x.dataset.rv==='1')b.rv[k]=1;else delete b.rv[k];changed(bk(k));refreshSlot(i);updStats();
+    $('#fRh').hidden=!isRv(CARDS[i]);$('#fBack').innerHTML=backHTML(i);bindBack(i);if(LV)renderLV()});
   const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
@@ -985,6 +1002,7 @@ function targetRect(){
 function openCard(i,fromEl){
   const c=CARDS[i];openI=i;openFrom=fromEl;
   const ov=$('#ov'),fl=$('#flip');
+  $('#fRh').hidden=!(c.v==='Reverse Holo'||isRv(c));
   const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
   $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
   $('#fBack').innerHTML=backHTML(i);bindBack(i);
@@ -1192,6 +1210,7 @@ async function refreshPrices(){
       if(!r)continue;
       const e=r2(c.rh?{u:r.ur,c:r.cr}:r);
       if(e.u!=null||e.c!=null){e.x=c.x;p[c.k]=e}
+      if(!c.rh&&c.crv&&!p[c.k+'-rh']){const er=r2({u:r.ur,c:r.cr});if(er.u!=null||er.c!=null){er.x=c.x;p[c.k+'-rh']=er}}
     }
     const x={};
     for(const id of Object.keys(S.t||{})){
@@ -1263,6 +1282,7 @@ function mergeRemote(remote){
       const rb=m.b[sid]||(m.b[sid]={m:lb.m,tot:lb.tot,h:{},d:{}});
       if(lb.h[ck])rb.h[ck]=1;else delete rb.h[ck];if(lb.d[ck])rb.d[ck]=lb.d[ck];else delete rb.d[ck];
       rb.keep=rb.keep||{};if(lb.keep&&lb.keep[ck])rb.keep[ck]=1;else delete rb.keep[ck];
+      rb.rv=rb.rv||{};if(lb.rv&&lb.rv[ck])rb.rv[ck]=1;else delete rb.rv[ck];
       const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
   S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
@@ -1715,17 +1735,18 @@ function addCand(ix){
     rememberCard(sid,bk0,j);
     if(isNew){changed('m:'+sid);const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:(j.set&&j.set.name)||sid};LS.set('pb30.setmeta',meta)}
     const prev={h:b.h[k],d:b.d[k]};
-    if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1}
+    const prevRv=!!(b.rv&&b.rv[k]);
+    if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1;if(cv.rhv){b.rv=b.rv||{};b.rv[k]=1}}
     changed(bk(k,sid));
     ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};
     {const e=r2(pricingOf(j));
       if(!P.s[sid].p[bk0]&&(e.u!=null||e.c!=null))P.s[sid].p[bk0]={u:e.u,c:e.c};
-      if(cv.rh&&!P.s[sid].p[k]&&(e.ur!=null||e.cr!=null))P.s[sid].p[k]={u:e.ur,c:e.cr};
+      const rk=bk0+'-rh';if((cv.rh||cv.rhv)&&!P.s[sid].p[rk]&&(e.ur!=null||e.cr!=null))P.s[sid].p[rk]={u:e.ur,c:e.cr};
       LS.set('pb30.prices',P)}
     const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
     const what=prev.h?`+${q} doppelt`:(q>1?`abgehakt + ${q-1} doppelt`:'abgehakt');
     entry={n:j.name+(vs.length>1?' · '+cv.lab:''),sub:`${setName(sid)} · ${what}${isNew?' · neues Masterset':''}`,img:jImg(j),
-      undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];changed(bk(k,sid));sync()}};
+      undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];if(b.rv){if(prevRv)b.rv[k]=1;else delete b.rv[k]}changed(bk(k,sid));sync()}};
   }
   scanSession.push(entry);
   stopCam();$('#scRes').hidden=true;$('#scDone').hidden=false;$('#scDone').scrollTop=0;
