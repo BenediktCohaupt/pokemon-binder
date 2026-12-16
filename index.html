@@ -375,7 +375,17 @@ h3{font-size:15px;margin:18px 0 4px}
 .cand{border:1px solid var(--line);border-radius:12px;background:#151821;padding:8px;text-align:left}
 .cand img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:7px;background:var(--pocket)}
 .cand b{display:block;font-size:13.5px;margin-top:5px}.cand span{display:block;font-size:11.5px;color:var(--mute)}
-.cand .ib{width:100%;margin-top:6px;height:40px;font-size:13px;padding:0 6px;white-space:nowrap}
+.cand .ib{width:100%;margin-top:6px;min-height:40px;height:auto;font-size:13px;padding:6px;white-space:normal;line-height:1.2}
+.cvar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cvar button{flex:1 1 auto;border:1px solid var(--line);background:#11141b;border-radius:8px;padding:6px 6px;font-size:11.5px;color:var(--mute);min-height:32px}
+.cvar button.on{border-color:var(--gold);color:var(--gold);background:#2a2412;font-weight:600}
+.cvar button.on::before{content:'✓ '}
+.cqty{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
+.cqty>span{font-size:11px;color:var(--mute);display:inline}
+.stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.stp button{width:34px;height:32px;border:0;background:#11141b;font-size:18px;color:var(--ink)}.stp button:disabled{opacity:.35}
+.stp b{min-width:26px;text-align:center;font-size:14px}
+.cwarn{display:block;font-size:11px;color:#e8b04a;margin-top:5px}
 .busy{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:10px 0}
 .spin{width:18px;height:18px;border:3px solid #333;border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -1447,7 +1457,7 @@ function setTradeQty(id,q){
 }
 
 /* ---------- Scanner + Kartensuche (TCGdex) ---------- */
-let stream=null,lastCands=[],scanSession=[];
+let stream=null,lastCands=[],scanSession=[],candSel=[];
 async function startCam(){
   stopCam();
   const saved=LS.get('pb30.cam','');
@@ -1639,7 +1649,7 @@ async function findCards(keep){
     if(tot){const hits=sets.filter(s=>String(s.off)===tot).slice(-8).reverse();for(const s of hits)if(!tries.includes(s.id))tries.push(s.id)}
     if(!tries.length&&code){const s=sets.find(s=>s.id.toUpperCase()===code||s.id.toUpperCase().replace(/\./g,'')===code);if(s)tries.push(s.id)}
     const res=(await Promise.all(tries.slice(0,10).map(id=>tdCard(id,num)))).filter(Boolean);
-    lastCands=res;
+    lastCands=res;candSel=res.map(()=>({v:0,q:1}));
     $('#scState').innerHTML=(keep===true?hitChips():'')+(res.length?`<p class="hlp">${res.length>1?'Mehrere Treffer – tippe auf deine Karte.':'Gefunden:'}</p>`:($('#scFix').open=true,'<p class="note">Keine Karte gefunden. Prüfe Nummer und Gesamtzahl (die Zahl hinter dem Schrägstrich) oder das Setkürzel.</p>'));
     renderCands();
   }catch(e){$('#scState').innerHTML='<p class="note">Kartendatenbank nicht erreichbar. Prüfe die Internetverbindung.</p>'}
@@ -1650,27 +1660,52 @@ function binderHit(j){
   if(c)return {sid:SET30,k:c.k};
   return {sid:(j.set&&j.set.id)||'',k:j.localId};
 }
+// Varianten einer gescannten Karte: 30th aus dem Pokécottage-Layout, sonst Normal/Holo + Reverse Holo (Masterset)
+function candVars(j){
+  if(D30){const cs=D30.cards.filter(c=>c.x===j.id);
+    if(cs.length)return cs.map(c=>({sid:SET30,k:c.k,lab:!c.v||c.v==='Holo'?'Holo':c.v==='Reverse Holo'?'Reverse Holo':c.v}))}
+  const sid=(j.set&&j.set.id)||'',k=j.localId,v=j.variants||{};
+  const out=[{sid,k,lab:v.holo&&!v.normal?'Holo':'Normal'}];
+  if(v.reverse)out.push({sid,k:k+'-rh',lab:'Reverse Holo',rh:1});
+  return out;
+}
+function candLab(sid,k,q){
+  const bb=S.b[sid],got=bb&&bb.h[k];
+  if(got)return q>1?`+${q} Doppelte`:'+1 Doppelte';
+  const base=bb?'Abhaken':'Masterset anlegen + abhaken';
+  return q>1?`${base} + ${q-1} doppelt`:(bb?'Im Binder abhaken':base);
+}
 function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
-      const pr=pricingOf(j),v=eurOf(pr),h=binderHit(j),bb=S.b[h.sid],got=bb&&bb.h[h.k];
-      const lab=got?'+1 Doppelte':(bb?'Im Binder abhaken':'Masterset anlegen + abhaken');
+      const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
+      const cv=vs[sel.v],pr=pricingOf(j),v=cv.rh?(pr.ur!=null||pr.cr!=null?eurOf({u:pr.ur,c:pr.cr}):null):eurOf(pr);
+      const bb=S.b[cv.sid],have=bb&&bb.h[cv.k]?1+(bb.d[cv.k]||0):0;
       return `<div class="cand"><img alt="" src="${esc(jImg(j))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
-<button class="ib gold" data-add="${ix}">${lab}</button></div>`}).join('');
+${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
+<div class="cqty"><span>${have?`Hast du: ${have}×`:'Noch nicht im Binder'}</span><div class="stp"><button data-cq="${ix}:-1" aria-label="Weniger"${sel.q<=1?' disabled':''}>−</button><b>${sel.q}</b><button data-cq="${ix}:1" aria-label="Mehr">+</button></div></div>
+${cv.rh&&bb&&bb.m==='std'?'<span class="cwarn">Binder zeigt keine Reverse Holos – stell ihn per langem Druck auf Masterset.</span>':''}
+<button class="ib gold" data-add="${ix}">${candLab(cv.sid,cv.k,sel.q)}</button></div>`}).join('');
 }
 function addCand(ix){
   const j=lastCands[ix];if(!j)return;
+  const sel=candSel[ix]||{v:0,q:1},vs=candVars(j),cv=vs[sel.v]||vs[0],q=Math.max(1,sel.q|0);
   let entry;
   {
-    const {sid,k}=binderHit(j);
+    const sid=cv.sid,k=cv.k,bk0=cv.rh?k.slice(0,-3):k;
     const isNew=!S.b[sid];if(isNew)S.b[sid]={m:sid===SET30?'pc':'master',h:{},d:{}};const b=B(sid);
-    rememberCard(sid,k,j);
+    rememberCard(sid,bk0,j);
     if(isNew){changed('m:'+sid);const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:(j.set&&j.set.name)||sid};LS.set('pb30.setmeta',meta)}
     const prev={h:b.h[k],d:b.d[k]};
-    if(b.h[k])b.d[k]=(b.d[k]||0)+1;else b.h[k]=1;
+    if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1}
     changed(bk(k,sid));
-    ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};if(!P.s[sid].p[k]){const e=r2(pricingOf(j));if(e.u!=null||e.c!=null){P.s[sid].p[k]=e;LS.set('pb30.prices',P)}}
+    ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};
+    {const e=r2(pricingOf(j));
+      if(!P.s[sid].p[bk0]&&(e.u!=null||e.c!=null))P.s[sid].p[bk0]={u:e.u,c:e.c};
+      if(cv.rh&&!P.s[sid].p[k]&&(e.ur!=null||e.cr!=null))P.s[sid].p[k]={u:e.ur,c:e.cr};
+      LS.set('pb30.prices',P)}
     const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
-    entry={n:j.name,sub:`${setName(sid)} · ${prev.h?'+1 doppelt':'abgehakt'}${isNew?' · neues Masterset':''}`,img:jImg(j),
+    const what=prev.h?`+${q} doppelt`:(q>1?`abgehakt + ${q-1} doppelt`:'abgehakt');
+    entry={n:j.name+(vs.length>1?' · '+cv.lab:''),sub:`${setName(sid)} · ${what}${isNew?' · neues Masterset':''}`,img:jImg(j),
       undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];changed(bk(k,sid));sync()}};
   }
   scanSession.push(entry);
@@ -1797,7 +1832,10 @@ function bind(){
   $('#scFind').onclick=()=>findCards(false);
   $('#scState').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=lastHits[+b.dataset.hit];$('#scCode').value=h.code;$('#scNum').value=h.num;$('#scTot').value=h.tot;findCards(true)});
   ['#scCode','#scNum','#scTot'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findCards(false)}}));
-  $('#scCands').onclick=e=>{const b=e.target.closest('[data-add]');if(b)addCand(+b.dataset.add)};
+  $('#scCands').onclick=e=>{
+    const v=e.target.closest('[data-cv]');if(v){const [ix,vi]=v.dataset.cv.split(':').map(Number);candSel[ix].v=vi;renderCands();return}
+    const q=e.target.closest('[data-cq]');if(q){const [ix,d]=q.dataset.cq.split(':').map(Number);candSel[ix].q=Math.max(1,Math.min(99,candSel[ix].q+d));renderCands();return}
+    const b=e.target.closest('[data-add]');if(b)addCand(+b.dataset.add)};
   $('#bSet').onclick=()=>{fillSettings();fixH();openSheet('#shSet')};
   $('#sKa').onchange=e=>{setKeepAll(CUR,e.target.checked)};
   document.querySelectorAll('.sh').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
