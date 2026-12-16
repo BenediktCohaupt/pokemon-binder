@@ -421,7 +421,16 @@ h3{font-size:15px;margin:18px 0 4px}
 .sets .sb{flex:1;overflow:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom));position:relative}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #1d2029;background:none;padding:9px 2px;text-align:left}
 .setrow.cur{background:#1a1c24;border-radius:10px}
-.setwrap{display:flex;align-items:center;gap:6px;border-bottom:1px solid #1d2029}.setwrap .setrow{border-bottom:0}
+.setwrap{display:flex;align-items:center;gap:6px;border-bottom:1px solid #1d2029;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:10px;transition:transform .18s,background .18s}
+.setwrap.press{transform:scale(.97);background:#1a1c24}
+.kai{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--gold)}.kai svg{width:16px;height:16px}
+.tr-hint{font-weight:400;color:#5d6373;text-transform:none;letter-spacing:0}
+.dlg .opt2.on{border-color:var(--gold);background:#2a2412}
+.dlg .row2{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#161922;border-radius:12px;padding:12px;margin-top:8px;color:inherit}
+.dlg .row2 svg{width:20px;height:20px;flex:none}.dlg .row2 b{display:block;font-size:15px}.dlg .row2 span{font-size:12.5px;color:var(--mute)}
+.dlg .row2.on{border-color:var(--gold);color:var(--gold)}.dlg .row2.on span{color:#c9b680}
+.dlg .sec{font-size:12px;color:var(--mute);margin:14px 0 0;text-transform:uppercase;letter-spacing:.04em}
+.ib.danger{border-color:#6b2a2a;color:#ff8a80}.setwrap .setrow{border-bottom:0}
 .ka{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid #2a2e3a;background:none;color:#5d6373;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .2s,color .2s}
 .ka svg{width:18px;height:18px}.ka:active{transform:scale(.9)}.ka.on{background:#3a2f10;border-color:var(--gold);color:var(--gold)}
 .slogo{width:64px;height:30px;flex:none;display:flex;align-items:center;justify-content:center}
@@ -461,6 +470,17 @@ h3{font-size:15px;margin:18px 0 4px}
     <button class="opt2" data-mode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer, inklusive Secret Rares</span></button>
     <button class="opt2" data-mode="master"><b>Masterset</b><span>Zusätzlich ein Fach für die Reverse-Holo-Version, wo es eine gibt</span></button>
     <div class="btns"><button class="ib" data-mode="">Abbrechen</button></div>
+  </div>
+</div>
+<div class="dlg" id="bmDlg" hidden>
+  <div class="bx" role="dialog" aria-label="Binder-Optionen">
+    <h3 id="bmT">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
+    <div id="bmModes"><p class="sec">Art des Binders</p>
+    <button class="opt2" data-bmode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer</span></button>
+    <button class="opt2" data-bmode="master"><b>Masterset</b><span>Zusätzlich Fächer für Reverse Holos</span></button></div>
+    <p class="sec">Tauschen</p>
+    <button class="row2" id="bmLock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b id="bmLockT">Sperren</b><span id="bmLockS"></span></span></button>
+    <div class="btns" style="margin-top:14px"><button class="ib danger hold" id="bmDel">Halten: Binder löschen</button><button class="ib" data-bmclose>Schließen</button></div>
   </div>
 </div>
 <div class="ldov" id="setLoad" hidden><div class="bx"><b id="setLoadT">Lade Set …</b><div class="bar"><i id="setLoadBar"></i></div><p class="hlp">Nur beim ersten Öffnen eines Sets – danach ist es gespeichert.</p></div></div>
@@ -528,6 +548,38 @@ function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[k])}
 function kept(sid,k){const b=S.b[sid];return !!(b&&(b.ka||b.keep&&b.keep[k]))}
 function setKeepAll(sid,on){const b=S.b[sid];if(!b)return;if(on)b.ka=1;else delete b.ka;changed('m:'+sid);
   if(sid===CUR)CARDS.forEach((c,i)=>{if(has(c.k))refreshSlot(i)});if(!$('#shTrade').hidden)renderTrade();}
+/* ---------- Binder-Menü (langer Druck in der Set-Übersicht) ---------- */
+let bmSid=null,bmFired=false,bmAt=0;
+function openBM(sid){
+  bmSid=sid;const b=S.b[sid];if(!b)return;const pr=progOf(sid),is30=sid===SET30;
+  $('#bmT').textContent=setName(sid);
+  $('#bmS').textContent=`${pr.h}${pr.t?' von '+pr.t:''} Karten abgehakt`;
+  $('#bmModes').hidden=is30;
+  document.querySelectorAll('[data-bmode]').forEach(x=>x.classList.toggle('on',x.dataset.bmode===b.m));
+  const on=!!b.ka;$('#bmLock').classList.toggle('on',on);
+  $('#bmLockT').textContent=on?'Gesperrt – letzte Karten behalten':'Sperren – letzte Karten behalten';
+  $('#bmLockS').textContent=on?'Aus diesem Set werden nur Doppelte getauscht. Tippen zum Entsperren.':'Danach schlägt die App aus diesem Set nur noch Doppelte zum Tauschen vor.';
+  $('#bmDel').hidden=is30;
+  if($('#bmDlg').hidden)bmAt=Date.now();$('#bmDlg').hidden=false;
+}
+function closeBM(){$('#bmDlg').hidden=true;bmSid=null}
+function binderTot(sid,m){try{const def=LS.get('pb30.set.'+sid,null);return def?buildCards(def,m).cards.length:null}catch(e){return null}}
+async function setBinderMode(sid,m){
+  const b=S.b[sid];if(!b||b.m===m)return;
+  b.m=m;const t=binderTot(sid,m);if(t)b.tot=t;changed('m:'+sid);
+  toast(m==='master'?'Binder ist jetzt ein Masterset':'Binder zeigt jetzt jede Karte einmal');
+  if(sid===CUR){await openSet(sid);openSets()}else renderSets();
+}
+function deleteBinder(sid){
+  if(sid===SET30||!S.b[sid])return;
+  delete S.b[sid];
+  for(const k of [...dirty])if(k.startsWith('b:'+sid+'|'))dirty.delete(k);
+  if(S.ci)for(const k in S.ci)if(k.startsWith(sid+'|'))delete S.ci[k];
+  localStorage.removeItem('pb30.page.'+sid);
+  changed('m:'+sid);
+  toast(setName(sid)+' wurde gelöscht');
+  if(sid===CUR){openSet(SET30).then(()=>openSets())}else renderSets();
+}
 /* ---------- Karteninfos für Sets ohne geladene Definition ---------- */
 // S.ci['sid|k'] = {n,img,no,r}: reicht für Tauschvorschläge, ohne das ganze Set zu laden
 function rememberCard(sid,k,j){
@@ -656,7 +708,7 @@ async function loadSeries(){
 function progOf(sid){const b=S.b[sid];if(!b)return null;const h=Object.keys(b.h).length,t=b.tot||0;return {h,t,pc:t?Math.min(100,h/t*100):0}}
 function setRow(x,mine){
   const pr=progOf(x.id),logo=x.logo?x.logo+'.webp':'';
-  if(mine&&S.b[x.id]){const on=!!S.b[x.id].ka;return `<div class="setwrap">${setRow(x,false)}<button class="ka${on?' on':''}" data-ka="${esc(x.id)}" aria-pressed="${on}" aria-label="Letzte Karten in ${esc(x.n)} behalten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></div>`}
+  if(mine&&S.b[x.id]){const on=!!S.b[x.id].ka;return `<div class="setwrap" data-bm="${esc(x.id)}">${setRow(x,false)}${on?`<span class="kai" aria-label="gesperrt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`:''}</div>`}
   return `<button class="setrow${x.id===CUR?' cur':''}" data-set="${esc(x.id)}">
 <span class="slogo">${logo?`<img loading="lazy" alt="" src="${esc(logo)}">`:''}</span>
 <span class="t"><b>${esc(x.n)}</b><span>${x.de?esc(x.de)+' · ':''}${x.off?esc(x.off)+' Karten':''}${pr?` · ${S.b[x.id].m==='master'?'Masterset':S.b[x.id].m==='pc'?'Grand Master Set':'Jede Karte einmal'}${S.b[x.id].ka?' · letzte behalten':''}`:''}</span>
@@ -670,7 +722,7 @@ async function renderSets(){
   const special={id:SET30,n:'30th Celebration',de:'inkl. Classic Collection, Promos & Varianten',logo:(all.find(x=>x.id==='30th')||{}).logo||'',off:288};
   const match=x=>!q||(x.n+' '+(x.de||'')+' '+x.id+' '+(x.serie||'')).toLowerCase().includes(q);
   const mine=[special,...all.filter(x=>x.id!==SET30&&S.b[x.id])].filter(match);
-  let html=`<div class="tr-sec">Meine Binder</div>${mine.map(x=>setRow(x,true)).join('')||'<p class="hlp">Kein Treffer.</p>'}`;
+  let html=`<div class="tr-sec">Meine Binder <span class="tr-hint">· lange drücken für Optionen</span></div>${mine.map(x=>setRow(x,true)).join('')||'<p class="hlp">Kein Treffer.</p>'}`;
   for(const s of SERIES){
     const sets=s.sets.filter(x=>x.id!==SET30).filter(match);if(!sets.length)continue;
     html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
@@ -1076,7 +1128,7 @@ function mergeRemote(remote){
   for(const k of dirty){
     if(k==='t:*'){m.t={};continue}
     if(k.startsWith('t:')){const id=k.slice(2);if(S.t&&S.t[id])m.t[id]=S.t[id];else delete m.t[id];continue}
-    if(k.startsWith('m:')){const sid=k.slice(2);if(S.b[sid]){const r=m.b[sid]||{h:{},d:{}};m.b[sid]={...r,m:S.b[sid].m,tot:S.b[sid].tot};if(S.b[sid].ka)m.b[sid].ka=1;else delete m.b[sid].ka}continue}
+    if(k.startsWith('m:')){const sid=k.slice(2);if(!S.b[sid]){delete m.b[sid];if(m.ci)for(const c in m.ci)if(c.startsWith(sid+'|'))delete m.ci[c];continue}if(S.b[sid]){const r=m.b[sid]||{h:{},d:{}};m.b[sid]={...r,m:S.b[sid].m,tot:S.b[sid].tot};if(S.b[sid].ka)m.b[sid].ka=1;else delete m.b[sid].ka}continue}
     if(k.startsWith('b:')){const [sid,ck]=k.slice(2).split('|');const lb=S.b[sid];if(!lb)continue;
       const rb=m.b[sid]||(m.b[sid]={m:lb.m,tot:lb.tot,h:{},d:{}});
       if(lb.h[ck])rb.h[ck]=1;else delete rb.h[ck];if(lb.d[ck])rb.d[ck]=lb.d[ck];else delete rb.d[ck];
@@ -1540,7 +1592,7 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(e.key==='Escape'){if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
     if(openI>=0||LV||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
     if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
@@ -1555,9 +1607,23 @@ function bind(){
   $('#bList').onclick=e=>openLV('all',true,e.currentTarget);
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
   $('#setsQ').addEventListener('input',()=>renderSets());
-  $('#setsBody').addEventListener('click',e=>{const ka=e.target.closest('[data-ka]');if(ka){const sid=ka.dataset.ka,on=!S.b[sid].ka;setKeepAll(sid,on);renderSets();toast(on?'Aus diesem Set werden nur noch Doppelte getauscht':'Aus diesem Set darf wieder jede Karte getauscht werden');return}
+  $('#setsBody').addEventListener('click',e=>{if(bmFired){bmFired=false;e.preventDefault();return}
     const r=e.target.closest('[data-set]');if(!r)return;const sid=r.dataset.set;
     if(S.b[sid]||sid===SET30)openSet(sid);else askMode(sid)});
+  {const sb=$('#setsBody');let t=null,x0=0,y0=0,el=null;
+    const stop=()=>{clearTimeout(t);t=null;if(el)el.classList.remove('press');el=null};
+    sb.addEventListener('pointerdown',e=>{const w=e.target.closest('[data-bm]');if(!w)return;el=w;x0=e.clientX;y0=e.clientY;bmFired=false;
+      t=setTimeout(()=>{t=null;w.classList.remove('press');bmFired=true;if(navigator.vibrate)navigator.vibrate(12);openBM(w.dataset.bm)},500);
+      setTimeout(()=>{if(t&&el)el.classList.add('press')},120)});
+    sb.addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-x0)>10||Math.abs(e.clientY-y0)>10))stop()});
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>sb.addEventListener(ev,stop));
+    sb.addEventListener('scroll',stop,{passive:true});
+    sb.addEventListener('contextmenu',e=>{if(e.target.closest('[data-bm]'))e.preventDefault()});}
+  $('#bmDlg').addEventListener('click',e=>{if(Date.now()-bmAt<450)return;
+    if(e.target.id==='bmDlg'||e.target.closest('[data-bmclose]')){closeBM();return}
+    const md=e.target.closest('[data-bmode]');if(md&&bmSid){const sid=bmSid;closeBM();setBinderMode(sid,md.dataset.bmode);return}
+    if(e.target.closest('#bmLock')&&bmSid){setKeepAll(bmSid,!S.b[bmSid].ka);renderSets();openBM(bmSid)}});
+  holdBtn($('#bmDel'),'Zum Löschen gedrückt halten',()=>{const sid=bmSid;closeBM();deleteBinder(sid)});
   $('#modeDlg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b&&e.target.id!=='modeDlg')return;
     const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';$('#modeDlg').hidden=true;if(m)openSet(sid,m)});
   addTopBtn($('#setsBody'),$('#sets'));
