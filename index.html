@@ -90,7 +90,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 /* Menüs enden über der unteren Leiste, die Leiste bleibt bedienbar */
 .sh,.sets{height:calc(var(--app-h,100dvh) - var(--tbh,0px))!important}
 .sh .totop,.sets .totop,.lv .totop{bottom:42px!important}
-.sh .pn>:last-child,#setsBody,#lvBody{padding-bottom:40px}
+.sh .ct,#setsBody,#lvBody{padding-bottom:44px}
 .sh .pn{padding-bottom:0!important;max-height:calc(var(--app-h,100dvh) - var(--tbh,0px) - 50px)!important}
 /* weitere Tippflächen ≥ 44 pt */
 .lvh select,.lvh input{min-height:44px}
@@ -183,11 +183,12 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 /* Skeleton: Schimmer, bis das Kartenbild da ist; das Bild blendet darüber ein */
 .slot:not(.ld):not(.empty)::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff12 50%,transparent 70%);transform:translateX(-100%);animation:shim 1.4s ease-in-out infinite}
 @keyframes shim{to{transform:translateX(100%)}}
-.slot.have.ld img{opacity:.55}
+.slot:not(.have).ld img{filter:grayscale(1) brightness(.62);opacity:.5}
+.slot.have.ld img{opacity:1;filter:none}
 .slot.empty{width:100%;align-self:stretch;justify-self:stretch;background:var(--pocket);box-shadow:inset 0 0 0 1px #2d313b;border:0;opacity:.55}
 .slot.empty::after{display:none}
 .slot .cardbtn{position:absolute;inset:0;border:0;background:none;padding:0}
-.slot.have img{filter:grayscale(1) brightness(.75);opacity:.55}
+.slot img{transition:filter .5s,opacity .5s}
 .chk{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#0009;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
 .chk::before{content:"";position:absolute;inset:-7px}
 .chk svg{width:16px;height:16px;opacity:0;filter:blur(3px);transform:scale(.5);transition:opacity .18s,filter .18s,transform .18s}
@@ -2197,9 +2198,9 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
   $('#bHome').onclick=()=>{if(topLayer()){closeAllLayers()}else openSets()};
-  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');$('#tBody').innerHTML='<div class="skl"></div><div class="skl"></div><div class="skl"></div>';openSheet('#shTrade');setTimeout(()=>{renderTrade();$('#tBody').scrollTop=tSc},30)};
-  $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
-    const f=e.target.closest('[data-for]');if(f){forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
+  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){if(ttab==='for'){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');$('#tBody').innerHTML='<div class="skl"></div><div class="skl"></div><div class="skl"></div>';openSheet('#shTrade');setTimeout(()=>{renderTrade();$('#tBody').scrollTop=tSc},30)};
+  $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}
+    const f=e.target.closest('[data-for]');if(f){tSc=$('#tBody').scrollTop;forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
   $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
   $('#tTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b){ttab=b.dataset.tt;renderTrade()}};
   $('#tBody').addEventListener('click',e=>{
