@@ -257,7 +257,7 @@ main.lvon .track,main.lvon .pnav{display:none}
   <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
   <div class="flip" id="flip">
     <div class="in">
-      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="rh frh" id="fRh" hidden>Reverse Holo</span><span class="hint">Tippen zum Umdrehen</span></div>
+      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="rh frh" id="fRh" hidden>Reverse Holo</span><span class="hint">Tippen für Preise &amp; Details</span></div>
       <div class="face back"><div class="bd" id="fBack"></div><div class="ft"><button id="fTurn">Karte ansehen</button></div></div>
     </div>
   </div>
@@ -1081,7 +1081,7 @@ function openCard(i,fromEl){
   ov.hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     ov.classList.add('on');fl.style.transition='';fl.style.transform='none';
-    setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520);
+    if(!tcgImg(CARDS[i],true))setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520); // ohne Bild gleich die Details
   }));
 }
 function closeCard(){
