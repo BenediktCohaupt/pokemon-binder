@@ -78,6 +78,15 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .pbx.full{box-shadow:inset 0 0 0 1px var(--gold),0 0 18px #f2c14e55}
 .top .pbx{grid-column:1}
 @media (prefers-reduced-motion:reduce){.pgf::after{animation:none;display:none}}
+/* Tauschen sitzt wie die Suche im Bereich unter den Kacheln (Fortschritt und Summen bleiben sichtbar) */
+#shTrade{top:var(--hdr,0px)!important;height:calc(var(--app-h,100dvh) - var(--hdr,0px) - var(--tbh,0px))!important;background:var(--bg)!important;align-items:stretch!important;animation:none}
+#shTrade .pn{max-width:none!important;max-height:none!important;height:100%;border:0!important;border-radius:0!important;background:var(--bg)!important}
+#shTrade header{display:none!important}
+#shTrade .ct{flex:1;padding-top:10px}
+/* Optionen über den ganzen Bildschirm (bis zur unteren Leiste) */
+#shSet{align-items:stretch!important;background:var(--bg)!important}
+#shSet .pn{max-width:none!important;max-height:none!important;height:100%;border:0!important;border-radius:0!important;padding-top:env(safe-area-inset-top)}
+#shSet .ct{flex:1}
 /* Menüs enden über der unteren Leiste, die Leiste bleibt bedienbar */
 .sh,.sets{height:calc(var(--app-h,100dvh) - var(--tbh,0px))!important}
 .sh .totop,.sets .totop,.lv .totop{bottom:42px!important}
@@ -1262,6 +1271,7 @@ async function fillTradeDE(){
 const LVSC={};let LV=null,lvSort=LS.get('pb30.lvsort','p-d');
 const LV_TITLE={have:'Im Binder',miss:'Fehlt noch',dup:'Doppelte',all:'Alle Karten'};
 function openLV(mode,focus,from){
+  if(!$('#shTrade').hidden)closeSheets();
   if(LV)LVSC[LV]=$('#lvBody').scrollTop;
   const first=!LV;LV=mode;
   document.querySelector('main').classList.add('lvon');$('#lv').hidden=false;
@@ -2071,7 +2081,7 @@ function bindGestures(){
 }
 function bind(){
   bindGestures();
-  const tbh=()=>document.documentElement.style.setProperty('--tbh',$('.tabbar').offsetHeight+'px');tbh();addEventListener('resize',tbh);setTimeout(tbh,300);
+  const tbh=()=>{document.documentElement.style.setProperty('--tbh',$('.tabbar').offsetHeight+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);
   // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
@@ -2153,7 +2163,7 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
   $('#bHome').onclick=()=>{if(topLayer()){closeAllLayers()}else openSets()};
-  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){closeSheets();return}closeAllLayers();openSheet('#shTrade');renderTrade()};
+  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');openSheet('#shTrade');renderTrade()};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
     const f=e.target.closest('[data-for]');if(f){forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
   $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
