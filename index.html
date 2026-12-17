@@ -93,12 +93,16 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .money span{display:block;font-size:11px;line-height:15px;height:15px;color:var(--mute)}
 .money b{display:block;font-size:14px;line-height:20px;height:20px;font-weight:700;white-space:nowrap}
 .pinfo{margin-top:5px;height:18px;line-height:18px;overflow:hidden;font-size:11.5px;color:var(--mute);display:flex;gap:8px;align-items:center;white-space:nowrap}
+.top>.row[hidden],.pinfo[hidden]{display:none!important}
+header.top{position:relative}
+.daybar{position:absolute;left:12px;right:12px;top:100%;margin-top:6px;z-index:20;font-size:12px;color:var(--ink);background:#14161dee;border:1px solid var(--line);border-radius:10px;padding:7px 10px;box-shadow:0 6px 18px #0008}.daybar[hidden]{display:none}
+.daybar i{display:block;height:4px;border-radius:2px;background:#232733;margin-top:5px;overflow:hidden}.daybar b{display:block;height:100%;width:0;background:var(--gold);border-radius:2px;transition:width .25s}
 .pinfo #priceInfo{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;flex:none}
 .dot.ok{background:var(--ok)}.dot.busy{background:var(--gold)}.dot.err{background:var(--red)}
 </style>
 <header class="top">
-  <div class="row">
+  <div class="row" hidden>
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div class="prog"><b id="cnt">0</b><span>von <span id="tot">288</span> Karten</span><span class="pct" id="pct">0 %</span></div>
@@ -108,7 +112,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
     <button data-lv="miss"><span>Fehlt noch</span><b id="vMiss">–</b></button>
     <button data-lv="dup"><span>Doppelte</span><b id="vDup">–</b></button>
   </div>
-  <div class="pinfo">
+  <div class="daybar" id="dayBar" hidden role="status"><span>Preise werden auf den heutigen Stand gebracht …</span><i><b id="dayFill"></b></i></div>
+  <div class="pinfo" hidden>
     <span id="priceInfo">Noch keine Preise geladen</span>
     <span style="display:inline-flex;gap:6px;align-items:center;flex:none"><i class="dot" id="syncDot"></i><span id="syncTxt">Nur lokal</span></span>
   </div>
@@ -1384,7 +1389,7 @@ async function refreshPrices(force){
           const j=await r.json();
           res[id]=pricingOf(j);
         }catch(e){fail++}
-        done++;bt.textContent=`Lädt … ${Math.round(done/ids.length*100)} %`;b.style.setProperty('--p',done/ids.length);
+        done++;bt.textContent=`Lädt … ${Math.round(done/ids.length*100)} %`;b.style.setProperty('--p',done/ids.length);if(!$('#dayBar').hidden)$('#dayFill').style.width=Math.round(done/ids.length*100)+'%';
       }
     }
     await Promise.all(Array.from({length:8},worker));
@@ -1546,6 +1551,7 @@ function valCfg(){
   $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Jetzt synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Jetzt synchronisieren“ geht erst nach dem Verbinden.');
 }
 function fillSettings(){
+  {const ps=PS();$('#sPriceInfo').textContent=ps&&ps.updated?`Zuletzt aktualisiert: ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr · ${setName(CUR)}. Die App lädt die Preise jeden Tag beim ersten Öffnen eines Sets automatisch neu.`:'Für dieses Set sind noch keine Preise geladen.'}
   $('#sKa').checked=!!B().ka;$('#sKaN').textContent=setName(CUR);
   const gp=location.hostname.endsWith('.github.io');
   $('#sOwner').value=CFG.owner||(gp?location.hostname.split('.')[0]:'');
@@ -2010,7 +2016,10 @@ function dailyPrices(sid){
   if(CUR!==sid||busyPrice||!pricesStale(sid))return;
   const tried=LS.get('pb30.dailyTry',{});if(tried[sid]===today()&&!navigator.onLine)return;
   tried[sid]=today();LS.set('pb30.dailyTry',tried);
-  toast('Preise werden auf den heutigen Stand gebracht …');refreshPrices(true);
+  // Ladebalken nur beim ersten Mal am Tag, danach still im Hintergrund
+  const first=LS.get('pb30.dayBar','')!==today();
+  if(first){LS.set('pb30.dayBar',today());$('#dayFill').style.width='0';$('#dayBar').hidden=false}
+  refreshPrices(true).finally(()=>{if(first){$('#dayFill').style.width='100%';setTimeout(()=>{$('#dayBar').hidden=true},600)}});
 }
 function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
