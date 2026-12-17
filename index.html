@@ -571,6 +571,7 @@ window.fetch=async function(input,init){
     return r;
   }
 };
+const PRICE_V=2; // Version der Preisberechnung (2 = mit Plausibilitätsprüfung)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -636,7 +637,7 @@ function cleanS(s){
 }
 function cleanPrice(p){if(!p||typeof p!=='object')return null;const o={};
   for(const f of ['u','c']){const v=+p[f];if(p[f]!=null&&Number.isFinite(v)&&v>=0&&v<1e6)o[f]=Math.round(v*100)/100}
-  if(typeof p.x==='string'&&KR.test(p.x))o.x=p.x;return o.u!=null||o.c!=null?o:null}
+  if(typeof p.x==='string'&&KR.test(p.x))o.x=p.x;if(p.cx)o.cx=1;return o.u!=null||o.c!=null?o:null}
 function migrateS(s){
   s=s||{};
   if(!s.b)s.b={};
@@ -650,7 +651,7 @@ function migrateS(s){
 function cleanP(p){
   const o={updated:typeof p.updated==='string'?p.updated.slice(0,40):null,usdEur:(+p.usdEur>0&&+p.usdEur<5)?+p.usdEur:null,s:{},x:{}};
   for(const sid of Object.keys(p.s||{}).slice(0,400)){const a=p.s[sid];if(!SIDR.test(sid)||!a||typeof a!=='object')continue;
-    const q={updated:typeof a.updated==='string'?a.updated.slice(0,40):null,p:{}};
+    const q={updated:typeof a.updated==='string'?a.updated.slice(0,40):null,p:{}};if(a.v===PRICE_V)q.v=PRICE_V;
     for(const k of Object.keys(a.p||{}).slice(0,6000)){const v=cleanPrice(a.p[k]);if(KR.test(k)&&v)q.p[k]=v}o.s[sid]=q}
   for(const id of Object.keys(p.x||{}).slice(0,5000)){const v=cleanPrice(p.x[id]);if(KR.test(id)&&v)o.x[id]=v}
   return o;
@@ -798,9 +799,9 @@ async function loadSetDefs(sid,progress,force){
   // Preise gleich mitnehmen
   ensureP();const p={};
   for(const c of list){const j=det[c.id];if(!j)continue;const pr=pricingOf(j);
-    const e=r2(pr);if(e.u!=null||e.c!=null)p[c.localId]=e;
+    const e=r2(pr);if(e.u!=null||e.c!=null||e.cx)p[c.localId]=e;
     if(pr.ur!=null||pr.cr!=null){const e2=r2({u:pr.ur,c:pr.cr});p[c.localId+'-rh']=e2}}
-  if(Object.keys(p).length){P.s[sid]={updated:new Date().toISOString(),p};LS.set('pb30.prices',P)}
+  if(Object.keys(p).length){P.s[sid]={updated:new Date().toISOString(),p,v:PRICE_V};LS.set('pb30.prices',P)}
   return def;
 }
 // Binderfächer aus Definition + Modus
@@ -851,6 +852,8 @@ async function openSet(sid,mode){
   }catch(e){toast(/fetch|network|load/i.test(e.message||'')?'Set konnte nicht geladen werden – keine Verbindung. Prüfe das Internet und tippe das Set erneut an.':'Set konnte nicht geladen werden ('+(e.message||e)+') – tippe es erneut an.')}
   finally{ov.hidden=true;loadingSet=false}
   if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
+  // Preise mit alter Berechnung (vor der Plausibilitätsprüfung) einmalig neu laden
+  {const ps=P&&P.s&&P.s[sid];if(CUR===sid&&ps&&ps.p&&Object.keys(ps.p).length&&ps.v!==PRICE_V)setTimeout(()=>{if(CUR===sid){toast('Preise werden einmalig neu geprüft …');refreshPrices(true)}},2500)}
 }
 // Bilder nachladen, die TCGdex beim ersten Laden noch nicht hatte (höchstens alle 6 Stunden pro Set, nur betroffene Karten)
 let fillingImg=false;
@@ -1106,7 +1109,7 @@ function backHTML(i){
 ${B().m==='std'&&c.crv?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder"><button role="radio" aria-checked="${!rv}" class="${rv?'':'on'}" data-rv="0">Normal</button><button role="radio" aria-checked="${rv}" class="${rv?'on':''}" data-rv="1">Reverse Holo</button></div>`:''}
 <div class="prices">
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
- <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':'kein Preis'}</small></div>
+ <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
 </div>
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 ${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> Letzte behalten – gilt für das ganze Set</label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> Letzte behalten – diese Karte nicht komplett wegtauschen</label>`):''}
@@ -1265,19 +1268,41 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 
 /* ---------- Prices (TCGdex) ---------- */
 let busyPrice=false;
+/* Preise aus TCGdex lesen.
+   TCGdex ordnet manchen Karten das falsche Cardmarket-Produkt zu (z. B. Surging Sparks Duraludon: 2,45 € statt 0,02 €).
+   Deshalb alle Cardmarket-Produkte der Karte sammeln und das nehmen, das am besten zu TCGPlayer passt;
+   ist auch das unplausibel (mehr als 4× TCGPlayer + 1 €), wird der Cardmarket-Wert verworfen (cx=1). */
 function pricingOf(j){
-  const pr=(j&&j.pricing)||{};
-  let u=null;const tp=pr.tcgplayer||{};
+  const pr=(j&&j.pricing)||{},vd=Array.isArray(j&&j.variants_detailed)?j.variants_detailed:[];
+  let tp=pr.tcgplayer||null;if(!tp)for(const v of vd){if(v.pricing&&v.pricing.tcgplayer){tp=v.pricing.tcgplayer;break}}tp=tp||{};
+  let u=null;
   for(const key of ['holofoil','normal',...Object.keys(tp)]){const v=tp[key];if(v&&typeof v==='object'&&v.marketPrice!=null){u=v.marketPrice;break}}
   if(u==null)for(const key of Object.keys(tp)){const v=tp[key];if(v&&typeof v==='object'&&(v.midPrice??v.lowPrice)!=null){u=v.midPrice??v.lowPrice;break}}
-  const cm=pr.cardmarket||{};
-  let m=cm.trend||cm.avg7||cm.avg||cm.avg30||null;
   const rv=tp['reverse-holofoil'],ur=rv&&rv.marketPrice!=null?rv.marketPrice:null;
-  const cr=cm['trend-holo']||cm['avg7-holo']||cm['avg-holo']||null;
-  if(m==null&&cr&&ur==null)m=cr;
-  return {u,c:m,ur,cr};
+  // alle Cardmarket-Produkte (Hauptangabe + Varianten), doppelte Produkte nur einmal
+  const cands=[],seen={};
+  const add=cm=>{if(!cm||typeof cm!=='object')return;const id=cm.idProduct||JSON.stringify([cm.trend,cm.avg]);if(seen[id])return;seen[id]=1;
+    const val=cm.trend||cm.avg7||cm.avg30||cm.avg||null,low=cm.low||null,rh=cm['trend-holo']||cm['avg7-holo']||cm['avg30-holo']||cm['avg-holo']||null;
+    if(val||rh)cands.push({val,low,rh,top:cands.length===0})};
+  add(pr.cardmarket);for(const v of vd)add(v.pricing&&v.pricing.cardmarket);
+  const fx=(P&&P.usdEur)||0.92,ref=u!=null&&u>0?u*fx:(ur!=null&&ur>0?ur*fx:null);
+  let pick=cands[0]||null,cx=0;
+  if(cands.length){
+    if(ref){
+      const d=x=>x.val?Math.abs(Math.log(x.val/ref)):9;pick=cands.slice().sort((a,b)=>d(a)-d(b))[0];
+      if(pick.val&&pick.val>4*ref+1){cx=1}
+    }else{
+      const odd=x=>x.val&&x.low&&x.val>1&&x.val/x.low>40;
+      if(odd(pick)){const alt=cands.find(x=>x.val&&!odd(x));if(alt)pick=alt}
+      if(pick.val&&pick.low&&pick.val>2&&pick.val/pick.low>100)cx=1; // ohne Vergleichswert und extrem gespreizt: nicht verlässlich
+    }
+  }
+  let c=pick&&!cx?pick.val:null,cr=pick&&!cx?pick.rh:null;
+  if(cr&&ur!=null&&cr>4*ur*fx+1)cr=null;
+  if(c==null&&!cx&&cr&&ur==null)c=cr;
+  return {u,c,ur,cr,cx};
 }
-const r2=r=>{const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;return e};
+const r2=r=>{const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;if(r.cx)e.cx=1;return e};
 // Zuordnung Binderkarte -> TCGdex-ID über den Namen prüfen
 // (Nummern weichen teils ab, z. B. Classic Collection: Charizard ist bei TCGdex 30th-c-001)
 const XORIG={};let XMAP=LS.get('pb30.xmap',{v:0,m:{}});
@@ -1307,9 +1332,9 @@ async function resolveIds(force){
   }));
   if(Object.keys(m).length){XMAP={v:1,m};LS.set('pb30.xmap',XMAP);applyXMap()}
 }
-async function refreshPrices(){
+async function refreshPrices(force){
   if(busyPrice)return;
-  {const lp=LS.get('pb30.lastPrice',{}),w=60000-(Date.now()-(lp[CUR]||0));
+  if(!force){const lp=LS.get('pb30.lastPrice',{}),w=60000-(Date.now()-(lp[CUR]||0));
    if(w>0){toast(`Die Preise wurden gerade erst geladen – nochmal in ${Math.ceil(w/1000)} s möglich.`);return}}
   busyPrice=true;let ok=false;
   const b=$('#bPrice'),bt=$('#bPriceTxt');b.disabled=true;b.classList.add('prog');b.style.setProperty('--p',0);
@@ -1340,7 +1365,8 @@ async function refreshPrices(){
     const p={},old=PS()&&PS().p||{};
     for(const c of CARDS){
       let r=c.x&&res[c.x];
-      if(!r&&c.x&&old[c.k]&&old[c.k].x===c.x){p[c.k]=old[c.k];continue}
+      const empty=r&&r.u==null&&r.c==null&&r.ur==null&&r.cr==null&&!r.cx;
+      if((!r||empty)&&old[c.k]&&(!old[c.k].x||old[c.k].x===c.x)){p[c.k]=old[c.k];if(old[c.k+'-rh']&&!p[c.k+'-rh'])p[c.k+'-rh']=old[c.k+'-rh'];continue}
       if(!r)continue;
       const e=r2(c.rh?{u:r.ur,c:r.cr}:r);
       if(e.u!=null||e.c!=null){e.x=c.x;p[c.k]=e}
@@ -1352,7 +1378,7 @@ async function refreshPrices(){
       if(r&&(r.u!=null||r.c!=null))x[id]=r2(r);else if(P&&P.x&&P.x[id])x[id]=P.x[id];
     }
     ensureP();const now=new Date().toISOString();
-    P.s[CUR]={updated:now,p};P.usdEur=rate;P.x=x;P.updated=now;
+    P.s[CUR]={updated:now,p};if(!fail)P.s[CUR].v=PRICE_V;P.usdEur=rate;P.x=x;P.updated=now;
     LS.set('pb30.prices',P);updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade();
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();ok=true;
@@ -1963,7 +1989,7 @@ function bind(){
   $('#fTurn').onclick=()=>$('#flip').classList.remove('turned');
   addEventListener('resize',()=>{const p=curPage();if(openI>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>goPage(p,false))});
 
-  $('#bPrice').onclick=refreshPrices;
+  $('#bPrice').onclick=()=>refreshPrices();
   $('#bScan').onclick=()=>openScanner(false);
   $('#bList').onclick=e=>LV==='all'?closeLV():openLV('all',true,e.currentTarget);
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
