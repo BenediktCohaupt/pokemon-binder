@@ -115,7 +115,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .slot:not(.ld):not(.empty)::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff12 50%,transparent 70%);transform:translateX(-100%);animation:shim 1.4s ease-in-out infinite}
 @keyframes shim{to{transform:translateX(100%)}}
 .slot.have.ld img{opacity:.55}
-.slot.empty{background:transparent;box-shadow:inset 0 0 0 1px #2a2e38;border:1px dashed #2f3440}
+.slot.empty{width:100%;align-self:stretch;justify-self:stretch;background:var(--pocket);box-shadow:inset 0 0 0 1px #2d313b;border:0;opacity:.55}
 .slot.empty::after{display:none}
 .slot .cardbtn{position:absolute;inset:0;border:0;background:none;padding:0}
 .slot.have img{filter:grayscale(1) brightness(.75);opacity:.55}
@@ -471,6 +471,7 @@ h3{font-size:15px;margin:18px 0 4px}
 .pk .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk .t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk .t b i{font-style:normal;font-weight:400;color:var(--mute)}
 .pk .t>span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk .st{flex:none;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:3px 7px}.pk.have .st{color:var(--gold);border-color:var(--gold);background:#2a2412}
+.sqh{margin:6px 2px 0;font-size:11.5px;color:var(--mute)}.sqh b{color:var(--ink);font-weight:600}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #1d2029;background:none;padding:9px 2px;text-align:left}
 .setrow.cur{background:#1a1c24;border-radius:10px}
 .setwrap{display:flex;align-items:center;gap:6px;border-bottom:1px solid #1d2029;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:10px;transition:transform .18s,background .18s}
@@ -523,7 +524,7 @@ h3{font-size:15px;margin:18px 0 4px}
 </style>
 <div class="sets" id="sets" hidden>
   <div class="sh2"><h2>Sets</h2><button class="ib" id="setsX" aria-label="Schließen">×</button></div>
-  <div class="sq"><input id="setsQ" type="search" maxlength="60" placeholder="Set suchen (z. B. Surging Sparks, 151, Base)" autocomplete="off"></div>
+  <div class="sq"><input id="setsQ" type="search" maxlength="60" placeholder="Set oder Pokémon suchen" aria-label="Sets und Pokémon-Karten suchen" autocomplete="off"><p class="sqh"><b>Sets</b> nach Name oder Kürzel · <b>Pokémon</b> zeigt alle Karten · deutsch oder englisch</p></div>
   <div class="sb" id="setsBody"></div>
 </div>
 <div class="dlg" id="modeDlg" hidden>
@@ -882,7 +883,7 @@ let SERIES=null;
 // Titel oben links: Logo des Sets (Ersatz: deutsches Logo, Set-Symbol, Serienlogo), sonst der Name als Text
 function setLogos(sid){
   const list=SERIES||(LS.get('pb30.series',null)||{}).list||[];
-  for(const s of list)for(const x of s.sets)if(x.id===sid)return [x.logo,x.sym,x.slogo].filter(Boolean).map(u=>u+'.webp');
+  for(const s of list)for(const x of s.sets)if(x.id===sid)return [x.logo,x.sym].filter(Boolean).map(u=>u+'.webp');
   return [];
 }
 function updTitle(){
@@ -1002,7 +1003,7 @@ function askMode(sid){
 
 /* ---------- Binder ---------- */
 function slotHTML(i){
-  if(i<0)return '<div class="slot empty"></div>';
+  if(i<0)return '<div class="slot empty" aria-hidden="true"></div>';
   const c=CARDS[i];
   return `<div class="slot${has(c.k)?' have':''}${tcgImg(c)?'':' ld'}" data-i="${i}">
 ${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')" onerror="const p=this.parentNode;p.classList.add('ld');this.outerHTML='<span class=&quot;ph&quot;><i>noch kein Bild</i></span>'">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
