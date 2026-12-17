@@ -1741,7 +1741,7 @@ function tradables(){
       if(!c&&!ci)continue;
       const n=c?c.n:ci.n,no=c?c.no:ci.no,img=c?tcgImg(c):(ci.img?tdImg(ci.img):tpImg(ci.t)),fb=c?c.img:'',rar=c?c.r:ci.r;
       out.push({kind:'own',key:sid+'|'+k,sid,k,i:cur&&i!=null?i:-1,n,de:c?deName(c):'',
-        sub:`${no} · ${setName(sid)}${d?` · ${d+1}× vorhanden`:' · letzte'}`,img,fb,qty,v:valOf(sid,k),rar});
+        sub:`${no} · ${setName(sid)}${d?` · ${d+1}× vorhanden`:' · letzte'}`,img,fb,qty,dup:d,v:valOf(sid,k),rar});
     }
   }
   return out;
@@ -1765,6 +1765,7 @@ function suggestions(){
   for(const m of miss){
     const o=offersFor(m.i,tr);
     if(o.single.length||o.combos.length)rows.push({m,single:o.single.slice(0,3),combo:o.single.length?null:o.combos[0]||null});
+    else if(o.dupes.length)rows.push({m,single:[],combo:null,dup:o.dupes.slice(0,3)});
   }
   return {rows,count:tr.length,miss:miss.length};
 }
@@ -1791,8 +1792,17 @@ function offersFor(i,trIn){
   }
   const cs=x=>(x.parts.length-2)*0.05+Math.min(Math.abs(x.d),Math.abs(x.e)/Math.max(v,1));
   combos.sort((x,y)=>cs(x)-cs(y));
-  return {v,single:single.slice(0,10),combos:combos.slice(0,6)};
+  // Günstige Wunschkarte: Doppelte immer zeigen, damit klar ist, was angeboten werden kann –
+  // auch wenn der Wert nicht genau passt (nächster Wert zuerst, Karten ohne Preis zuletzt)
+  let dupes=[];
+  if(v<CHEAP){
+    const inS=new Set(single.slice(0,10).map(x=>x.t.key));
+    dupes=tr.filter(t=>t.dup>0&&!inS.has(t.key)).map(t=>{const e=t.v==null?null:v-t.v;return {t,e,d:t.v?e/t.v:0,r:t.v==null?null:rate(t.v?e/t.v:0,e)}})
+      .sort((a,b)=>(a.e==null)-(b.e==null)||Math.abs(a.e)-Math.abs(b.e)).slice(0,12);
+  }
+  return {v,single:single.slice(0,10),combos:combos.slice(0,6),dupes};
 }
+const CHEAP=3; // bis zu diesem Wert gelten Wunschkarten als günstig
 let forI=-1,pillAt=null;
 function movePill(){
   const tabs=$('#tTabs'),pill=tabs.querySelector('.pill'),on=tabs.querySelector('button.on');
@@ -1813,6 +1823,7 @@ function renderTrade(){
   if(ttab==='for'&&forI>=0){
     const c=CARDS[forI],o=offersFor(forI),de=deName(c);
     const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
+    const dRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</div></div>`;
     body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
 <div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · Seite ${POS[forI].p+1}</span></div><b>${fmt(o.v)}</b></div></div>
 ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Einstellungen die Preise neu oder schau später noch einmal.</p>':`
@@ -1820,20 +1831,23 @@ ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in
 ${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
 ${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
+${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.length})</div><p class="hlp" style="margin-top:0">Bei günstigen Karten oft Verhandlungssache – sortiert nach dem Wert, der am nächsten liegt.</p>${o.dupes.map(dRow).join('')}`:''}
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
     const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
+    const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
     const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
 <li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
 <li><b>Tauschwert</b> = Mittel aus TCGPlayer (in €) und Cardmarket. <b>Fair</b> bis 10 % oder 0,25 €, <b>Gut</b> bis 20 % oder 0,50 €, <b>Okay</b> bis 35 % oder 1 € Unterschied – bei günstigen Karten zählt der Euro-Betrag, dort steht der Unterschied auch in €. Plus heißt: die Wunschkarte ist mehr wert.</li>
-<li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li></ul></details>
+<li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li>
+<li>Bei <b>günstigen Wunschkarten</b> (unter 3 €) zeige ich zusätzlich immer deine Doppelten, die vom Wert am nächsten liegen – auch wenn es nicht genau passt.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Einstellungen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
 ${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten haben einen Tauschvorschlag · ${count} tauschbare Karten</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
 ${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b><span>${esc(x.m.c.no)} · ${esc((x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r))}</span></div><b>${fmt(x.m.v)}</b></button>
-<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}</div>`).join('')}`;
+${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
   }
   body.querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
 }
