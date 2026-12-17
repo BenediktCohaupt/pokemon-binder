@@ -68,8 +68,9 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
    so sind die Zahlen bei jedem Stand gut lesbar. */
 .pbx{position:relative;height:34px;margin-top:2px;border-radius:12px;background:#1a1d26;box-shadow:inset 0 0 0 1px #2a2e3a,inset 0 2px 6px #0006;overflow:hidden;--p:0%}
 .pgf{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;background:linear-gradient(90deg,#c8962c,var(--gold) 70%,#ffe08a);box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 4px #0002;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.pgf::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%);background-size:220% 100%;animation:pgshine 3.2s ease-in-out infinite}
-@keyframes pgshine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
+.pgf::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:pgshine 3.2s ease-in-out infinite}
+/* Glanz läuft einmal komplett von links nach rechts durch, macht dann außerhalb des Balkens Pause */
+@keyframes pgshine{0%{background-position:135% 0}60%,100%{background-position:-35% 0}}
 .pgt{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-size:13px;font-weight:500;color:#c9ccd6;white-space:nowrap;pointer-events:none}
 .pgt b{font-size:16px;font-weight:800;color:#fff;margin-right:2px}
 .pgt .pc{font-weight:800;font-size:14px;color:var(--gold)}
@@ -109,7 +110,7 @@ details.cfgd[open],details.more[open]{padding-bottom:12px}
 .tb svg{transition:transform .25s,filter .25s,color .2s}.tb.on svg{animation:tbin .28s ease-out}
 @keyframes tbin{0%{filter:blur(2px);transform:scale(.85)}100%{filter:none;transform:none}}
 /* Tausch-Vorschläge: Platzhalter, bis gerechnet ist */
-.skl{height:132px;border-radius:12px;margin:10px 0;background:linear-gradient(100deg,#151821 30%,#1d212c 50%,#151821 70%);background-size:220% 100%;animation:pgshine 1.2s linear infinite}
+.skl{height:132px;border-radius:12px;margin:10px 0;background:linear-gradient(100deg,#151821 30%,#1d212c 50%,#151821 70%);background-size:220% 100%;background-repeat:no-repeat;animation:pgshine 1.2s linear infinite}
 </style>
 </head>
 <body>
