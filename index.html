@@ -49,13 +49,20 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .sh header .ib{min-width:44px}
 #bSets{min-height:44px}
 .tg,.step button,.links a{min-height:44px}
-/* Ziehen zum Aktualisieren */
-.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:90;transform:translate(-50%,-60px);background:#1a1d27;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px #0008;transition:transform .2s;pointer-events:none}
-.ptr svg{width:16px;height:16px;transition:transform .2s}.ptr.ready svg{transform:rotate(180deg)}.ptr.run svg{animation:spin .8s linear infinite}
 .toast.on{pointer-events:auto}
 .toast .ta{margin-left:10px;background:none;border:0;color:#8a5a00;font-weight:700;font-size:14px;padding:8px 4px;min-height:44px}
 .campre{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0c0d12f2}
 .campre p{margin:0;max-width:32ch;color:var(--mute);font-size:14px;line-height:1.45}.campre b{color:var(--ink);font-size:16px}
+/* ---------- Untere Leiste: Binder · Tauschen · (Scannen) · Suche · Optionen ---------- */
+.tabbar{flex:none;position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:var(--bar);border-top:1px solid var(--line);
+  padding:4px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));z-index:30}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:0;background:none;color:var(--mute);padding:4px 0;border-radius:12px;-webkit-tap-highlight-color:transparent}
+.tb svg{width:24px;height:24px}.tb small{font-size:11px;line-height:1;font-weight:500}
+.tb.on{color:var(--gold)}.tb:active{transform:scale(.94)}
+.tb.tbscan{position:relative}
+.tb.tbscan .sc{width:62px;height:62px;margin-top:-26px;border-radius:50%;background:var(--gold);color:#1a1405;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px var(--bar),0 8px 22px #0009;transition:transform .15s}
+.tb.tbscan .sc svg{width:30px;height:30px}.tb.tbscan small{color:var(--ink);font-weight:600}.tb.tbscan:active .sc{transform:scale(.93)}
+.toast{top:auto!important;bottom:calc(158px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -93,10 +100,6 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 <header class="top">
   <div class="row">
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-    <button class="ib gold sm" id="bScan" aria-label="Karte scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg><span>Scannen</span></button>
-    <button class="ib lbl" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
-    <button class="ib lbl" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
-    <button class="ib lbl" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
   </div>
   <div class="prog"><b id="cnt">0</b><span>von <span id="tot">288</span> Karten</span><span class="pct" id="pct">0 %</span></div>
   <div class="bar"><i id="barFill"></i></div>
@@ -155,10 +158,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .rh{position:absolute;left:4px;top:4px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
 .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 .have .nm{opacity:1}
-.pnav{display:flex;align-items:center;gap:6px;padding:2px max(12px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.pnav{display:flex;align-items:center;gap:6px;padding:4px max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left))}
 .pnav .ib{width:46px;min-width:46px;padding:0}
-.pmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}
-#pageBtn{border:0;background:none;padding:2px 10px;font-weight:800;font-size:17px;border-radius:8px;min-height:30px}
+.pmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:0}
+#pageBtn{border:0;background:none;padding:2px 10px;font-weight:800;font-size:17px;border-radius:8px;min-height:40px}
 #pageBtn span{font-weight:500;color:var(--mute);font-size:14px}
 #pageIn{width:84px;text-align:center;padding:3px 6px;font-weight:700}
 .pstat{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
@@ -180,7 +183,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 .lvh input{flex:1;min-width:0}
 .lvh input.grow{animation:sx .32s cubic-bezier(.2,.8,.2,1)}
 .lvh select,.lvtool select{width:auto;max-width:46%;flex:none;height:40px;padding:0 30px 0 10px;font-size:14px;border-radius:10px}
-#bList.on{border-color:var(--gold);color:var(--gold);background:#2a2412}
+
 @keyframes sx{from{width:44px;opacity:.4}to{width:100%;opacity:1}}
 .lv.reveal{animation:rv .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes rv{from{clip-path:circle(0 at var(--ox) var(--oy))}to{clip-path:circle(150% at var(--ox) var(--oy))}}
@@ -228,6 +231,13 @@ main.lvon .track,main.lvon .pnav{display:none}
     <button class="ib" id="next10" aria-label="10 Seiten weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg></button>
   </nav>
 </main>
+<nav class="tabbar" aria-label="Hauptnavigation">
+  <button class="tb" id="bHome" aria-label="Binder – zur Binderansicht oder Set wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M4 9h5M4 15h5"/></svg><small>Binder</small></button>
+  <button class="tb" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
+  <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><small>Scannen</small></button>
+  <button class="tb" id="bList" aria-label="Alle Karten durchsuchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
+  <button class="tb" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
+</nav>
 
 <style>
 .ov{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:50;background:#05060acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
@@ -265,7 +275,6 @@ main.lvon .track,main.lvon .pnav{display:none}
 .back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
 .xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
 </style>
-<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span id="ptrT">Zum Aktualisieren ziehen</span></div>
 <div class="ov" id="ov" hidden>
   <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
   <div class="flip" id="flip">
@@ -869,7 +878,7 @@ async function openSet(sid,mode){
   finally{ov.hidden=true;loadingSet=false}
   if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
   // Preise mit alter Berechnung (vor der Plausibilitätsprüfung) einmalig neu laden
-  {const ps=P&&P.s&&P.s[sid];if(CUR===sid&&ps&&ps.p&&Object.keys(ps.p).length&&ps.v!==PRICE_V)setTimeout(()=>{if(CUR===sid){toast('Preise werden einmalig neu geprüft …');refreshPrices(true)}},2500)}
+  setTimeout(()=>dailyPrices(sid),2000);
 }
 // Bilder nachladen, die TCGdex beim ersten Laden noch nicht hatte (höchstens alle 6 Stunden pro Set, nur betroffene Karten)
 let fillingImg=false;
@@ -1985,15 +1994,6 @@ function holdBtn(el,label,action){
 /* ---------- Events ---------- */
 /* ---------- Gesten: Ziehen zum Aktualisieren, Wischen vom linken Rand = zurück ---------- */
 function haptic(ms){try{navigator.vibrate&&navigator.vibrate(ms||10)}catch(e){}}
-async function pullRefresh(where){
-  const tasks=[];
-  if(connected())tasks.push(pullState());
-  if(where==='sets')tasks.push(loadSeries(true).then(()=>renderSets()));
-  else if(CUR&&CUR!==SET30)tasks.push(fillMissingImages(CUR,true,true));
-  await Promise.allSettled(tasks);
-  if(where==='lv'&&LV)renderLV();
-  toast(connected()?'Aktualisiert und synchronisiert':'Aktualisiert – zum Synchronisieren in den Optionen mit GitHub verbinden');
-}
 function topLayer(){
   if(!$('#ov').hidden)return 'card';
   if(!$('#scan').hidden)return 'scan';
@@ -2003,6 +2003,22 @@ function topLayer(){
   if(LV)return 'lv';
   return null;
 }
+// Tagesaktuelle Preise: beim ersten Öffnen eines Sets am Tag (auch beim App-Start) automatisch neu laden
+const today=()=>new Date().toDateString();
+function pricesStale(sid){const ps=P&&P.s&&P.s[sid];return !ps||!ps.updated||ps.v!==PRICE_V||new Date(ps.updated).toDateString()!==today()}
+function dailyPrices(sid){
+  if(CUR!==sid||busyPrice||!pricesStale(sid))return;
+  const tried=LS.get('pb30.dailyTry',{});if(tried[sid]===today()&&!navigator.onLine)return;
+  tried[sid]=today();LS.set('pb30.dailyTry',tried);
+  toast('Preise werden auf den heutigen Stand gebracht …');refreshPrices(true);
+}
+function closeAllLayers(){
+  if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
+  closeSheets();if(!$('#sets').hidden)closeSets();if(LV)closeLV();tabState();
+}
+function tabState(){const t=topLayer();
+  $('#bHome').classList.toggle('on',!t||t==='sets');$('#bList').classList.toggle('on',LV==='all');
+  $('#bTrade').classList.toggle('on',!$('#shTrade').hidden);$('#bSet').classList.toggle('on',!$('#shSet').hidden)}
 function goBack(){
   const t=topLayer();
   if(t==='card'){if($('#flip').classList.contains('turned'))$('#flip').classList.remove('turned');else closeCard()}
@@ -2014,26 +2030,11 @@ function goBack(){
   if(t)haptic(8);
 }
 function bindGestures(){
-  const ptr=$('#ptr'),ptrT=$('#ptrT');let sy=0,sx=0,on=null,d=0,edge=false,busy=false;
-  const scroller=e=>{const t=topLayer();
-    if(t==='sets')return {el:$('#setsBody'),w:'sets'};
-    if(t==='lv')return {el:$('#lvBody'),w:'lv'};
-    if(!t&&e.target.closest('#track,.stats,.money,.prog'))return {el:null,w:'binder'};
-    return null};
-  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;d=0;
-    edge=sx<22&&!!topLayer();
-    const sc=busy?null:scroller(e);on=sc&&(!sc.el||sc.el.scrollTop<=0)?sc:null},{passive:true});
-  document.addEventListener('touchmove',e=>{const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
-    if(on&&dy>0&&Math.abs(dy)>Math.abs(dx)*1.5){d=dy;const y=Math.min(dy*.45,70)-60;ptr.style.transform=`translate(-50%,${y}px)`;
-      const ready=dy>110;ptr.classList.toggle('ready',ready);ptrT.textContent=ready?'Loslassen zum Aktualisieren':'Zum Aktualisieren ziehen'}
-    else if(on&&d)ptr.style.transform='';
-  },{passive:true});
-  document.addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;
-    if(edge&&dx>80&&Math.abs(dy)<60){edge=false;goBack();return}
-    if(on&&d>110&&!busy){busy=true;haptic(12);ptr.classList.remove('ready');ptr.classList.add('run');ptrT.textContent='Aktualisiere …';ptr.style.transform='translate(-50%,10px)';
-      pullRefresh(on.w).finally(()=>{busy=false;ptr.classList.remove('run');ptr.style.transform=''})}
-    else ptr.style.transform='';
-    on=null;d=0},{passive:true});
+  let sx=0,sy=0,edge=false;
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()},{passive:true});
+  document.addEventListener('touchend',e=>{if(!edge)return;edge=false;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(dx>80&&Math.abs(dy)<60)goBack()},{passive:true});
+  // Leistenzustand aktuell halten
+  new MutationObserver(()=>tabState()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 }
 function bind(){
   bindGestures();
@@ -2117,6 +2118,7 @@ function bind(){
     if(e.target.closest('[data-close-scan]')){closeScanner();return}
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
+  $('#bHome').onclick=()=>{if(topLayer()){closeAllLayers()}else openSets()};
   $('#bTrade').onclick=()=>{openSheet('#shTrade');renderTrade()};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
     const f=e.target.closest('[data-for]');if(f){forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
@@ -2173,7 +2175,7 @@ function bind(){
     }catch(e){toast('Das ist keine gültige Sicherung – kopiere sie vollständig über „Sicherung kopieren“ und füge sie hier ein.')}
   });
 
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&connected()&&!pushing&&!dirty.size)pullState()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(connected()&&!pushing&&!dirty.size)pullState();if(CUR)dailyPrices(CUR)});
 }
 
 /* ---------- Start ---------- */
