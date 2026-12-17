@@ -1752,7 +1752,14 @@ function missingTargets(){
   CARDS.forEach((c,i)=>{if(has(c.k))return;const v=tv30(c);if(v==null||v<0.3)return;miss.push({c,i,v,pm:pageMiss[POS[i].p]})});
   return miss;
 }
-function rate(diff){const a=Math.abs(diff);return a<=.10?['Fair','b-fair',0]:a<=.20?['Gut','b-gut',1]:a<=.35?['Okay','b-ok',2]:null}
+function rate(diff,eur){
+  // Prozent allein ist bei günstigen Karten zu streng (0,64 € gegen 0,45 € wären schon +42 %).
+  // Deshalb zählt zusätzlich der Unterschied in Euro – die bessere der beiden Stufen gilt.
+  const a=Math.abs(diff),e=eur==null?Infinity:Math.abs(eur);
+  const lv=Math.min(a<=.10?0:a<=.20?1:a<=.35?2:9, e<=.25?0:e<=.50?1:e<=1?2:9);
+  return [['Fair','b-fair',0],['Gut','b-gut',1],['Okay','b-ok',2]][lv]||null}
+// Anzeige des Unterschieds: bei kleinen Beträgen in Euro, sonst in Prozent
+const dTxt=(d,e)=>Math.abs(e)<2&&Math.abs(d)>.10?(e>=0?'+':'−')+fmt(Math.abs(e)):(d>=0?'+':'')+Math.round(d*100)+' %';
 function suggestions(){
   const tr=tradables(),miss=missingTargets().sort((a,b)=>b.v-a.v),rows=[];
   for(const m of miss){
@@ -1767,20 +1774,23 @@ function offersFor(i,trIn){
   const c=CARDS[i],v=tv30(c),tr=trIn||tradables();
   if(v==null)return {v:null,single:[],combos:[]};
   const single=[];
+  // Einzelkarten: Massenware unter 0,15 € nicht, bei teuren Wunschkarten erst ab 1 €
+  const minS=Math.min(1,Math.max(.15,v*.5));
   for(const t of tr){
-    if(t.v==null||t.v<1)continue;
-    const d=(v-t.v)/t.v,r=rate(d);if(r)single.push({t,d,r,score:r[2]+Math.abs(d)});
+    if(t.v==null||t.v<minS)continue;
+    const e=v-t.v,d=e/t.v,r=rate(d,e);if(r)single.push({t,d,e,r,score:r[2]+Math.min(Math.abs(d),Math.abs(e)/Math.max(v,1))});
   }
   single.sort((a,b)=>a.score-b.score);
-  const units=[];
-  for(const t of tr){if(t.v==null||t.v<0.5||t.v>=v)continue;for(let q=0;q<Math.min(t.qty,3);q++)units.push(t)}
+  const units=[],minU=Math.min(.5,Math.max(.1,v*.15));
+  for(const t of tr){if(t.v==null||t.v<minU||t.v>=v)continue;for(let q=0;q<Math.min(t.qty,3);q++)units.push(t)}
   units.sort((a,b)=>b.v-a.v);const U=units.slice(0,40),combos=[],seen=new Set();
-  const push=(parts,sum)=>{const d=(v-sum)/sum;if(Math.abs(d)>.15)return;const key=parts.map(p=>p.key).sort().join('|');if(seen.has(key))return;seen.add(key);combos.push({parts,sum,d})};
+  const push=(parts,sum)=>{const e=v-sum,d=e/sum;if(Math.abs(d)>.15&&Math.abs(e)>.25)return;const key=parts.map(p=>p.key).sort().join('|');if(seen.has(key))return;seen.add(key);combos.push({parts,sum,d,e})};
   for(let a=0;a<U.length;a++)for(let b=a+1;b<U.length;b++){
     push([U[a],U[b]],U[a].v+U[b].v);
     for(let k=b+1;k<U.length&&k<b+15;k++)push([U[a],U[b],U[k]],U[a].v+U[b].v+U[k].v);
   }
-  combos.sort((x,y)=>(x.parts.length-y.parts.length)*0.05+Math.abs(x.d)-Math.abs(y.d));
+  const cs=x=>(x.parts.length-2)*0.05+Math.min(Math.abs(x.d),Math.abs(x.e)/Math.max(v,1));
+  combos.sort((x,y)=>cs(x)-cs(y));
   return {v,single:single.slice(0,10),combos:combos.slice(0,6)};
 }
 let forI=-1,pillAt=null;
@@ -1802,24 +1812,24 @@ function renderTrade(){
   movePill();
   if(ttab==='for'&&forI>=0){
     const c=CARDS[forI],o=offersFor(forI),de=deName(c);
-    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></div></div>`;
+    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
     body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
 <div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · Seite ${POS[forI].p+1}</span></div><b>${fmt(o.v)}</b></div></div>
 ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Einstellungen die Preise neu oder schau später noch einmal.</p>':`
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
-${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 %).</p>'}
+${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
-${o.combos.map(cb=>{const r=rate(cb.d)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${cb.d>=0?'+':''}${Math.round(cb.d*100)} %</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 %).</p>'}
+${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
-    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${x.d>=0?'+':''}${Math.round(x.d*100)} %</span></span></div>`;
-    const combo=cb=>{const r=rate(cb.d)||['Okay','b-ok',2];return `<div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${cb.d>=0?'+':''}${Math.round(cb.d*100)} %</span></div>`};
+    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
+    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
 <li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
-<li><b>Tauschwert</b> = Mittel aus TCGPlayer (in €) und Cardmarket. <b>Fair</b> bis 10 %, <b>Gut</b> bis 20 %, <b>Okay</b> bis 35 % Unterschied. Plus heißt: die Wunschkarte ist mehr wert.</li>
-<li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 %). Karten unter 1 € nur in solchen Kombis, fehlende Karten unter 0,30 € gar nicht.</li></ul></details>
+<li><b>Tauschwert</b> = Mittel aus TCGPlayer (in €) und Cardmarket. <b>Fair</b> bis 10 % oder 0,25 €, <b>Gut</b> bis 20 % oder 0,50 €, <b>Okay</b> bis 35 % oder 1 € Unterschied – bei günstigen Karten zählt der Euro-Betrag, dort steht der Unterschied auch in €. Plus heißt: die Wunschkarte ist mehr wert.</li>
+<li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Einstellungen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
 ${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten haben einen Tauschvorschlag · ${count} tauschbare Karten</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
 ${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b><span>${esc(x.m.c.no)} · ${esc((x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r))}</span></div><b>${fmt(x.m.v)}</b></button>
