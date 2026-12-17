@@ -1220,13 +1220,26 @@ function targetRect(){
   if(h>vh*.8){h=vh*.8;w=h*63/88}
   return {x:(vw-w)/2,y:(vh-h)/2,w,h};
 }
-function openCard(i,fromEl){
-  const c=CARDS[i];openI=i;openFrom=fromEl;
-  const ov=$('#ov'),fl=$('#flip');
+function fillCard(i){
+  const c=CARDS[i];openI=i;
   $('#fRh').hidden=!(c.v==='Reverse Holo'||isRv(c));
   const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
   $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
-  $('#fBack').innerHTML=backHTML(i);bindBack(i);
+  $('#fBack').innerHTML=backHTML(i);bindBack(i);$('#fBack').scrollTop=0;
+  // Nachbarkarten vorladen, damit das Wischen flüssig ist
+  const k=SEQ.indexOf(i);[SEQ[k-1],SEQ[k+1]].forEach(j=>{if(j!=null){const u=tcgImg(CARDS[j],true);if(u)new Image().src=u}});
+}
+// Reihenfolge zum Durchwischen: aus der Liste → Listenreihenfolge, sonst Binder-Reihenfolge
+let SEQ=[],SEQ_BINDER=true;
+function cardSeq(fromEl){
+  const lb=fromEl&&fromEl.closest&&fromEl.closest('#lBody');
+  if(lb){SEQ_BINDER=false;return [...new Set([...lb.querySelectorAll('[data-open]')].map(o=>+o.dataset.open))]}
+  SEQ_BINDER=true;return PAGES.flat().filter(i=>i>=0);
+}
+function openCard(i,fromEl){
+  openFrom=fromEl;SEQ=cardSeq(fromEl);if(!SEQ.includes(i))SEQ=[i];
+  const ov=$('#ov'),fl=$('#flip');
+  fillCard(i);
   const T=targetRect();
   Object.assign(fl.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});
   fl.classList.remove('turned');
@@ -1237,6 +1250,43 @@ function openCard(i,fromEl){
     ov.classList.add('on');fl.style.transition='';fl.style.transform='none';
     if(!tcgImg(CARDS[i],true))setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520); // ohne Bild gleich die Details
   }));
+}
+/* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige */
+let swBusy=false,swJust=false;
+function swipeCard(dir){
+  const k=SEQ.indexOf(openI),j=SEQ[k+dir];
+  const fl=$('#flip'),W=innerWidth;
+  if(j==null){fl.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';setTimeout(()=>{fl.style.transition=''},260);return}
+  swBusy=true;haptic(8);
+  fl.style.transition='transform .2s ease-in';fl.style.transform=`translateX(${-dir*W}px)`;
+  setTimeout(()=>{
+    fillCard(j);
+    if(SEQ_BINDER&&POS[j])goPage(POS[j].p,false); // Binder im Hintergrund mitblättern
+    if(!tcgImg(CARDS[j],true))fl.classList.add('turned');
+    fl.style.transition='none';fl.style.transform=`translateX(${dir*W}px)`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      fl.style.transition='transform .26s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';
+      setTimeout(()=>{fl.style.transition='';swBusy=false},270);
+    }));
+  },200);
+}
+function bindCardSwipe(){
+  const ov=$('#ov'),fl=$('#flip');let sx=0,sy=0,st=0,mode=null;
+  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||openI<0){mode='x';return}const p=e.touches[0];sx=p.clientX;sy=p.clientY;st=Date.now();mode=null},{passive:true});
+  ov.addEventListener('touchmove',e=>{
+    if(mode==='x'||mode==='v')return;const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
+    if(!mode){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return;fl.style.transition='none'}
+    e.preventDefault();
+    const k=SEQ.indexOf(openI),atEnd=(dx<0&&SEQ[k+1]==null)||(dx>0&&SEQ[k-1]==null);
+    fl.style.transform=`translateX(${atEnd?dx*.3:dx}px)`;
+  },{passive:false});
+  ov.addEventListener('touchend',e=>{
+    if(mode!=='h'){mode=null;return}mode=null;swJust=true;setTimeout(()=>swJust=false,350);
+    const dx=e.changedTouches[0].clientX-sx,fast=Math.abs(dx)>30&&Date.now()-st<250;
+    if(Math.abs(dx)>70||fast)swipeCard(dx<0?1:-1);
+    else{fl.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';setTimeout(()=>{fl.style.transition=''},230)}
+  },{passive:true});
+  ov.addEventListener('touchcancel',()=>{if(mode==='h'){fl.style.transition='';fl.style.transform='none'}mode=null},{passive:true});
 }
 function closeCard(){
   if(openI<0)return;
@@ -2109,7 +2159,7 @@ function goBack(){
 }
 function bindGestures(){
   let sx=0,sy=0,edge=false;
-  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()},{passive:true});
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()&&topLayer()!=='card'},{passive:true});
   document.addEventListener('touchend',e=>{if(!edge)return;edge=false;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(dx>80&&Math.abs(dy)<60)goBack()},{passive:true});
   // Leistenzustand aktuell halten
   new MutationObserver(()=>tabState()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
@@ -2139,12 +2189,14 @@ function bind(){
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
     if(e.key==='Escape'){if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(openI>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
     if(openI>=0||LV||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
     if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
   });
-  $('#ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.id==='ovX')closeCard()});
-  $('#fFront').onclick=()=>$('#flip').classList.add('turned');
+  $('#ov').addEventListener('click',e=>{if(swJust&&e.target.id!=='ovX')return;if(e.target.id==='ov'||e.target.id==='ovX')closeCard()});
+  $('#fFront').onclick=()=>{if(!swJust)$('#flip').classList.add('turned')};
+  bindCardSwipe();
   $('#fTurn').onclick=()=>$('#flip').classList.remove('turned');
   addEventListener('resize',()=>{const p=curPage();if(openI>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>goPage(p,false))});
 
