@@ -1,9 +1,9 @@
 // Offline-Start: App-Dateien zuerst aus dem Netz, bei fehlender Verbindung aus dem Cache.
 // Kartenbilder übernimmt der normale Browser-Cache.
-const APP = 'pb30-app-v46';
+const APP = 'pb30-app-v47';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-192.png','ocr.js']).catch(() => {}));
+  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-192.png','ocr.js'].map(u => new Request(u, {cache: 'reload'}))).catch(() => {})));
   self.skipWaiting();
 });
 
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => {
+  // cache:'no-cache' umgeht den 10-Minuten-HTTP-Cache von GitHub Pages, damit Updates sofort ankommen
+  e.respondWith(fetch(req, {cache: 'no-cache'}).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(APP).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(r => r || caches.match('index.html'))));
