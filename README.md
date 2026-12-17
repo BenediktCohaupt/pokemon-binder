@@ -40,3 +40,8 @@ Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach 
 ## Sicherheit
 
 Wie die App Anfragen begrenzt, Eingaben prüft und ohne Schlüssel im Code auskommt, steht in [SECURITY.md](SECURITY.md).
+
+
+## Gestaltung: verschachtelte Ecken
+
+Sitzt ein abgerundetes Element in einem anderen, gilt: innerer Radius = äußerer Radius − Rahmen − Abstand, aber nie weniger als die Hälfte des äußeren Radius. Bei großem Abstand nähert sich der innere Radius wieder seinem eigenen Wert an, ab dem doppelten äußeren Radius ist er unabhängig. Die Werte stehen kommentiert am Ende des ersten Stilblocks in `index.html`.

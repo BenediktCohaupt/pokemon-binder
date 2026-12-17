@@ -32,6 +32,18 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- Verschachtelte Ecken (konzentrischer Radius) ----------
+   innen = außen − Rahmen − Abstand; nie unter außen/2; ab Abstand > außen/2 gleitend zurück zum eigenen Radius,
+   ab Abstand ≥ 2 × außen unabhängig. Kreise (Haken, Schloss, Pfeile) bleiben rund. */
+.slot .rh{border-radius:3px}                 /* Fach 6, Abstand 4 → 3 (Hälfte) */
+.slot .dup{border-radius:4px}                /* Fach 6, Abstand 4 → 4 */
+.rh.frh{border-radius:7px}                   /* große Karte 14, Abstand 12 → 7 */
+.cand img{border-radius:6px!important}       /* Karte 12, Rahmen 1 + Abstand 8 → 6 */
+.cand>.ib:last-child{border-radius:7px}      /* Karte 12, Rahmen 1 + Abstand 8 → 7 */
+.sug .hd img{border-radius:6px!important}    /* Karte 12, Rahmen 1 + Abstand 8 → 6 (Minimum) */
+.dlg .bx .xcl{border-radius:8px}             /* Dialog 16, Rahmen 1 + Abstand 10 → 8 */
+.dlg .bx .dz .ib{border-radius:10px}         /* Dialog 16, Rahmen 1 + Abstand 16 → 10 */
+.sh header .ib{border-radius:10px}           /* Blatt 18, Rahmen 1 + Abstand 14 → 10 */
 </style>
 </head>
 <body>
