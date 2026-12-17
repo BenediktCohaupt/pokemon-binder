@@ -35,3 +35,8 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 - Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
 
 Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
+
+
+## Sicherheit
+
+Wie die App Anfragen begrenzt, Eingaben prüft und ohne Schlüssel im Code auskommt, steht in [SECURITY.md](SECURITY.md).
