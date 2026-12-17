@@ -44,6 +44,18 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .dlg .bx .xcl{border-radius:8px}             /* Dialog 16, Rahmen 1 + Abstand 10 → 8 */
 .dlg .bx .dz .ib{border-radius:10px}         /* Dialog 16, Rahmen 1 + Abstand 16 → 10 */
 .sh header .ib{border-radius:10px}           /* Blatt 18, Rahmen 1 + Abstand 14 → 10 */
+/* Tippflächen mindestens 44 × 44 pt (sichtbar kleiner ist erlaubt, die Trefferfläche nicht) */
+.ib,.sh header .ib,.money button,.tabs button,.seg button,.opt2,.row2{min-height:44px}
+.sh header .ib{min-width:44px}
+#bSets{min-height:44px}
+.tg,.step button,.links a{min-height:44px}
+/* Ziehen zum Aktualisieren */
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:90;transform:translate(-50%,-60px);background:#1a1d27;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 14px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px #0008;transition:transform .2s;pointer-events:none}
+.ptr svg{width:16px;height:16px;transition:transform .2s}.ptr.ready svg{transform:rotate(180deg)}.ptr.run svg{animation:spin .8s linear infinite}
+.toast.on{pointer-events:auto}
+.toast .ta{margin-left:10px;background:none;border:0;color:#8a5a00;font-weight:700;font-size:14px;padding:8px 4px;min-height:44px}
+.campre{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0c0d12f2}
+.campre p{margin:0;max-width:32ch;color:var(--mute);font-size:14px;line-height:1.45}.campre b{color:var(--ink);font-size:16px}
 </style>
 </head>
 <body>
@@ -84,7 +96,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
     <button class="ib gold sm" id="bScan" aria-label="Karte scannen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg><span>Scannen</span></button>
     <button class="ib lbl" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
     <button class="ib lbl" id="bList" aria-label="Liste und Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
-    <button class="ib lbl" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><small>Mehr</small></button>
+    <button class="ib lbl" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
   </div>
   <div class="prog"><b id="cnt">0</b><span>von <span id="tot">288</span> Karten</span><span class="pct" id="pct">0 %</span></div>
   <div class="bar"><i id="barFill"></i></div>
@@ -134,10 +146,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 @keyframes dp{0%{box-shadow:0 0 0 0 #46c37b99}100%{box-shadow:0 0 0 9px #46c37b00}}
 .have .chk{background:var(--gold);border-color:var(--gold);color:#1a1405}
 .have .chk svg{opacity:1;filter:none;transform:none}
-.dup{position:absolute;right:4px;bottom:4px;background:var(--red);color:#fff;font-weight:700;font-size:12px;border-radius:9px;padding:1px 7px;z-index:2}
+.dup{position:absolute;right:4px;bottom:4px;background:#14161dcc;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);font-weight:700;font-size:12px;border-radius:9px;padding:1px 7px;z-index:2}
 .dup:empty{display:none}
 .frh{left:12px;top:12px;font-size:12px;padding:4px 8px!important;border-radius:8px}
-.rvsw{display:flex;gap:6px;margin:10px 0 0}.rvsw button{flex:1;min-height:40px;border:1px solid var(--line);background:#161922;border-radius:10px;font-size:13.5px;color:var(--mute)}
+.rvsw{display:flex;gap:6px;margin:10px 0 0}.rvsw button{flex:1;min-height:44px;border:1px solid var(--line);background:#161922;border-radius:10px;font-size:13.5px;color:var(--mute)}
 .rvsw button.on{border-color:var(--gold);background:#2a2412;color:var(--gold);font-weight:600}.rvsw button.on::before{content:'✓ '}
 .rh[hidden]{display:none}
 .rh{position:absolute;left:4px;top:4px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
@@ -253,6 +265,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 .back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
 .xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
 </style>
+<div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span id="ptrT">Zum Aktualisieren ziehen</span></div>
 <div class="ov" id="ov" hidden>
   <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
   <div class="flip" id="flip">
@@ -401,13 +414,13 @@ h3{font-size:15px;margin:18px 0 4px}
 .cand b{display:block;font-size:13.5px;margin-top:5px}.cand span{display:block;font-size:11.5px;color:var(--mute)}
 .cand .ib{width:100%;margin-top:6px;min-height:40px;height:auto;font-size:13px;padding:6px;white-space:normal;line-height:1.2}
 .cvar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.cvar button{flex:1 1 auto;border:1px solid var(--line);background:#11141b;border-radius:8px;padding:6px 6px;font-size:11.5px;color:var(--mute);min-height:32px}
+.cvar button{flex:1 1 auto;border:1px solid var(--line);background:#11141b;border-radius:8px;padding:6px 6px;font-size:11.5px;color:var(--mute);min-height:44px}
 .cvar button.on{border-color:var(--gold);color:var(--gold);background:#2a2412;font-weight:600}
 .cvar button.on::before{content:'✓ '}
 .cqty{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}
 .cqty>span{font-size:11px;color:var(--mute);display:inline}
 .stp{display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.stp button{width:34px;height:32px;border:0;background:#11141b;font-size:18px;color:var(--ink)}.stp button:disabled{opacity:.35}
+.stp button{width:44px;height:44px;border:0;background:#11141b;font-size:18px;color:var(--ink)}.stp button:disabled{opacity:.35}
 .stp b{min-width:26px;text-align:center;font-size:14px}
 .cwarn{display:block;font-size:11px;color:#e8b04a;margin-top:5px}
 .busy{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;margin:10px 0}
@@ -486,7 +499,7 @@ h3{font-size:15px;margin:18px 0 4px}
 .fhint{font-size:12px;margin:4px 0 0;color:#ff8a80;min-height:0}.fhint:empty{display:none}.fhint.ok{color:#7bd88f}
 .why{font-size:12px;color:var(--mute);margin:6px 0 0}.why:empty{display:none}
 .dz{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
-.dlg .bx{position:relative}.dlg .bx .xcl{position:absolute;right:10px;top:10px;min-width:36px;height:36px;padding:0;font-size:18px}
+.dlg .bx{position:relative}.dlg .bx .xcl{position:absolute;right:10px;top:10px;min-width:44px;height:44px;padding:0;font-size:18px}
 .dlg .row2{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:#161922;border-radius:12px;padding:12px;margin-top:8px;color:inherit}
 .dlg .row2 svg{width:20px;height:20px;flex:none}.dlg .row2 b{display:block;font-size:15px}.dlg .row2 span{font-size:12.5px;color:var(--mute)}
 .dlg .row2.on{border-color:var(--gold);color:var(--gold)}.dlg .row2.on span{color:#c9b680}
@@ -728,12 +741,15 @@ async function setBinderMode(sid,m){
 }
 function deleteBinder(sid){
   if(sid===SET30||!S.b[sid])return;
+  const snap=JSON.parse(JSON.stringify(S.b[sid])),ci={};if(S.ci)for(const k in S.ci)if(k.startsWith(sid+'|'))ci[k]=S.ci[k];
   delete S.b[sid];
   for(const k of [...dirty])if(k.startsWith('b:'+sid+'|'))dirty.delete(k);
   if(S.ci)for(const k in S.ci)if(k.startsWith(sid+'|'))delete S.ci[k];
   localStorage.removeItem('pb30.page.'+sid);
   changed('m:'+sid);
-  toast(setName(sid)+' wurde gelöscht');
+  toastAct(setName(sid)+' wurde gelöscht','Rückgängig',()=>{
+    S.b[sid]=snap;if(!S.ci)S.ci={};Object.assign(S.ci,ci);changed('m:'+sid);for(const k of Object.keys(snap.h).concat(Object.keys(snap.d)))changed(bk(k,sid));
+    toast(setName(sid)+' ist wieder da');if(!$('#sets').hidden)renderSets()},8000);
   if(sid===CUR){openSet(SET30).then(()=>openSets())}else renderSets();
 }
 /* ---------- Karteninfos für Sets ohne geladene Definition ---------- */
@@ -1079,7 +1095,7 @@ function setHave(i,v){
   changed(bk(k));refreshSlot(i);updStats();
   if(v){
     const el=document.querySelector(`.slot[data-i="${i}"] .chk`);
-    if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+    if(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');haptic(10)}
     const pg=POS[i]&&POS[i].p,[h,n]=pageStats(pg);
     if(n&&h===n){ // Seite komplett: kurzer Gold-Puls
       const sh=document.querySelector(`.pg[data-p="${pg}"] .sheet`);if(sh){sh.classList.remove('done');void sh.offsetWidth;sh.classList.add('done')}
@@ -1265,6 +1281,8 @@ function addTopBtn(scroller,host){
 
 /* ---------- Toast ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
+function toastAct(m,label,fn,ms){const t=$('#toast');t.textContent=m;const b=document.createElement('button');b.className='ta';b.textContent=label;
+  b.onclick=()=>{t.classList.remove('on');clearTimeout(tt);fn()};t.appendChild(b);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||7000)}
 
 /* ---------- Prices (TCGdex) ---------- */
 let busyPrice=false;
@@ -1659,6 +1677,13 @@ function setTradeQty(id,q){
 let stream=null,lastCands=[],scanSession=[],candSel=[];
 async function startCam(){
   stopCam();
+  if(!LS.get('pb30.camok',false)){
+    const ok=await new Promise(res=>{const d=document.createElement('div');d.className='campre';
+      d.innerHTML='<b>Kamera für den Scan</b><p>Die App braucht die Kamera nur, um Setkürzel und Kartennummer unten links auf der Karte zu lesen. Bilder bleiben auf deinem Gerät und werden nirgends hochgeladen.</p><button class="ib gold" data-ok>Kamera erlauben</button><button class="ib" data-no>Lieber von Hand suchen</button>';
+      d.onclick=e=>{if(e.target.closest('[data-ok]')){d.remove();res(true)}else if(e.target.closest('[data-no]')){d.remove();res(false)}};$('#scCam').appendChild(d)});
+    if(!ok){showResult('',null);$('#scFix').open=true;return}
+    LS.set('pb30.camok',true);
+  }
   const saved=LS.get('pb30.cam','');
   const base={width:{ideal:1920},height:{ideal:1080}};
   try{
@@ -1898,6 +1923,7 @@ ${cv.rhv?'<span class="cwarn">Dieser Binder zeigt jede Karte einmal – das Reve
 ${S.b[cv.sid]?`<button class="ib" data-goto="${ix}" style="width:100%;margin-top:6px">Im Binder zeigen</button>`:''}<button class="ib gold" data-add="${ix}">${candLab(cv.sid,cv.k,sel.q)}</button></div>`}).join('');
 }
 function addCand(ix){
+  haptic(12);
   const j=lastCands[ix];if(!j)return;
   const sel=candSel[ix]||{v:0,q:1},vs=candVars(j),cv=vs[sel.v]||vs[0],q=Math.max(1,sel.q|0);
   let entry;
@@ -1957,7 +1983,60 @@ function holdBtn(el,label,action){
   el.addEventListener('contextmenu',e=>e.preventDefault());
 }
 /* ---------- Events ---------- */
+/* ---------- Gesten: Ziehen zum Aktualisieren, Wischen vom linken Rand = zurück ---------- */
+function haptic(ms){try{navigator.vibrate&&navigator.vibrate(ms||10)}catch(e){}}
+async function pullRefresh(where){
+  const tasks=[];
+  if(connected())tasks.push(pullState());
+  if(where==='sets')tasks.push(loadSeries(true).then(()=>renderSets()));
+  else if(CUR&&CUR!==SET30)tasks.push(fillMissingImages(CUR,true,true));
+  await Promise.allSettled(tasks);
+  if(where==='lv'&&LV)renderLV();
+  toast(connected()?'Aktualisiert und synchronisiert':'Aktualisiert – zum Synchronisieren in den Optionen mit GitHub verbinden');
+}
+function topLayer(){
+  if(!$('#ov').hidden)return 'card';
+  if(!$('#scan').hidden)return 'scan';
+  if(!$('#bmDlg').hidden)return 'bm';
+  if([...document.querySelectorAll('.sh')].some(x=>!x.hidden))return 'sheet';
+  if(!$('#sets').hidden)return 'sets';
+  if(LV)return 'lv';
+  return null;
+}
+function goBack(){
+  const t=topLayer();
+  if(t==='card'){if($('#flip').classList.contains('turned'))$('#flip').classList.remove('turned');else closeCard()}
+  else if(t==='scan')closeScanner();
+  else if(t==='bm')closeBM();
+  else if(t==='sheet'){if(typeof ttab!=='undefined'&&ttab==='for'&&!$('#shTrade').hidden){ttab='sug';forI=-1;renderTrade()}else closeSheets()}
+  else if(t==='sets')closeSets();
+  else if(t==='lv')closeLV();
+  if(t)haptic(8);
+}
+function bindGestures(){
+  const ptr=$('#ptr'),ptrT=$('#ptrT');let sy=0,sx=0,on=null,d=0,edge=false,busy=false;
+  const scroller=e=>{const t=topLayer();
+    if(t==='sets')return {el:$('#setsBody'),w:'sets'};
+    if(t==='lv')return {el:$('#lvBody'),w:'lv'};
+    if(!t&&e.target.closest('#track,.stats,.money,.prog'))return {el:null,w:'binder'};
+    return null};
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;d=0;
+    edge=sx<22&&!!topLayer();
+    const sc=busy?null:scroller(e);on=sc&&(!sc.el||sc.el.scrollTop<=0)?sc:null},{passive:true});
+  document.addEventListener('touchmove',e=>{const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
+    if(on&&dy>0&&Math.abs(dy)>Math.abs(dx)*1.5){d=dy;const y=Math.min(dy*.45,70)-60;ptr.style.transform=`translate(-50%,${y}px)`;
+      const ready=dy>110;ptr.classList.toggle('ready',ready);ptrT.textContent=ready?'Loslassen zum Aktualisieren':'Zum Aktualisieren ziehen'}
+    else if(on&&d)ptr.style.transform='';
+  },{passive:true});
+  document.addEventListener('touchend',e=>{const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;
+    if(edge&&dx>80&&Math.abs(dy)<60){edge=false;goBack();return}
+    if(on&&d>110&&!busy){busy=true;haptic(12);ptr.classList.remove('ready');ptr.classList.add('run');ptrT.textContent='Aktualisiere …';ptr.style.transform='translate(-50%,10px)';
+      pullRefresh(on.w).finally(()=>{busy=false;ptr.classList.remove('run');ptr.style.transform=''})}
+    else ptr.style.transform='';
+    on=null;d=0},{passive:true});
+}
 function bind(){
+  bindGestures();
   // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
@@ -1991,7 +2070,7 @@ function bind(){
 
   $('#bPrice').onclick=()=>refreshPrices();
   $('#bScan').onclick=()=>openScanner(false);
-  $('#bList').onclick=e=>LV==='all'?closeLV():openLV('all',true,e.currentTarget);
+  $('#bList').onclick=e=>{if(LV==='all'){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV('all',true,e.currentTarget)};
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
   $('#setsQ').addEventListener('input',()=>{pkMore=false;renderSets()});
   $('#setsBody').addEventListener('click',e=>{const k=e.target.closest('[data-pk]');if(k){pkOpen(k.dataset.pk);return}
@@ -2017,7 +2096,7 @@ function bind(){
     const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';$('#modeDlg').hidden=true;if(m)openSet(sid,m)});
   addTopBtn($('#setsBody'),$('#sets'));
 
-  document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>LV===b.dataset.lv?closeLV():openLV(b.dataset.lv,false,b));
+  document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>{if(LV===b.dataset.lv){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV(b.dataset.lv,false,b)});
   $('#lBody').addEventListener('click',e=>{if(e.target.closest('[data-lvall]')){const q=$('#q').value;openLV('all',false,null);$('#q').value=q;renderLV()}});
   $('#lvSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderLV()};
   $('#q').addEventListener('input',renderLV);
