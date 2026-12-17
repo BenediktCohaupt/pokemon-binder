@@ -66,7 +66,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 /* ---------- Fortschrittsbalken mit Zahlen im Balken ----------
    Zwei Textebenen: hell auf dem dunklen Teil, dunkel auf dem goldenen Teil (genau an der Füllkante abgeschnitten),
    so sind die Zahlen bei jedem Stand gut lesbar. */
-.pg{position:relative;height:34px;margin-top:2px;border-radius:12px;background:#1a1d26;box-shadow:inset 0 0 0 1px #2a2e3a,inset 0 2px 6px #0006;overflow:hidden;--p:0%}
+.pbx{position:relative;height:34px;margin-top:2px;border-radius:12px;background:#1a1d26;box-shadow:inset 0 0 0 1px #2a2e3a,inset 0 2px 6px #0006;overflow:hidden;--p:0%}
 .pgf{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;background:linear-gradient(90deg,#c8962c,var(--gold) 70%,#ffe08a);box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 4px #0002;transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .pgf::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%);background-size:220% 100%;animation:pgshine 3.2s ease-in-out infinite}
 @keyframes pgshine{0%{background-position:120% 0}60%,100%{background-position:-120% 0}}
@@ -75,8 +75,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .pgt .pc{font-weight:800;font-size:14px;color:var(--gold)}
 .pgd{color:#2a1d00;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:clip-path .6s cubic-bezier(.2,.8,.2,1)}
 .pgd b,.pgd .pc{color:#1a1200}
-.pg.full{box-shadow:inset 0 0 0 1px var(--gold),0 0 18px #f2c14e55}
-.top .pg{grid-column:1}
+.pbx.full{box-shadow:inset 0 0 0 1px var(--gold),0 0 18px #f2c14e55}
+.top .pbx{grid-column:1}
 @media (prefers-reduced-motion:reduce){.pgf::after{animation:none;display:none}}
 </style>
 </head>
@@ -120,7 +120,7 @@ header.top{position:relative}
   <div class="row" hidden>
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
-  <div class="pg" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt im Binder">
+  <div class="pbx" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt im Binder">
     <i class="pgf" id="barFill"></i>
     <div class="pgt"><span><b id="cnt">0</b> von <span id="tot">288</span> Karten</span><span class="pc" id="pct">0 %</span></div>
     <div class="pgt pgd" id="pgDark" aria-hidden="true"></div>
