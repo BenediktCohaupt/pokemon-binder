@@ -92,6 +92,24 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .sh .totop,.sets .totop,.lv .totop{bottom:42px!important}
 .sh .pn>:last-child,#setsBody,#lvBody{padding-bottom:40px}
 .sh .pn{padding-bottom:0!important;max-height:calc(var(--app-h,100dvh) - var(--tbh,0px) - 50px)!important}
+/* weitere Tippflächen ≥ 44 pt */
+.lvh select,.lvh input{min-height:44px}
+.li .t{min-height:44px}
+.seg label{min-height:44px}
+details.cfgd,details.more{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details.cfgd>summary,details.more>summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+details.cfgd[open],details.more[open]{padding-bottom:12px}
+#bPrice{color:var(--gold);border-color:#6b5420}
+/* Optionen auf breiten Bildschirmen lesbar halten */
+#shSet .ct>*{max-width:680px;margin-left:auto;margin-right:auto}
+/* Tab Pill Glide: Markierung gleitet, die vordere Kante zuerst */
+.tabbar .tbi{position:absolute;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--gold);left:var(--l,0);right:var(--r,100%);transition:left .32s cubic-bezier(.3,.7,.2,1),right .32s cubic-bezier(.3,.7,.2,1),opacity .2s;pointer-events:none}
+.tabbar .tbi.to-r{transition-delay:.06s,0s,0s}.tabbar .tbi.to-l{transition-delay:0s,.06s,0s}
+/* Icons mit Unschärfe überblenden beim Aktivwerden */
+.tb svg{transition:transform .25s,filter .25s,color .2s}.tb.on svg{animation:tbin .28s ease-out}
+@keyframes tbin{0%{filter:blur(2px);transform:scale(.85)}100%{filter:none;transform:none}}
+/* Tausch-Vorschläge: Platzhalter, bis gerechnet ist */
+.skl{height:132px;border-radius:12px;margin:10px 0;background:linear-gradient(100deg,#151821 30%,#1d212c 50%,#151821 70%);background-size:220% 100%;animation:pgshine 1.2s linear infinite}
 </style>
 </head>
 <body>
@@ -197,7 +215,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .pnav{display:flex;align-items:center;gap:6px;padding:4px max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left))}
 .pnav .ib{width:46px;min-width:46px;padding:0}
 .pmid{flex:1;display:flex;flex-direction:column;align-items:center;gap:0}
-#pageBtn{border:0;background:none;padding:2px 10px;font-weight:800;font-size:17px;border-radius:8px;min-height:40px}
+#pageBtn{border:0;background:none;padding:2px 10px;font-weight:800;font-size:17px;border-radius:8px;min-height:44px}
 #pageBtn span{font-weight:500;color:var(--mute);font-size:14px}
 #pageIn{width:84px;text-align:center;padding:3px 6px;font-weight:700}
 .pstat{white-space:nowrap;display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
@@ -268,6 +286,7 @@ main.lvon .track,main.lvon .pnav{display:none}
   </nav>
 </main>
 <nav class="tabbar" aria-label="Hauptnavigation">
+  <i class="tbi" aria-hidden="true"></i>
   <button class="tb" id="bHome" aria-label="Binder – zur Binderansicht oder Set wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M4 9h5M4 15h5"/></svg><small>Binder</small></button>
   <button class="tb" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
   <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><small>Scannen</small></button>
@@ -363,10 +382,12 @@ h3{font-size:15px;margin:18px 0 4px}
     <div class="ct">
       <h3>Synchronisierung über GitHub</h3>
       <p class="hlp" id="sStat">Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.</p>
+      <details class="cfgd" id="sCfgBox"><summary>Verbindung einrichten oder ändern</summary>
       <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" maxlength="39" autocomplete="off" autocapitalize="off"><p class="fhint" id="hOwner"></p></div>
       <div class="fld"><label for="sRepo">Repository</label><input id="sRepo" maxlength="100" autocomplete="off" autocapitalize="off"><p class="fhint" id="hRepo"></p></div>
       <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" maxlength="255" spellcheck="false" autocomplete="off" placeholder="github_pat_…"><p class="fhint" id="hTok"></p></div>
       <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“, mit Ablaufdatum. Er bleibt nur auf diesem Gerät gespeichert und steht nie im Code. Tipp: Für die Sync-Daten ein eigenes <b>privates</b> Repository nehmen – das App-Repository ist öffentlich.</p>
+      </details>
       <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button></div><p class="why" id="sWhy"></p>
       <div class="dz" id="sOffBox"><button class="ib danger hold" id="sOff">Halten: Trennen</button><p class="why">Danach speichert die App nur noch auf diesem Gerät.</p></div>
       <h3>Dieses Set beim Tauschen</h3>
@@ -374,15 +395,17 @@ h3{font-size:15px;margin:18px 0 4px}
       <p class="hlp">Das Schloss gibt es auch in der Set-Übersicht neben jedem Binder.</p>
       <h3>Preise</h3>
       <p class="hlp" id="sPriceInfo">TCGPlayer- und Cardmarket-Preise für alle Binder- und Tauschkarten neu laden.</p>
-      <div class="btns"><button class="ib gold" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button></div>
+      <div class="btns"><button class="ib" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button></div>
       <h3>Preisquelle für die Summen</h3>
       <div class="seg"><label><input type="radio" name="src" value="tcg"> TCGPlayer</label><label><input type="radio" name="src" value="cm"> Cardmarket</label></div>
+      <details class="more"><summary>Datensicherung, Quellen &amp; Technik</summary>
       <h3>Datensicherung</h3>
       <div class="btns"><button class="ib" id="sCopy">Sicherung kopieren</button><button class="ib" id="sImpBtn">Sicherung einfügen</button></div>
       <div id="sImpBox" hidden><textarea id="sImp" rows="4" placeholder="Sicherung hier einfügen"></textarea><div class="btns"><button class="ib gold hold" id="sImpGo">Halten: Übernehmen</button></div></div>
       <p class="hlp" id="vdbg"></p>
       <h3>Quellen</h3>
       <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
+      </details>
     </div>
   </div>
 </div>
@@ -408,15 +431,15 @@ h3{font-size:15px;margin:18px 0 4px}
 .tcard .v{font-weight:700;font-size:14px;white-space:nowrap;text-align:right}
 .tcard .v small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
 .mini{display:flex;align-items:center;gap:2px}
-.mini button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:#161922;font-size:17px;line-height:1}
+.mini button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:#161922;font-size:17px;line-height:1}
 .mini b{min-width:20px;text-align:center;font-size:14px}
 .sug{background:#151821;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0}
 .sug .hd{display:flex;gap:10px;align-items:center}
 .hdb{width:100%;border:0;background:none;padding:0;text-align:left;color:inherit}
 .give{font-size:12px;color:var(--mute);margin:8px 0 0}
 .opt.off{cursor:default}
-.keep{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;color:var(--ink)}
-.keep input{width:22px;height:22px;accent-color:var(--gold)}
+.keep{display:flex;align-items:center;gap:10px;margin-top:9px;min-height:44px;font-size:13px;color:var(--ink)}
+.keep input{width:24px;height:24px;flex:none;accent-color:var(--gold)}
 .lock{position:absolute;left:4px;bottom:4px;z-index:2;width:20px;height:20px;border-radius:50%;background:#000a;display:flex;align-items:center;justify-content:center}
 .lock svg{width:12px;height:12px;color:#fff}
 .sug .hd img{width:40px;aspect-ratio:63/88;object-fit:cover;border-radius:4px;flex:none}
@@ -1310,7 +1333,7 @@ function renderLV(){
   $('#lSum').textContent=`${rows.length} Karten`+(PS()?` · ${fmt(tot)}`:'');
   $('#lBody').innerHTML=rows.map(({c,i})=>{
     const de=deName(c);
-    return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
+    return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" onerror="this.style.opacity=0" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · S. ${POS[i].p+1}</span></button>
 ${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
 <span class="p">${fmt(price(c))}</span></div>`}).join('')||emptyLV(q);
@@ -1564,7 +1587,8 @@ function rerenderAll(){CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(openI>
 
 /* ---------- Sheets ---------- */
 function openSheet(id){$(id).hidden=false}
-function closeSheets(){document.querySelectorAll('.sh').forEach(s=>s.hidden=true)}
+let tSc=0;
+function closeSheets(){if($('#shTrade')&&!$('#shTrade').hidden)tSc=$('#tBody').scrollTop;document.querySelectorAll('.sh').forEach(s=>s.hidden=true)}
 function ghErr(st){
   if((st===403||st===429)&&Date.now()<ghLimitUntil)return 'GitHub-Limit für Anfragen erreicht – die App versucht es ab '+new Date(ghLimitUntil).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr wieder';
   if(st===401)return 'Token ungültig oder abgelaufen – erstelle auf GitHub einen neuen und trage ihn in den Einstellungen ein';
@@ -1581,6 +1605,7 @@ function valCfg(){
   $('#hOwner').textContent=ho;$('#hRepo').textContent=hr;$('#hTok').textContent=ht;
   const ok=o&&r&&t&&!ho&&!hr&&!ht,con=connected();
   $('#sSave').disabled=!ok;$('#sSave').classList.toggle('gold',!con);
+  const box=$('#sCfgBox');if(box&&!box.dataset.touched)box.open=!con;
   $('#sSync').disabled=!con;$('#sOffBox').hidden=!con;
   $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Jetzt synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Jetzt synchronisieren“ geht erst nach dem Verbinden.');
 }
@@ -2059,9 +2084,18 @@ function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
   closeSheets();if(!$('#sets').hidden)closeSets();if(LV)closeLV();tabState();
 }
+let tbLast=null;
+function tabGlide(){
+  const on=document.querySelector('.tabbar .tb.on:not(.tbscan)'),ind=document.querySelector('.tabbar .tbi');if(!ind)return;
+  if(!on){ind.style.opacity='0';return}
+  const bar=on.parentNode.getBoundingClientRect(),r=on.getBoundingClientRect(),l=r.left-bar.left+r.width*.3,rr=bar.right-r.right+r.width*.3;
+  ind.classList.toggle('to-r',tbLast!=null&&l>tbLast);ind.classList.toggle('to-l',tbLast!=null&&l<tbLast);
+  ind.style.opacity='1';ind.style.setProperty('--l',l+'px');ind.style.setProperty('--r',rr+'px');tbLast=l;
+}
 function tabState(){const t=topLayer();
   $('#bHome').classList.toggle('on',!t||t==='sets');$('#bList').classList.toggle('on',LV==='all');
-  $('#bTrade').classList.toggle('on',!$('#shTrade').hidden);$('#bSet').classList.toggle('on',!$('#shSet').hidden)}
+  $('#bTrade').classList.toggle('on',!$('#shTrade').hidden);$('#bSet').classList.toggle('on',!$('#shSet').hidden);
+  if(!$('#shTrade').hidden||!$('#shSet').hidden)$('#bHome').classList.remove('on');tabGlide()}
 function goBack(){
   const t=topLayer();
   if(t==='card'){if($('#flip').classList.contains('turned'))$('#flip').classList.remove('turned');else closeCard()}
@@ -2081,7 +2115,7 @@ function bindGestures(){
 }
 function bind(){
   bindGestures();
-  const tbh=()=>{document.documentElement.style.setProperty('--tbh',$('.tabbar').offsetHeight+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);
+  const tbh=()=>{document.documentElement.style.setProperty('--tbh',$('.tabbar').offsetHeight+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
   // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
@@ -2163,7 +2197,7 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
   $('#bHome').onclick=()=>{if(topLayer()){closeAllLayers()}else openSets()};
-  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');openSheet('#shTrade');renderTrade()};
+  $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');$('#tBody').innerHTML='<div class="skl"></div><div class="skl"></div><div class="skl"></div>';openSheet('#shTrade');setTimeout(()=>{renderTrade();$('#tBody').scrollTop=tSc},30)};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=0;return}
     const f=e.target.closest('[data-for]');if(f){forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
   $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
@@ -2199,6 +2233,7 @@ function bind(){
   };
   let lastSync=0;$('#sSync').onclick=()=>{if(!connected())return toast('Erst verbinden');if(Date.now()-lastSync<5000)return toast('Läuft schon – kurz warten.');lastSync=Date.now();pullState()};
   ['#sOwner','#sRepo','#sTok'].forEach(id=>$(id).addEventListener('input',valCfg));
+  $('#sCfgBox').addEventListener('toggle',e=>{e.currentTarget.dataset.touched=1});
   // Scan-Felder: nur erlaubte Zeichen (Setkürzel A–Z/0–9, Nummer auch mit Buchstaben wie TG05, Gesamtzahl nur Ziffern)
   const only=(id,re,up)=>$(id).addEventListener('input',e=>{const v=(up?e.target.value.toUpperCase():e.target.value).replace(re,'');if(v!==e.target.value)e.target.value=v});
   only('#scCode',/[^A-Z0-9]/g,true);only('#scNum',/[^A-Za-z0-9]/g);only('#scTot',/[^0-9]/g);
