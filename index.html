@@ -2239,7 +2239,8 @@ function bind(){
   $('#bScan').onclick=()=>openScanner(false);
   $('#bList').onclick=e=>{closeSheets();if(!$('#sets').hidden)closeSets();if(LV==='all'){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV('all',true,e.currentTarget)};
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
-  $('#setsQ').addEventListener('input',()=>{pkMore=false;renderSets()});
+  // Scrollstand der Set-Übersicht merken, wenn eine Suche beginnt (für den Reset über „Binder“)
+  let sqWas='';$('#setsQ').addEventListener('input',e=>{if(!sqWas&&e.target.value)setsSc=$('#setsBody').scrollTop;sqWas=e.target.value;pkMore=false;renderSets()});
   $('#setsBody').addEventListener('click',e=>{const k=e.target.closest('[data-pk]');if(k){pkOpen(k.dataset.pk);return}
     if(e.target.closest('[data-pkmore]')){pkMore=true;$('#pkRes').innerHTML=pkHTML($('#setsQ').value.trim().toLowerCase())}});
   $('#setsBody').addEventListener('click',e=>{if(bmFired){bmFired=false;e.preventDefault();return}
@@ -2284,7 +2285,10 @@ function bind(){
     if(e.target.closest('[data-close-scan]')){closeScanner();return}
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
-  $('#bHome').onclick=()=>{if(topLayer()){closeAllLayers()}else openSets()};
+  $('#bHome').onclick=()=>{
+    // Läuft in der Set-Auswahl eine Suche: Suche zurücksetzen und wieder die Set-Übersicht zeigen
+    if(topLayer()==='sets'&&$('#setsQ').value){const q=$('#setsQ');q.value='';q.blur();sqWas='';pkMore=false;renderSets().then(()=>{$('#setsBody').scrollTop=setsSc});haptic(8);return}
+    if(topLayer()){closeAllLayers()}else openSets()};
   $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){if(ttab==='for'){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');$('#tBody').innerHTML='<div class="skl"></div><div class="skl"></div><div class="skl"></div>';openSheet('#shTrade');setTimeout(()=>{renderTrade();$('#tBody').scrollTop=tSc},30)};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}
     const f=e.target.closest('[data-for]');if(f){tSc=$('#tBody').scrollTop;forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
