@@ -1259,7 +1259,7 @@ function openCard(i,fromEl){
 /* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige.
    Die Nachbarkarten liegen als Vorschau daneben und gleiten mit, wie bei einem Karussell. */
 let swBusy=false,swJust=false;
-const SW_GAP=18;
+const SW_GAP=28;
 function ghostHTML(j,back){
   const c=CARDS[j],u=tcgImg(c,true);
   if(back||!u)return `<div class="back gbk"><div class="bd">${backHTML(j).replace(/ id="/g,' data-gid="')}</div><div class="ft"><button tabindex="-1">Karte ansehen</button></div></div>`;
@@ -1273,7 +1273,8 @@ function prepGhosts(){
     if(g.dataset.k!==j+'|'+back){g.innerHTML=ghostHTML(j,back);g.dataset.k=j+'|'+back}
     Object.assign(g.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});g.hidden=false;
   });
-  return T.w+SW_GAP;
+  // Nachbarkarten liegen vollständig außerhalb des Bildschirms und kommen erst beim Wischen herein
+  return Math.max(T.w+SW_GAP,(innerWidth+T.w)/2+SW_GAP);
 }
 function swPos(x,D,tr){
   const fl=$('#flip'),gp=$('#gPrev'),gn=$('#gNext');
