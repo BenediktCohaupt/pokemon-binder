@@ -329,10 +329,15 @@ main.lvon .track,main.lvon .pnav{display:none}
 .links a{flex:1;text-align:center;font-size:12.5px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 4px}
 .back .ft{display:flex;border-top:1px solid var(--line)}
 .back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
+.ghost{position:fixed;border-radius:14px;overflow:hidden;background:#1a1d24;box-shadow:0 20px 60px #000c;will-change:transform}
+.ghost img{width:100%;height:100%;object-fit:cover;display:block}
+.ghost .gbk{transform:none;position:absolute;inset:0;border-radius:14px;overflow:hidden}
+.flip.sw{will-change:transform}
 .xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
 </style>
 <div class="ov" id="ov" hidden>
   <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
+  <div class="ghost" id="gPrev" hidden></div><div class="ghost" id="gNext" hidden></div>
   <div class="flip" id="flip">
     <div class="in">
       <div class="face front" id="fFront"><img id="fImg" alt=""><span class="rh frh" id="fRh" hidden>Reverse Holo</span><span class="hint">Tippen für Preise &amp; Details</span></div>
@@ -1251,45 +1256,73 @@ function openCard(i,fromEl){
     if(!tcgImg(CARDS[i],true))setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520); // ohne Bild gleich die Details
   }));
 }
-/* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige */
+/* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige.
+   Die Nachbarkarten liegen als Vorschau daneben und gleiten mit, wie bei einem Karussell. */
 let swBusy=false,swJust=false;
-function swipeCard(dir){
-  const k=SEQ.indexOf(openI),j=SEQ[k+dir];
-  const fl=$('#flip'),W=innerWidth;
-  if(j==null){fl.style.transition='transform .25s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';setTimeout(()=>{fl.style.transition=''},260);return}
+const SW_GAP=18;
+function ghostHTML(j,back){
+  const c=CARDS[j],u=tcgImg(c,true);
+  if(back||!u)return `<div class="back gbk"><div class="bd">${backHTML(j).replace(/ id="/g,' data-gid="')}</div><div class="ft"><button tabindex="-1">Karte ansehen</button></div></div>`;
+  return `<img src="${u}" alt="">`;
+}
+function prepGhosts(){
+  const k=SEQ.indexOf(openI),T=targetRect(),back=$('#flip').classList.contains('turned');
+  [['#gPrev',SEQ[k-1]],['#gNext',SEQ[k+1]]].forEach(([id,j])=>{
+    const g=$(id);g.dataset.j=j==null?'':j;
+    if(j==null){g.hidden=true;return}
+    if(g.dataset.k!==j+'|'+back){g.innerHTML=ghostHTML(j,back);g.dataset.k=j+'|'+back}
+    Object.assign(g.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});g.hidden=false;
+  });
+  return T.w+SW_GAP;
+}
+function swPos(x,D,tr){
+  const fl=$('#flip'),gp=$('#gPrev'),gn=$('#gNext');
+  [fl,gp,gn].forEach(e=>e.style.transition=tr||'none');
+  fl.style.transform=`translateX(${x}px)`;gp.style.transform=`translateX(${x-D}px)`;gn.style.transform=`translateX(${x+D}px)`;
+}
+function hideGhosts(){['#gPrev','#gNext'].forEach(id=>{const g=$(id);g.hidden=true;g.style.transition='none';g.style.transform=''})}
+function swipeCard(dir,fromX=0,v=0){
+  const k=SEQ.indexOf(openI),j=SEQ[k+dir],fl=$('#flip');
+  const D=prepGhosts();
+  if(j==null){ // Anfang/Ende: zurückfedern
+    swPos(0,D,'transform .3s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{fl.style.transition='';fl.style.transform='none';hideGhosts()},310);return}
   swBusy=true;haptic(8);
-  fl.style.transition='transform .2s ease-in';fl.style.transform=`translateX(${-dir*W}px)`;
-  setTimeout(()=>{
+  // Dauer an Restweg und Wischtempo anpassen, damit die Bewegung ohne Ruck weiterläuft
+  const rest=Math.abs(-dir*D-fromX),dur=Math.max(160,Math.min(340,v>0?rest/v:300));
+  swPos(fromX,D);fl.getBoundingClientRect();
+  swPos(-dir*D,D,`transform ${dur}ms cubic-bezier(.25,.75,.3,1)`);
+  setTimeout(async()=>{
+    const back=fl.classList.contains('turned');
     fillCard(j);
     if(SEQ_BINDER&&POS[j])goPage(POS[j].p,false); // Binder im Hintergrund mitblättern
-    if(!tcgImg(CARDS[j],true))fl.classList.add('turned');
-    fl.style.transition='none';fl.style.transform=`translateX(${dir*W}px)`;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
-      fl.style.transition='transform .26s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';
-      setTimeout(()=>{fl.style.transition='';swBusy=false},270);
-    }));
-  },200);
+    fl.classList.toggle('turned',back||!tcgImg(CARDS[j],true));
+    const im=$('#fImg');if(!im.hidden&&im.decode)await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,120))]);
+    fl.style.transition='none';fl.style.transform='none';hideGhosts();
+    requestAnimationFrame(()=>{fl.style.transition='';swBusy=false});
+  },dur);
 }
 function bindCardSwipe(){
-  const ov=$('#ov'),fl=$('#flip');let sx=0,sy=0,st=0,mode=null;
-  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||openI<0){mode='x';return}const p=e.touches[0];sx=p.clientX;sy=p.clientY;st=Date.now();mode=null},{passive:true});
+  const ov=$('#ov'),fl=$('#flip');let sx=0,sy=0,mode=null,D=0,lx=0,lt=0,vx=0;
+  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||openI<0){mode='x';return}const p=e.touches[0];sx=lx=p.clientX;sy=p.clientY;lt=Date.now();vx=0;mode=null},{passive:true});
   ov.addEventListener('touchmove',e=>{
     if(mode==='x'||mode==='v')return;const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
-    if(!mode){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return;fl.style.transition='none'}
+    if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return;D=prepGhosts();fl.classList.add('sw')}
     e.preventDefault();
+    const now=Date.now();if(now>lt){vx=.7*vx+.3*((p.clientX-lx)/(now-lt));lx=p.clientX;lt=now}
     const k=SEQ.indexOf(openI),atEnd=(dx<0&&SEQ[k+1]==null)||(dx>0&&SEQ[k-1]==null);
-    fl.style.transform=`translateX(${atEnd?dx*.3:dx}px)`;
+    swPos(atEnd?dx*.3:dx,D);
   },{passive:false});
   ov.addEventListener('touchend',e=>{
-    if(mode!=='h'){mode=null;return}mode=null;swJust=true;setTimeout(()=>swJust=false,350);
-    const dx=e.changedTouches[0].clientX-sx,fast=Math.abs(dx)>30&&Date.now()-st<250;
-    if(Math.abs(dx)>70||fast)swipeCard(dx<0?1:-1);
-    else{fl.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';fl.style.transform='none';setTimeout(()=>{fl.style.transition=''},230)}
+    if(mode!=='h'){mode=null;return}mode=null;fl.classList.remove('sw');swJust=true;setTimeout(()=>swJust=false,350);
+    const dx=e.changedTouches[0].clientX-sx,k=SEQ.indexOf(openI);
+    const dir=(Math.abs(dx)>D*.25||(Math.abs(vx)>.35&&Math.sign(vx)===Math.sign(dx)))?(dx<0?1:-1):0;
+    if(dir&&SEQ[k+dir]!=null)swipeCard(dir,dx,Math.abs(vx));
+    else{swPos(0,D,'transform .28s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{if(!swBusy){fl.style.transition='';fl.style.transform='none';hideGhosts()}},290)}
   },{passive:true});
-  ov.addEventListener('touchcancel',()=>{if(mode==='h'){fl.style.transition='';fl.style.transform='none'}mode=null},{passive:true});
+  ov.addEventListener('touchcancel',()=>{if(mode==='h'){fl.classList.remove('sw');fl.style.transition='';fl.style.transform='none';hideGhosts()}mode=null},{passive:true});
 }
 function closeCard(){
-  if(openI<0)return;
+  if(openI<0)return;hideGhosts();
   const ov=$('#ov'),fl=$('#flip'),T=targetRect();
   const el=document.querySelector(`.slot[data-i="${openI}"]`);
   fl.classList.remove('turned');
