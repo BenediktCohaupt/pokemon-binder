@@ -1,6 +1,6 @@
 # Sicherheitsanforderungen (Auszug aus den Produktanforderungen)
 
-Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Sie spricht nur fremde, öffentliche Dienste an: TCGdex (Karten, Preise), TCGPlayer-CDN (Bilder), open.er-api.com (Dollarkurs), jsdelivr (Texterkennung) und – optional – die GitHub-API zur Synchronisierung.
+Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Sie spricht nur fremde, öffentliche Dienste an: TCGdex (Karten, Preise), TCGPlayer-CDN und pokemontcg.io (Bilder), open.er-api.com (Dollarkurs), jsdelivr (Texterkennung) und – optional – die GitHub-API zur Synchronisierung.
 
 ## 1. Begrenzung von Anfragen (Rate Limiting)
 - Alle ausgehenden API-Aufrufe laufen über einen Begrenzer: TCGdex max. 20/s, GitHub max. 5/s, Wechselkurs max. 2 pro 10 s.

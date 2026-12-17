@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
@@ -465,6 +465,12 @@ h3{font-size:15px;margin:18px 0 4px}
 .sets .sh2 h2{flex:1;margin:0;font-size:20px}
 .sets .sq{padding:0 12px 6px}
 .sets .sb{flex:1;overflow:auto;padding:0 12px calc(20px + env(safe-area-inset-bottom));position:relative}
+.pkl{display:flex;flex-direction:column}
+.pk{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #1d2029;background:none;padding:7px 2px;text-align:left;color:inherit}
+.pk .pki{width:40px;aspect-ratio:63/88;border-radius:4px;background:var(--pocket);overflow:hidden;flex:none}.pk .pki img{width:100%;height:100%;object-fit:cover;display:block}
+.pk .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk .t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk .t b i{font-style:normal;font-weight:400;color:var(--mute)}
+.pk .t>span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk .st{flex:none;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:3px 7px}.pk.have .st{color:var(--gold);border-color:var(--gold);background:#2a2412}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #1d2029;background:none;padding:9px 2px;text-align:left}
 .setrow.cur{background:#1a1c24;border-radius:10px}
 .setwrap{display:flex;align-items:center;gap:6px;border-bottom:1px solid #1d2029;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:10px;transition:transform .18s,background .18s}
@@ -580,8 +586,16 @@ let dirty=new Set(LS.get('pb30.dirty',[]));
 let sha={state:null,prices:null};
 
 const okId=t=>/^\d{1,9}$/.test(String(t||''));
-const okImg=u=>typeof u==='string'&&/^https:\/\/(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com|([a-z0-9-]+\.)?pokecottagecdn\.com)\//.test(u);
-const tcgImg=(c,big)=>okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:((big&&okImg(c.hi)?c.hi:okImg(c.img)?c.img:''));
+const okImg=u=>typeof u==='string'&&/^https:\/\/(assets\.tcgdex\.net|tcgplayer-cdn\.tcgplayer\.com|images\.pokemontcg\.io|([a-z0-9-]+\.)?pokecottagecdn\.com)\//.test(u);
+// Ersatzbild von pokemontcg.io (vor allem ältere Sets): TCGdex-Kennung → pokemontcg-Kennung
+function ptcgImg(id,big){
+  if(typeof id!=='string')return '';const i=id.lastIndexOf('-');if(i<1)return '';
+  let sid=id.slice(0,i),no=id.slice(i+1);
+  if(!/^[a-z0-9.]+$/i.test(sid)||!/^[A-Za-z0-9]+$/.test(no))return '';
+  sid=/^sm/.test(sid)?sid.replace('.5','5'):sid.replace(/\.5$/,'pt5');sid=sid.replace(/^([a-z]+)0+(\d)/,'$1$2');
+  no=no.replace(/^0+(?=\d)/,'');return `https://images.pokemontcg.io/${sid}/${no}${big?'_hires':''}.png`;
+}
+const tcgImg=(c,big)=>okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:((big&&okImg(c.hi)?c.hi:okImg(c.img)?c.img:(c.x&&c.x.indexOf('-')>0&&!/^30th/.test(c.x)?ptcgImg(c.x,big):'')));
 const has=k=>!!B().h[k];
 const dups=k=>B().d[k]||0;
 // „Jede Karte einmal“: pro Fach merken, ob dort das Reverse Holo steckt (S.b[sid].rv)
@@ -906,6 +920,53 @@ function setRow(x,mine){
 ${pr&&pr.t?`<i class="sbar"><b style="width:${pr.pc.toFixed(1)}%"></b></i>`:''}</span>
 ${pr?`<span class="sp">${pr.h}${pr.t?' / '+pr.t:''}</span>`:''}</button>`;
 }
+/* ---------- Pokémon-Suche: alle Karten eines Pokémon über alle Sets (ohne TCG Pocket) ---------- */
+const PK={};let pkT=null,pkMore=false;
+function pkSchedule(q){clearTimeout(pkT);pkT=setTimeout(()=>pkSearch(q),450)}
+async function pkSearch(q){
+  if(PK[q])return;PK[q]={busy:1};
+  try{
+    const enc=encodeURIComponent(q);
+    const [en,de]=await Promise.all(['en','de'].map(l=>fetch(TDB+l+'/cards?name='+enc).then(r=>r.ok?r.json():[]).catch(()=>[])));
+    const ok={},ord={};let ix=0;for(const s of SERIES||[])for(const x of s.sets){ok[x.id]=1;ord[x.id]=ix++}
+    const m={};
+    for(const [l,arr] of [['en',en],['de',de]])for(const c of Array.isArray(arr)?arr:[]){
+      if(!c||typeof c.id!=='string')continue;const sid=c.id.slice(0,c.id.lastIndexOf('-'));if(!ok[sid])continue;
+      const e=m[c.id]||(m[c.id]={id:c.id,sid,l:String(c.localId||''),en:'',de:'',img:''});
+      e[l]=txt(c.name,80);if(!e.img&&okImg(c.image))e.img=c.image;
+    }
+    const num=x=>{const n=parseInt(x.replace(/\D/g,''),10);return isNaN(n)?99999:n};
+    PK[q]={list:Object.values(m).sort((a,b)=>(ord[a.sid]-ord[b.sid])||(num(a.l)-num(b.l)))};
+  }catch(e){PK[q]={err:1}}
+  const cur=$('#setsQ').value.trim().toLowerCase();
+  if(cur===q&&$('#pkRes'))$('#pkRes').innerHTML=pkHTML(q);
+}
+function pkOwned(x){
+  if(D30){const c=D30.cards.find(c=>c.x===x.id);if(c){const b=S.b[SET30];return !!(b&&D30.cards.some(d=>d.x===x.id&&b.h[d.k]))}}
+  const b=S.b[x.sid];return !!(b&&(b.h[x.l]||b.h[x.l+'-rh']));
+}
+function pkHTML(q){
+  const r=PK[q];
+  if(!r||r.busy)return '<div class="tr-sec">Karten</div><div class="busy"><i class="spin"></i>Suche Karten …</div>';
+  if(r.err)return '<div class="tr-sec">Karten</div><p class="note">Kartensuche gerade nicht erreichbar – prüfe die Internetverbindung.</p>';
+  if(!r.list.length)return '';
+  const show=pkMore?r.list:r.list.slice(0,40);
+  return `<div class="tr-sec">Karten · ${r.list.length} Treffer</div><div class="pkl">${show.map(x=>{
+    const own=pkOwned(x),src=x.img?tdImg(x.img):ptcgImg(x.id),nm=x.en||x.de,dn=x.de&&x.de!==x.en?x.de:'';
+    return `<button class="pk${own?' have':''}" data-pk="${esc(x.id)}"><span class="pki">${src?`<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">`:''}</span><span class="t"><b>${esc(nm)}${dn&&x.en?` <i>${esc(dn)}</i>`:''}</b><span>${esc(setName(x.sid)===x.sid?setLabel(x.sid):setName(x.sid))} · ${esc(x.l)}</span></span><span class="st">${own?'✓ Hast du':'fehlt'}</span></button>`}).join('')}</div>
+${!pkMore&&r.list.length>40?`<button class="ib" data-pkmore style="width:100%;margin:6px 0 4px">Alle ${r.list.length} Karten anzeigen</button>`:''}`;
+}
+function setLabel(sid){for(const s of SERIES||[])for(const x of s.sets)if(x.id===sid)return x.n;return sid}
+async function pkOpen(id){
+  await openScanner(true);$('#scFix').open=false;
+  $('#scState').innerHTML='<div class="busy"><i class="spin"></i>Lade Karte …</div>';$('#scCands').innerHTML='';
+  try{
+    let r=await fetch(TDB+'en/cards/'+encodeURIComponent(id));if(!r.ok)r=await fetch(TDB+'de/cards/'+encodeURIComponent(id));
+    if(!r.ok)throw 0;const j=await r.json();
+    lastCands=[j];candSel=[{v:0,q:1}];
+    $('#scState').innerHTML='<p class="hlp">Aus der Suche – Variante und Anzahl wählen, dann abhaken.</p>';renderCands();
+  }catch(e){$('#scState').innerHTML='<p class="note">Karte konnte nicht geladen werden – prüfe die Internetverbindung und tippe sie erneut an.</p>'}
+}
 async function renderSets(){
   const body=$('#setsBody'),q=$('#setsQ').value.trim().toLowerCase();
   if(!SERIES){body.innerHTML='<div class="busy"><i class="spin"></i>Lade alle Sets …</div>';try{await loadSeries()}catch(e){body.innerHTML='<p class="note">Setliste nicht erreichbar. Prüfe die Internetverbindung.</p>';return}}
@@ -920,7 +981,9 @@ async function renderSets(){
     html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
   }
   if(q&&!mine.length&&html.indexOf('<details')<0)html+=`<div class="empty"><b>Kein Set zu „${esc(q)}“ gefunden</b><p>Versuch den englischen oder deutschen Namen oder das Kürzel, z. B. „SSP“ oder „151“.</p></div>`;
+  if(q.length>=3)html=`<section id="pkRes">${pkHTML(q)}</section>`+html;
   body.innerHTML=html;
+  if(q.length>=3&&!PK[q])pkSchedule(q);
   const lc=LS.get('pb30.series',null);
   if(!q&&lc&&SERIES.some(s=>s.sets.some(x=>!x.logo))&&Date.now()-(lc.lgChk||0)>6*3600e3){
     lc.lgChk=Date.now();LS.set('pb30.series',lc);
@@ -942,7 +1005,7 @@ function slotHTML(i){
   if(i<0)return '<div class="slot empty"></div>';
   const c=CARDS[i];
   return `<div class="slot${has(c.k)?' have':''}${tcgImg(c)?'':' ld'}" data-i="${i}">
-${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
+${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')" onerror="const p=this.parentNode;p.classList.add('ld');this.outerHTML='<span class=&quot;ph&quot;><i>noch kein Bild</i></span>'">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
 <span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${c.v==='Reverse Holo'||isRv(c)?'':' hidden'}>RH</span><span class="lock"${kept(CUR,c.k)&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
@@ -1457,7 +1520,7 @@ function tpid(j){if(!j)return null;
   const tp=j.pricing&&j.pricing.tcgplayer;if(tp)for(const k in tp){if(tp[k]&&tp[k].productId)return tp[k].productId}
   return null}
 const tpImg=(t,big)=>okId(t)?`https://tcgplayer-cdn.tcgplayer.com/product/${t}_in_${big?'1000x1000':'400x400'}.jpg`:'';
-const jImg=j=>j.image?tdImg(j.image):tpImg(tpid(j));
+const jImg=j=>j.image?tdImg(j.image):(tpImg(tpid(j))||ptcgImg(j.id));
 const CODE_MAP={'30C':'30th',SVI:'sv01',PAL:'sv02',OBF:'sv03',MEW:'sv03.5',PAR:'sv04',PAF:'sv04.5',TEF:'sv05',TWM:'sv06',SFA:'sv06.5',SCR:'sv07',SSP:'sv08',PRE:'sv08.5',JTG:'sv09',DRI:'sv10',SVP:'svp',MEP:'mep',MEE:'mee',SVE:'sve'};
 const IGNORE=new Set(['EN','DE','FR','IT','ES','PT','THE','AND','POKEMON','ILLUS','HP','GAME','FREAK','NINTENDO','CREATURES','INC']);
 
@@ -1595,6 +1658,13 @@ async function openScanner(manual){
   await startCam();
 }
 function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+async function gotoCard(sid,k){
+  closeScanner();if(!$('#sets').hidden)closeSets();if(LV)closeLV();
+  if(CUR!==sid)await openSet(sid);if(CUR!==sid)return;
+  const i=CARDS.findIndex(c=>c.k===k);if(i<0||!POS[i])return;
+  goPage(POS[i].p,false);updNav();
+  setTimeout(()=>{const el=document.querySelector(`.slot[data-i="${i}"] .cardbtn`);openCard(i,el)},350);
+}
 function closeScanner(){stopCam();$('#scan').hidden=true;scanSession=[]}
 function frameCrop(srcW,srcH,dispW,dispH,rect,camRect){
 
@@ -1798,7 +1868,7 @@ function renderCands(){
 ${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
 <div class="cqty"><span>${have?`Hast du: ${have}×`:'Noch nicht im Binder'}</span><div class="stp"><button data-cq="${ix}:-1" aria-label="Weniger"${sel.q<=1?' disabled':''}>−</button><b>${sel.q}</b><button data-cq="${ix}:1" aria-label="Mehr">+</button></div></div>
 ${cv.rhv?'<span class="cwarn">Dieser Binder zeigt jede Karte einmal – das Reverse Holo zählt als normale Karte.</span>':''}
-<button class="ib gold" data-add="${ix}">${candLab(cv.sid,cv.k,sel.q)}</button></div>`}).join('');
+${S.b[cv.sid]?`<button class="ib" data-goto="${ix}" style="width:100%;margin-top:6px">Im Binder zeigen</button>`:''}<button class="ib gold" data-add="${ix}">${candLab(cv.sid,cv.k,sel.q)}</button></div>`}).join('');
 }
 function addCand(ix){
   const j=lastCands[ix];if(!j)return;
@@ -1896,7 +1966,9 @@ function bind(){
   $('#bScan').onclick=()=>openScanner(false);
   $('#bList').onclick=e=>LV==='all'?closeLV():openLV('all',true,e.currentTarget);
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
-  $('#setsQ').addEventListener('input',()=>renderSets());
+  $('#setsQ').addEventListener('input',()=>{pkMore=false;renderSets()});
+  $('#setsBody').addEventListener('click',e=>{const k=e.target.closest('[data-pk]');if(k){pkOpen(k.dataset.pk);return}
+    if(e.target.closest('[data-pkmore]')){pkMore=true;$('#pkRes').innerHTML=pkHTML($('#setsQ').value.trim().toLowerCase())}});
   $('#setsBody').addEventListener('click',e=>{if(bmFired){bmFired=false;e.preventDefault();return}
     const r=e.target.closest('[data-set]');if(!r)return;const sid=r.dataset.set;
     if(S.b[sid]||sid===SET30)openSet(sid);else askMode(sid)});
@@ -1962,6 +2034,7 @@ function bind(){
   $('#scCands').onclick=e=>{
     const v=e.target.closest('[data-cv]');if(v){const [ix,vi]=v.dataset.cv.split(':').map(Number);candSel[ix].v=vi;renderCands();return}
     const q=e.target.closest('[data-cq]');if(q){const [ix,d]=q.dataset.cq.split(':').map(Number);candSel[ix].q=Math.max(1,Math.min(99,candSel[ix].q+d));renderCands();return}
+    const g=e.target.closest('[data-goto]');if(g){const j=lastCands[+g.dataset.goto],sel=candSel[+g.dataset.goto]||{v:0},cv=candVars(j)[sel.v]||candVars(j)[0];gotoCard(cv.sid,cv.k);return}
     const b=e.target.closest('[data-add]');if(b)addCand(+b.dataset.add)};
   $('#bSet').onclick=()=>{fillSettings();fixH();openSheet('#shSet')};
   $('#sKa').onchange=e=>{setKeepAll(CUR,e.target.checked)};
