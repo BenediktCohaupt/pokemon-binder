@@ -309,6 +309,8 @@ main.lvon .track,main.lvon .pnav{display:none}
 /* Hinweis unter der Karte, damit nichts vom Kartentext verdeckt wird */
 .flip .hint{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);background:#ffffff14;border:1px solid #ffffff22;color:#fffc;font-size:12px;border-radius:20px;padding:5px 12px;white-space:nowrap;pointer-events:none;transition:opacity .3s}
 .flip.turned .hint{opacity:0}
+/* RH-Marke nur auf der Vorderseite – Safari zeigt sie sonst gespiegelt auf der Rückseite */
+.frh{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:opacity .2s,visibility .2s}.flip.turned .frh{opacity:0;visibility:hidden}
 .back{transform:rotateY(180deg);background:linear-gradient(160deg,#1d2130,#12141b 60%);border:2px solid var(--gold2);box-shadow:0 20px 60px #000c;display:flex;flex-direction:column}
 .back .bd{flex:1;overflow:auto;padding:14px 14px 10px}
 .back h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}
