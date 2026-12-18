@@ -337,6 +337,8 @@ main.lvon .track,main.lvon .pnav{display:none}
 .back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
 .ghost{position:fixed;border-radius:14px;overflow:hidden;background:#1a1d24;box-shadow:0 20px 60px #000c;will-change:transform}
 .ghost img{width:100%;height:100%;object-fit:cover;display:block}
+/* Quer gedruckte Karten (z. B. LEGEND-Hälften): Bild ist breiter als hoch → hochkant drehen wie die Stadionkarten. Fach ist 63:88, darum Breite = 88/63, Höhe = 63/88 */
+.slot img.land,.front img.land,.ghost img.land{position:absolute;left:50%;top:50%;width:140.3%;height:72%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
 .ghost .gbk{transform:none;position:absolute;inset:0;border-radius:14px;overflow:hidden}
 .flip.sw{will-change:transform}
 .xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
@@ -1248,11 +1250,22 @@ function targetRect(){
   if(h>vh*.8){h=vh*.8;w=h*63/88}
   return {x:(vw-w)/2,y:(vh-h)/2,w,h};
 }
+// Großansicht: Ersatzquellen (TCGdex hoch, pokecottage) mitladen und die schärfste nehmen.
+// TCGPlayer liefert bei manchen neuen Karten nur kleine Bilder, die vergrößert unscharf wirken.
+let SHP=0;
+function sharpen(i,fsrc){
+  const c=CARDS[i],im=$('#fImg'),tok=++SHP;
+  const alts=[...new Set([c.hi,c.img].filter(u=>okImg(u)&&u!==fsrc))];if(!alts.length)return;
+  const size=x=>Math.max(x.naturalWidth||0,x.naturalHeight||0);
+  const cur=new Promise(r=>{if(im.complete)r();else{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})}});
+  alts.forEach(u=>{const a=new Image();a.onload=()=>cur.then(()=>{if(tok!==SHP||openI!==i)return;if(size(a)>size(im)*1.15||!im.naturalWidth)im.src=u});a.src=u});
+}
 function fillCard(i){
   const c=CARDS[i];openI=i;
   $('#fRh').hidden=!(c.v==='Reverse Holo'||isRv(c));
   const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
   $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
+  sharpen(i,fsrc);
   $('#fBack').innerHTML=backHTML(i);bindBack(i);$('#fBack').scrollTop=0;
   // Nachbarkarten vorladen, damit das Wischen flüssig ist
   const k=SEQ.indexOf(i);[SEQ[k-1],SEQ[k+1]].forEach(j=>{if(j!=null){const u=tcgImg(CARDS[j],true);if(u)new Image().src=u}});
@@ -2409,6 +2422,8 @@ function fixH(){
   VDBG=`Anzeige: ${Math.round(innerHeight)} / ${Math.round(dvh)} / ${document.documentElement.clientHeight} / ${sh} → ${Math.round(h)} px · App-Modus ${sa?'ja':'nein'} · Ränder ${Math.round(st)}/${Math.round(sb)}`;
   const d=document.getElementById('vdbg');if(d)d.textContent=VDBG;
 }
+// Querformat-Bilder erkennen (load blubbert nicht, darum Capture-Phase)
+document.addEventListener('load',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.naturalWidth)t.classList.toggle('land',t.naturalWidth>t.naturalHeight*1.05)},true);
 document.addEventListener('DOMContentLoaded',fixH);fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300));
 async function start(){
   try{
