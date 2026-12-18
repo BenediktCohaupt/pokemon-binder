@@ -35,9 +35,9 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 /* ---------- Verschachtelte Ecken (konzentrischer Radius) ----------
    innen = außen − Rahmen − Abstand; nie unter außen/2; ab Abstand > außen/2 gleitend zurück zum eigenen Radius,
    ab Abstand ≥ 2 × außen unabhängig. Kreise (Haken, Schloss, Pfeile) bleiben rund. */
-.slot .rh{border-radius:3px}                 /* Fach 6, Abstand 4 → 3 (Hälfte) */
+.slot .rh{border-radius:4px}                 /* liegt im Kartenbild, nicht in der Ecke */
 .slot .dup{border-radius:4px}                /* Fach 6, Abstand 4 → 4 */
-.rh.frh{border-radius:7px}                   /* große Karte 14, Abstand 12 → 7 */
+.rh.frh{border-radius:8px}                   /* liegt im Kartenbild, nicht in der Ecke */
 .cand img{border-radius:6px!important}       /* Karte 12, Rahmen 1 + Abstand 8 → 6 */
 .cand>.ib:last-child{border-radius:7px}      /* Karte 12, Rahmen 1 + Abstand 8 → 7 */
 .sug .hd img{border-radius:6px!important}    /* Karte 12, Rahmen 1 + Abstand 8 → 6 (Minimum) */
@@ -207,11 +207,12 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .have .chk svg{opacity:1;filter:none;transform:none}
 .dup{position:absolute;right:4px;bottom:4px;background:#14161dcc;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);font-weight:700;font-size:12px;border-radius:9px;padding:1px 7px;z-index:2}
 .dup:empty{display:none}
-.frh{left:12px;top:12px;font-size:12px;padding:4px 8px!important;border-radius:8px}
+/* RH-Marke unten links im Kartenbild: Name, KP, Nummer und Haken bleiben frei (Reverse Holos haben immer das normale Layout) */
+.frh{left:9%;bottom:55%;font-size:12px;padding:4px 8px!important;border-radius:8px}
 .rvsw{display:flex;gap:6px;margin:10px 0 0}.rvsw button{flex:1;min-height:44px;border:1px solid var(--line);background:#161922;border-radius:10px;font-size:13.5px;color:var(--mute)}
 .rvsw button.on{border-color:var(--gold);background:#2a2412;color:var(--gold);font-weight:600}.rvsw button.on::before{content:'✓ '}
 .rh[hidden]{display:none}
-.rh{position:absolute;left:4px;top:4px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
+.rh{position:absolute;left:9%;bottom:55%;z-index:2;box-shadow:0 1px 4px #0008;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
 .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 .have .nm{opacity:1}
 .pnav{display:flex;align-items:center;gap:6px;padding:4px max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left))}
