@@ -1048,11 +1048,27 @@ function pkHTML(q){
   if(!r||r.busy)return '<div class="tr-sec">Karten</div><div class="busy"><i class="spin"></i>Suche Karten …</div>';
   if(r.err)return '<div class="tr-sec">Karten</div><p class="note">Kartensuche gerade nicht erreichbar – prüfe die Internetverbindung.</p>';
   if(!r.list.length)return '';
-  const show=pkMore?r.list:r.list.slice(0,40);
+  const show=pkMore?r.list:r.list.slice(0,40);setTimeout(pkFill,0);
   return `<div class="tr-sec">Karten · ${r.list.length} Treffer</div><div class="pkl">${show.map(x=>{
-    const own=pkOwned(x),src=x.img?tdImg(x.img):ptcgImg(x.id),nm=x.en||x.de,dn=x.de&&x.de!==x.en?x.de:'';
-    return `<button class="pk${own?' have':''}" data-pk="${esc(x.id)}"><span class="pki">${src?`<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">`:''}</span><span class="t"><b>${esc(nm)}${dn&&x.en?` <i>${esc(dn)}</i>`:''}</b><span>${esc(setName(x.sid)===x.sid?setLabel(x.sid):setName(x.sid))} · ${esc(x.l)}</span></span><span class="st">${own?'✓ Hast du':'fehlt'}</span></button>`}).join('')}</div>
+    const own=pkOwned(x),src=x.img?tdImg(x.img):(PKI[x.id]||''),nm=x.en||x.de,dn=x.de&&x.de!==x.en?x.de:'';
+    const im=src?`<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">`:(x.img||PKI[x.id]===''?'':`<img alt="" data-pkf="${esc(x.id)}" onerror="this.remove()">`);
+    return `<button class="pk${own?' have':''}" data-pk="${esc(x.id)}"><span class="pki">${im}</span><span class="t"><b>${esc(nm)}${dn&&x.en?` <i>${esc(dn)}</i>`:''}</b><span>${esc(setName(x.sid)===x.sid?setLabel(x.sid):setName(x.sid))} · ${esc(x.l)}</span></span><span class="st">${own?'✓ Hast du':'fehlt'}</span></button>`}).join('')}</div>
 ${!pkMore&&r.list.length>40?`<button class="ib" data-pkmore style="width:100%;margin:6px 0 4px">Alle ${r.list.length} Karten anzeigen</button>`:''}`;
+}
+/* Karten ohne TCGdex-Bild in der Trefferliste: Bild wie in der Detailansicht holen (TCGdex → TCGPlayer → pokemontcg.io).
+   Vorher kam hier direkt pokemontcg.io – das liefert bei vielen Karten nur die Kartenrückseite statt eines Fehlers. */
+const PKI={},PKF={};
+function pkFill(){
+  for(const im of document.querySelectorAll('#pkRes img[data-pkf]:not([src])')){
+    const id=im.dataset.pkf;
+    if(PKI[id]!=null){if(PKI[id])im.src=PKI[id];else im.remove();continue}
+    (PKF[id]||(PKF[id]=(async()=>{
+      try{let r=await fetch(TDB+'en/cards/'+encodeURIComponent(id));if(!r.ok)r=await fetch(TDB+'de/cards/'+encodeURIComponent(id));
+        const j=r.ok?await r.json():null;PKI[id]=j?(j.image?tdImg(j.image):tpImg(tpid(j))):''}
+      catch(e){delete PKF[id];return}
+      for(const e of document.querySelectorAll('#pkRes img[data-pkf]'))if(e.dataset.pkf===id){if(PKI[id])e.src=PKI[id];else e.remove()}
+    })()));
+  }
 }
 function setLabel(sid){for(const s of SERIES||[])for(const x of s.sets)if(x.id===sid)return x.n;return sid}
 async function pkOpen(id){
