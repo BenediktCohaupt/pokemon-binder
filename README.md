@@ -32,6 +32,7 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 - `index.html` – die App
 - `cards.json` – Kartenliste und Binderlayout
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` – Installation als App / Offline-Start
+- Zweig `data`: `tcgp.json` – TCGPlayer-Produkt-IDs und Marktpreise der Promo-Sets (MEP, SVP), täglich von der GitHub Action `.github/workflows/tcgp.yml` geholt, weil TCGdex neue Promos oft ohne Bild und Preis führt
 - Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
 
 Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
