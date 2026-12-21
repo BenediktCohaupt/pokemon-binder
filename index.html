@@ -705,7 +705,7 @@ const TCGP_URL='https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder
 let TCGP=LS.get('pb30.tcgp',null);
 const tpE=(sid,k)=>{if(!TCGP||!TCGP.s||!/^\d+$/.test(String(k)))return null;const m=TCGP.s[sid];return m&&m[String(+k)]||null};
 // Preis: TCGdex zuerst, sonst TCGPlayer-Marktpreis aus tcgp.json
-function pEntry(sid,k){const ps=PS(sid),p=ps&&ps.p&&ps.p[k];if(p&&(p.u!=null||p.c!=null))return p;const e=tpE(sid,k);return e&&e.u!=null?{u:e.u,tp:1}:(p||null)}
+function pEntry(sid,k){const ps=PS(sid),p=ps&&ps.p&&ps.p[k];if(p&&p.u!=null)return p;const e=tpE(sid,k);if(!e||e.u==null)return p||null;return p?{...p,u:e.u,tp:1}:{u:e.u,tp:1}}
 async function loadTCGP(){
   if(TCGP&&TCGP.at&&Date.now()-TCGP.at<6*3600e3)return;
   try{const r=await fetch(TCGP_URL,{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
