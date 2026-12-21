@@ -933,8 +933,8 @@ function buildCards(def,mode){
     // MEP-Promos aus dem 30th-Paket: TCGdex hat dafür oft kein Bild, daher TCGPlayer-Produkt und pokecottage-Bild aus cards.json
     const pms=def.sid==='mep'&&D30?(D30.promos||[]).filter(p=>+p.l===+c.l):[],pm=!c.img&&pms[0];
     if(pm){if(okId(pm.t))t=pm.t;if(okImg(pm.img))img=hi=pm.img}
-    // Herkunft (Produkt, englisch) aus cards.json.mepsrc, damit man die Promo gezielt nachkaufen kann
-    const ms=def.sid==='mep'&&D30&&D30.mepsrc&&D30.mepsrc[String(+c.l)],src=ms?[ms]:[];
+    // Herkunft (Produkt, englisch) aus cards.json.promosrc (je Promo-Set), damit man die Promo gezielt nachkaufen kann
+    const psm=D30&&D30.promosrc&&D30.promosrc[def.sid],ms=psm&&psm[String(+c.l)],src=ms?[ms]:[];
     cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0,src});
     if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t,img,hi,x:c.id,a:'',rh:1});
   }
