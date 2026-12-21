@@ -693,7 +693,7 @@ function ptcgImg(id,big){
   sid=/^sm/.test(sid)?sid.replace('.5','5'):sid.replace(/\.5$/,'pt5');sid=sid.replace(/^([a-z]+)0+(\d)/,'$1$2');
   no=no.replace(/^0+(?=\d)/,'');return `https://images.pokemontcg.io/${sid}/${no}${big?'_hires':''}.png`;
 }
-const tcgImg=(c,big)=>okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:((big&&okImg(c.hi)?c.hi:okImg(c.img)?c.img:(c.x&&c.x.indexOf('-')>0&&!/^30th/.test(c.x)?ptcgImg(c.x,big):'')));
+const tcgImg=(c,big)=>okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_in_${big?'1000x1000':'400x400'}.jpg`:((big&&okImg(c.hi)?c.hi:okImg(c.img)?c.img:(c.x&&c.x.indexOf('-')>0&&!/^(30th|mep|mee)-/.test(c.x)?ptcgImg(c.x,big):'')));
 const has=k=>!!B().h[k];
 const dups=k=>B().d[k]||0;
 // „Jede Karte einmal“: pro Fach merken, ob dort das Reverse Holo steckt (S.b[sid].rv)
@@ -871,9 +871,10 @@ function mig30(){
     const t=S.b[tsid];if(t.h[tk])t.d[tk]=(t.d[tk]||0)+q;else{t.h[tk]=1;if(q>1)t.d[tk]=(t.d[tk]||0)+q-1}
     if(kp&&!(tsid===SET30&&b.ka)){t.keep=t.keep||{};t.keep[tk]=1}
     dirty.add(bk(tk,tsid));n++};
+  const md=LS.get('pb30.set.mep',null),mk=l=>{const x=md&&md.cards.find(d=>+d.l===+l);return x?x.l:l};
   for(const c of D30.promos||[])if(b.h[c.k]||b.d[c.k]){
-    move(c.k,'mep',c.l);if(!S.ci)S.ci={};
-    if(!S.ci['mep|'+c.l])S.ci['mep|'+c.l]={n:c.n,img:'',no:c.l,r:c.r||'Promo',...(okId(c.t)?{t:c.t}:{})};
+    const l=mk(c.l);move(c.k,'mep',l);if(!S.ci)S.ci={};
+    if(!S.ci['mep|'+l])S.ci['mep|'+l]={n:c.n,img:'',no:l,r:c.r||'Promo',...(okId(c.t)?{t:c.t}:{})};
     if(!SETMETA().mep){const m=SETMETA();m.mep={n:'MEP Black Star Promos'};LS.set('pb30.setmeta',m)}}
   for(const k in D30.rh||{})if(b.h[k]||b.d[k])move(k,SET30,D30.rh[k]);
   if(n)saveLocal();return n>0;
@@ -928,9 +929,12 @@ function buildCards(def,mode){
   for(const c of sorted){
     const promo=/promo/i.test(def.name||'');
     const no=/^\d+$/.test(c.l)&&!promo?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
-    const img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'';
-    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',crv:c.rev?1:0});
-    if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t:c.t||'',img,hi,x:c.id,a:'',rh:1});
+    let img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'',t=c.t||'';
+    // MEP-Promos aus dem 30th-Paket: TCGdex hat dafür oft kein Bild, daher TCGPlayer-Produkt und pokecottage-Bild aus cards.json
+    const pm=!c.img&&def.sid==='mep'&&D30&&(D30.promos||[]).find(p=>+p.l===+c.l);
+    if(pm){if(okId(pm.t))t=pm.t;if(okImg(pm.img))img=hi=pm.img}
+    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0});
+    if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t,img,hi,x:c.id,a:'',rh:1});
   }
   const pages=[];for(let i=0;i<cards.length;i+=9)pages.push(Array.from({length:9},(_,j)=>i+j<cards.length?i+j:-1));
   return {cards,pages};
