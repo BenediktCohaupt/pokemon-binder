@@ -1,11 +1,11 @@
 # 30th Celebration Binder
 
-Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Celebration** (Grand Master Set, 288 Karten auf 33 Seiten im 3×3-Layout).
+Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Celebration** (jede Karte einmal: Hauptset, Secret Rares, Classic Collection und Holo-Energien, 199 Karten auf 23 Seiten im 3×3-Layout).
 
 **App öffnen:** https://benediktcohaupt.github.io/pokemon-binder/
 
 ## Funktionen
-- Binderseiten mit 3×3 Fächern in der Reihenfolge des pokecottage.com-Layouts (Hauptset, Secret Rares, Classic Collection, Energien, Varianten, Promos)
+- Binderseiten mit 3×3 Fächern nach Kartennummer (Hauptset, Secret Rares, Classic Collection, Holo-Energien); die MEP-Promos stehen im eigenen Set „MEP“ wie jedes andere Set
 - Häkchen oben rechts: Karte ist im Binder → wird ausgegraut, bleibt sichtbar
 - Karte antippen → vergrößert sich, dreht sich um und zeigt Details, Preise, Binderposition und einen Zähler für Duplikate
 - „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet

@@ -859,6 +859,25 @@ function migrateTrade(){
   }
   S.t={};dirty.add('t:*');LS.set('pb30.prices',P);saveLocal();return true;
 }
+/* ---------- 30th-Binder: jede Karte einmal, MEP-Promos im eigenen Set ---------- */
+// Läuft bei jedem Start und nach jedem Abgleich, damit auch alte Stände anderer Geräte umziehen.
+// Promos (alte 30th-Schlüssel) -> Set „mep“ (Schlüssel = Kartennummer), Spiegel-Reverse-Holos -> Doppelte der Hauptkarte.
+// Abgehakte Stempel-/Deck-Varianten bleiben unsichtbar im Speicher und zählen nicht mit.
+function mig30(){
+  const b=S.b[SET30];if(!D30||!b)return false;let n=0;
+  const move=(k,tsid,tk)=>{const q=(b.h[k]?1:0)+(b.d[k]||0),kp=b.ka||(b.keep&&b.keep[k]);
+    delete b.h[k];delete b.d[k];if(b.keep)delete b.keep[k];dirty.add(bk(k,SET30));if(!q)return;
+    if(!S.b[tsid]){S.b[tsid]={m:'std',h:{},d:{},keep:{},rv:{}};dirty.add('m:'+tsid)}
+    const t=S.b[tsid];if(t.h[tk])t.d[tk]=(t.d[tk]||0)+q;else{t.h[tk]=1;if(q>1)t.d[tk]=(t.d[tk]||0)+q-1}
+    if(kp&&!(tsid===SET30&&b.ka)){t.keep=t.keep||{};t.keep[tk]=1}
+    dirty.add(bk(tk,tsid));n++};
+  for(const c of D30.promos||[])if(b.h[c.k]||b.d[c.k]){
+    move(c.k,'mep',c.l);if(!S.ci)S.ci={};
+    if(!S.ci['mep|'+c.l])S.ci['mep|'+c.l]={n:c.n,img:'',no:c.l,r:c.r||'Promo',...(okId(c.t)?{t:c.t}:{})};
+    if(!SETMETA().mep){const m=SETMETA();m.mep={n:'MEP Black Star Promos'};LS.set('pb30.setmeta',m)}}
+  for(const k in D30.rh||{})if(b.h[k]||b.d[k])move(k,SET30,D30.rh[k]);
+  if(n)saveLocal();return n>0;
+}
 /* ---------- Set-Definitionen (TCGdex) ---------- */
 const TDB='https://api.tcgdex.net/v2/';
 const SETMETA=()=>LS.get('pb30.setmeta',{});
@@ -1013,7 +1032,7 @@ async function loadSeries(force){
   const meta=SETMETA();for(const s of out)for(const x of s.sets)meta[x.id]={...(meta[x.id]||{}),n:x.n,de:x.de,logo:x.logo};LS.set('pb30.setmeta',meta);
   return out;
 }
-function progOf(sid){const b=S.b[sid];if(!b)return null;const h=Object.keys(b.h).length,t=b.tot||0;return {h,t,pc:t?Math.min(100,h/t*100):0}}
+function progOf(sid){const b=S.b[sid];if(!b)return null;const h=sid===SET30&&D30?D30.cards.filter(c=>b.h[c.k]).length:Object.keys(b.h).length,t=b.tot||0;return {h,t,pc:t?Math.min(100,h/t*100):0}}
 function setRow(x,mine){
   const pr=progOf(x.id),srcs=[x.logo,x.sym,x.slogo].filter(Boolean).map(u=>u+'.webp'),logo=srcs[0]||'';
   if(mine&&S.b[x.id]){const on=!!S.b[x.id].ka;return `<div class="setwrap" data-bm="${esc(x.id)}">${setRow(x,false)}${on?`<span class="kai" aria-label="gesperrt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`:''}</div>`}
@@ -1090,7 +1109,7 @@ async function renderSets(){
   const body=$('#setsBody'),q=$('#setsQ').value.trim().toLowerCase();
   if(!SERIES){body.innerHTML='<div class="busy"><i class="spin"></i>Lade alle Sets …</div>';try{await loadSeries()}catch(e){body.innerHTML='<p class="note">Setliste nicht erreichbar. Prüfe die Internetverbindung.</p>';return}}
   const all=[];for(const s of SERIES)for(const x of s.sets)all.push({...x,serie:s.n});
-  const special={id:SET30,n:'30th Celebration',de:'inkl. Classic Collection, Promos & Varianten',logo:(all.find(x=>x.id==='30th')||{}).logo||'',off:288};
+  const special={id:SET30,n:'30th Celebration',de:'inkl. Classic Collection & Holo-Energien',logo:(all.find(x=>x.id==='30th')||{}).logo||'',off:D30?D30.cards.length:199};
   const match=x=>!q||fuzzy(x.n+' '+(x.de||'')+' '+x.id+' '+(x.serie||''),q);
   const rc=LS.get('pb30.recent',{});
   const mine=[special,...all.filter(x=>x.id!==SET30&&S.b[x.id])].filter(match).sort((a,b)=>(rc[b.id]||0)-(rc[a.id]||0));
@@ -1127,7 +1146,7 @@ function slotHTML(i){
 ${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
-<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${c.v==='Reverse Holo'||isRv(c)?'':' hidden'}>RH</span><span class="lock"${kept(CUR,c.k)&&!dups(c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
+<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${c.v==='Reverse Holo'||isRv(c)?'':' hidden'}>RH</span><span class="lock"${kept(CUR,c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
 }
 function buildBinder(){
   const tr=$('#track');
@@ -1141,7 +1160,7 @@ function refreshSlot(i){
   const c=CARDS[i];el.classList.toggle('have',has(c.k));
   el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
   el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
-  const lk=el.querySelector('.lock');if(lk)lk.hidden=!(kept(CUR,c.k)&&!dups(c.k));
+  const lk=el.querySelector('.lock');if(lk)lk.hidden=!kept(CUR,c.k);
   const rb=el.querySelector('.rh');if(rb)rb.hidden=!(c.v==='Reverse Holo'||isRv(c));
   const pe=el.querySelector('.pr');if(pe)pe.textContent=fmt(price(c));
 }
@@ -1656,6 +1675,7 @@ function mergeRemote(remote){
       const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
   S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
+  mig30();
 }
 async function pullState(){
   if(!connected())return;
@@ -2434,6 +2454,7 @@ async function start(){
   const want=CUR;CUR=SET30;CARDS=D30.cards;PAGES=D30.pages;applyXMap();
   PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
   if(migrateTrade())toast('Tauschkarten wurden in ihre Mastersets übernommen');
+  if(mig30())toast('30th-Binder umgebaut: jede Karte einmal, die MEP-Promos liegen jetzt im Promo-Set');
   await openSet(want===SET30||S.b[want]?want:SET30);
   if(connected())pullState();else syncUI('','Nur lokal');
   setTimeout(async()=>{
