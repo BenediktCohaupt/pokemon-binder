@@ -931,9 +931,11 @@ function buildCards(def,mode){
     const no=/^\d+$/.test(c.l)&&!promo?`${c.l}/${String(def.off).padStart(String(c.l).length,'0')}`:c.l;
     let img=c.img?c.img+'/low.webp':'',hi=c.img?c.img+'/high.webp':'',t=c.t||'';
     // MEP-Promos aus dem 30th-Paket: TCGdex hat dafür oft kein Bild, daher TCGPlayer-Produkt und pokecottage-Bild aus cards.json
-    const pm=!c.img&&def.sid==='mep'&&D30&&(D30.promos||[]).find(p=>+p.l===+c.l);
+    const pms=def.sid==='mep'&&D30?(D30.promos||[]).filter(p=>+p.l===+c.l):[],pm=!c.img&&pms[0];
     if(pm){if(okId(pm.t))t=pm.t;if(okImg(pm.img))img=hi=pm.img}
-    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0});
+    // Herkunft (Produkt), damit man die Promo gezielt nachkaufen kann
+    const src=pms.map(p=>p.src).filter(Boolean);
+    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0,src});
     if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t,img,hi,x:c.id,a:'',rh:1});
   }
   const pages=[];for(let i=0;i<cards.length;i+=9)pages.push(Array.from({length:9},(_,j)=>i+j<cards.length?i+j:-1));
@@ -1251,7 +1253,7 @@ ${B().m==='std'&&c.crv?`<div class="rvsw" role="radiogroup" aria-label="Version 
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
 </div>
-<dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
+<dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 ${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> Letzte behalten – gilt für das ganze Set</label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> Letzte behalten – diese Karte nicht komplett wegtauschen</label>`):''}
 <div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
 <div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
