@@ -869,11 +869,11 @@ function mig30(){
     delete b.h[k];delete b.d[k];if(b.keep)delete b.keep[k];dirty.add(bk(k,SET30));if(!q)return;
     if(!S.b[tsid]){S.b[tsid]={m:'std',h:{},d:{},keep:{},rv:{}};dirty.add('m:'+tsid)}
     const t=S.b[tsid];if(t.h[tk])t.d[tk]=(t.d[tk]||0)+q;else{t.h[tk]=1;if(q>1)t.d[tk]=(t.d[tk]||0)+q-1}
-    if(kp&&tsid!==SET30){t.keep=t.keep||{};t.keep[tk]=1}
+    if(kp&&!(tsid===SET30&&b.ka)){t.keep=t.keep||{};t.keep[tk]=1}
     dirty.add(bk(tk,tsid));n++};
   for(const c of D30.promos||[])if(b.h[c.k]||b.d[c.k]){
     move(c.k,'mep',c.l);if(!S.ci)S.ci={};
-    if(!S.ci['mep|'+c.l])S.ci['mep|'+c.l]={n:c.n,img:okImg(c.img)?c.img:'',no:c.l,r:c.r||'Promo',...(okId(c.t)?{t:c.t}:{})};
+    if(!S.ci['mep|'+c.l])S.ci['mep|'+c.l]={n:c.n,img:'',no:c.l,r:c.r||'Promo',...(okId(c.t)?{t:c.t}:{})};
     if(!SETMETA().mep){const m=SETMETA();m.mep={n:'MEP Black Star Promos'};LS.set('pb30.setmeta',m)}}
   for(const k in D30.rh||{})if(b.h[k]||b.d[k])move(k,SET30,D30.rh[k]);
   if(n)saveLocal();return n>0;
