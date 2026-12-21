@@ -699,9 +699,30 @@ const dups=k=>B().d[k]||0;
 // „Jede Karte einmal“: pro Fach merken, ob dort das Reverse Holo steckt (S.b[sid].rv)
 const isRv=c=>!!(c&&!c.rh&&B().m==='std'&&B().rv&&B().rv[c.k]);
 function priceKey(sid,k){const b=S.b[sid],ps=PS(sid);if(b&&b.m==='std'&&b.rv&&b.rv[k]&&ps&&ps.p&&ps.p[k+'-rh'])return k+'-rh';return k}
+/* TCGPlayer-Daten für Promo-Sets (Zweig data, tcgp.json): täglich per GitHub Action geholt,
+   weil TCGdex neue Promos oft ohne Bild und Preis führt und TCGPlayer keine Browser-Anfragen erlaubt. */
+const TCGP_URL='https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder/data/tcgp.json';
+let TCGP=LS.get('pb30.tcgp',null);
+const tpE=(sid,k)=>{if(!TCGP||!TCGP.s||!/^\d+$/.test(String(k)))return null;const m=TCGP.s[sid];return m&&m[String(+k)]||null};
+// Preis: TCGdex zuerst, sonst TCGPlayer-Marktpreis aus tcgp.json
+function pEntry(sid,k){const ps=PS(sid),p=ps&&ps.p&&ps.p[k];if(p&&p.u!=null)return p;const e=tpE(sid,k);if(!e||e.u==null)return p||null;return p?{...p,u:e.u,tp:1}:{u:e.u,tp:1}}
+async function loadTCGP(){
+  if(TCGP&&TCGP.at&&Date.now()-TCGP.at<6*3600e3)return;
+  try{const r=await fetch(TCGP_URL,{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
+    const o={at:Date.now(),updated:typeof j.updated==='string'?j.updated.slice(0,40):null,s:{}};
+    for(const sid of Object.keys(j.s||{}).slice(0,50)){if(!SIDR.test(sid))continue;const m={};
+      for(const k of Object.keys(j.s[sid]||{}).slice(0,3000)){const e=j.s[sid][k];if(!/^\d{1,4}$/.test(k)||!e||!okId(e.t))continue;
+        const q={t:String(e.t)};const u=+e.u;if(e.u!=null&&Number.isFinite(u)&&u>=0&&u<1e6)q.u=Math.round(u*100)/100;m[k]=q}
+      o.s[sid]=m}
+    TCGP=o;LS.set('pb30.tcgp',TCGP);
+    if(TCGP.s[CUR]&&!loadingSet){const pg=curPage(),def=LS.get('pb30.set.'+CUR,null);if(def){const data=buildCards(def,B(CUR).m);
+      CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
+      buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV()}}
+  }catch(e){}
+}
 function price(c){
-  const ps=PS(),p=ps&&ps.p&&ps.p[c.rh?c.k:priceKey(CUR,c.k)];if(!p)return null;
-  const t=p.u!=null&&P.usdEur?p.u*P.usdEur:null, m=p.c??null;
+  const p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k));if(!p)return null;
+  const t=p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null, m=p.c??null;
   return SRC==='cm'?(m??t):(t??m);
 }
 const fmt=v=>v==null?'–':eur.format(v);
@@ -766,7 +787,7 @@ const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
 const PS=(sid=CUR)=>P&&P.s&&P.s[sid]||null;
 const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
 function ensureP(){if(!P)P={updated:null,usdEur:null,s:{},x:{}};if(!P.s)P.s={};if(!P.x)P.x={};return P}
-function valOf(sid,k){const ps=PS(sid);return eurOf(ps&&ps.p&&ps.p[priceKey(sid,k)])}
+function valOf(sid,k){return eurOf(pEntry(sid,priceKey(sid,k)))}
 
 /* ---------- Fehlertolerante Suche ---------- */
 // klein, ohne Akzente, ß→ss, Satzzeichen weg, führende Nullen weg (025 ≙ 25)
@@ -933,6 +954,7 @@ function buildCards(def,mode){
     // MEP-Promos aus dem 30th-Paket: TCGdex hat dafür oft kein Bild, daher TCGPlayer-Produkt und pokecottage-Bild aus cards.json
     const pms=def.sid==='mep'&&D30?(D30.promos||[]).filter(p=>+p.l===+c.l):[],pm=!c.img&&pms[0];
     if(pm){if(okId(pm.t))t=pm.t;if(okImg(pm.img))img=hi=pm.img}
+    if(!c.img&&!t){const e=tpE(def.sid,c.l);if(e)t=e.t}
     // Herkunft (Produkt, englisch) aus cards.json.promosrc (je Promo-Set), damit man die Promo gezielt nachkaufen kann
     const psm=D30&&D30.promosrc&&D30.promosrc[def.sid],ms=psm&&psm[String(+c.l)],src=ms?[ms]:[];
     cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0,src});
@@ -1208,7 +1230,7 @@ function updStats(){
   $('#barFill').style.width=pc+'%';
   {const pg=$('#pg');pg.style.setProperty('--p',pc+'%');pg.setAttribute('aria-valuenow',Math.round(pc));pg.classList.toggle('full',pc>=100);
    $('#pgDark').innerHTML=`<span><b>${n}</b> von ${CARDS.length} Karten</span><span class="pc">${$('#pct').textContent}</span>`}
-  const ps=PS(),any=ps&&ps.p&&Object.keys(ps.p).length;
+  const ps=PS(),any=(ps&&ps.p&&Object.keys(ps.p).length)||(TCGP&&TCGP.s&&TCGP.s[CUR]);
   $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
   $('#priceInfo').textContent=ps&&ps.updated?`Preise vom ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${SRC==='cm'?'Cardmarket':'TCGPlayer'}`:'Noch keine Preise geladen';
   lastNav='';updNav();
@@ -1242,8 +1264,8 @@ function saveLocal(){LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
 /* ---------- Detail (enlarge + flip) ---------- */
 let openI=-1,openFrom=null;
 function backHTML(i){
-  const c=CARDS[i],ps=PS(),rv=isRv(c),p=ps&&ps.p&&ps.p[c.rh?c.k:priceKey(CUR,c.k)],pg=POS[i];
-  const tE=p&&p.u!=null&&P.usdEur?p.u*P.usdEur:null;
+  const c=CARDS[i],ps=PS(),rv=isRv(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
+  const tE=p&&p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null;
   const q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
@@ -2463,6 +2485,7 @@ async function start(){
   if(mig30())toast('30th-Binder umgebaut: jede Karte einmal, die MEP-Promos liegen jetzt im Promo-Set');
   await openSet(want===SET30||S.b[want]?want:SET30);
   if(connected())pullState();else syncUI('','Nur lokal');
+  loadTCGP();
   setTimeout(async()=>{
     if(CUR===SET30)await resolveIds(false);
     // Preise von falsch zugeordneten 30th-Karten sofort korrigieren

@@ -1,0 +1,32 @@
+name: TCGPlayer-Daten für Promos
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tcgp
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Daten holen
+        run: python3 scripts/tcgp.py /tmp/tcgp.json
+      - name: In Zweig data speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin data 2>/dev/null; then git checkout -B data FETCH_HEAD; else git checkout --orphan data; git rm -rf -q .; fi
+          cp /tmp/tcgp.json tcgp.json
+          git add tcgp.json
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
+          git commit -q -m "TCGPlayer-Daten aktualisiert"
+          git push origin data
