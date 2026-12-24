@@ -617,11 +617,22 @@ h3{font-size:15px;margin:18px 0 4px}
 .seg2{display:flex;gap:6px;margin:4px 0 8px}
 .seg2 button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
 .seg2 button.on{background:var(--gold);color:#1a1405;border-color:var(--gold)}
+.sets .avt{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 12px 8px}
+.av{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.sets.avon>.sq,.sets.avon>.sb,.sets.avon>.totop,.sets:not(.avon)>.av{display:none}
 </style>
 <div class="sets" id="sets" hidden>
   <div class="sh2"><h2>Sets</h2><button class="ib" id="setsX" aria-label="Schließen">×</button></div>
+  <div class="money avt" role="group" aria-label="Alle Binder zusammen">
+    <button data-av="have" aria-pressed="false"><span>In Bindern</span><b id="avHave">–</b></button>
+    <button data-av="dup" aria-pressed="false"><span>Doppelte</span><b id="avDup">–</b></button>
+  </div>
   <div class="sq"><input id="setsQ" type="search" maxlength="60" placeholder="Set oder Pokémon suchen" aria-label="Sets und Pokémon-Karten suchen" autocomplete="off"><p class="sqh"><b>Sets</b> nach Name oder Kürzel · <b>Pokémon</b> zeigt alle Karten · deutsch oder englisch</p></div>
   <div class="sb" id="setsBody"></div>
+  <section class="av" id="av">
+    <div class="lvh"><input id="avQ" type="search" maxlength="60" placeholder="Karte oder Set" aria-label="Karten aus allen Bindern durchsuchen" autocomplete="off"><select id="avSort" aria-label="Sortierung"></select></div>
+    <div class="lvb" id="avBody"><div class="sum" id="avSum"></div><div id="avList"></div></div>
+  </section>
 </div>
 <div class="dlg" id="modeDlg" hidden>
   <div class="bx" role="dialog" aria-label="Binder anlegen">
@@ -720,8 +731,8 @@ async function loadTCGP(){
       buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV()}}
   }catch(e){}
 }
-function price(c){
-  const p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k));if(!p)return null;
+function price(c,sid=CUR){
+  const p=pEntry(sid,c.rh?c.k:priceKey(sid,c.k));if(!p)return null;
   const t=p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null, m=p.c??null;
   return SRC==='cm'?(m??t):(t??m);
 }
@@ -994,7 +1005,7 @@ async function openSet(sid,mode){
     if(LV)closeLV();
     buildBinder();lastNav='';updStats();
     const last=LS.get('pb30.page.'+CUR,0);lastPage=0;requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
-    closeSets();
+    if(!AV)closeSets(); // aus der Liste über alle Binder geöffnet: Liste bleibt unter der Karte stehen
   }catch(e){toast(/fetch|network|load/i.test(e.message||'')?'Set konnte nicht geladen werden – keine Verbindung. Prüfe das Internet und tippe das Set erneut an.':'Set konnte nicht geladen werden ('+(e.message||e)+') – tippe es erneut an.')}
   finally{ov.hidden=true;loadingSet=false}
   if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
@@ -1159,8 +1170,8 @@ async function renderSets(){
   }
 }
 let setsSc=0;
-function openSets(){const ov=$('#sets');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));renderSets().then(()=>{if(!$('#setsQ').value)$('#setsBody').scrollTop=setsSc})}
-function closeSets(){const ov=$('#sets');setsSc=$('#setsBody').scrollTop;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
+function openSets(){const ov=$('#sets');ov.hidden=false;avRefresh();requestAnimationFrame(()=>ov.classList.add('on'));renderSets().then(()=>{if(!$('#setsQ').value)$('#setsBody').scrollTop=setsSc})}
+function closeSets(){if(AV)closeAV();const ov=$('#sets');setsSc=$('#setsBody').scrollTop;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function askMode(sid){
   const m=SETMETA()[sid]||{};
   $('#modeT').textContent=m.n||sid;$('#modeDlg').hidden=false;$('#modeDlg').dataset.sid=sid;
@@ -1233,7 +1244,7 @@ function updStats(){
   const ps=PS(),any=(ps&&ps.p&&Object.keys(ps.p).length)||(TCGP&&TCGP.s&&TCGP.s[CUR]);
   $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
   $('#priceInfo').textContent=ps&&ps.updated?`Preise vom ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${SRC==='cm'?'Cardmarket':'TCGPlayer'}`:'Noch keine Preise geladen';
-  lastNav='';updNav();
+  lastNav='';updNav();avRefresh();
 }
 
 /* ---------- State changes ---------- */
@@ -1259,7 +1270,7 @@ function setDup(i,n){
   changed(bk(k));refreshSlot(i);updStats();
 }
 function changed(k){dirty.add(k);saveLocal();schedulePush()}
-function saveLocal(){LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
+function saveLocal(){avRefresh();LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
 
 /* ---------- Detail (enlarge + flip) ---------- */
 let openI=-1,openFrom=null;
@@ -1321,6 +1332,8 @@ function fillCard(i){
 let SEQ=[],SEQ_BINDER=true;
 function cardSeq(fromEl){
   const lb=fromEl&&fromEl.closest&&fromEl.closest('#lBody');
+  if(fromEl&&fromEl.closest&&fromEl.closest('#avList')){SEQ_BINDER=false; // Liste über alle Binder: innerhalb desselben Sets blättern
+    const ix={};CARDS.forEach((c,i)=>ix[c.k]=i);return avShown.filter(r=>r.sid===CUR&&ix[r.c.k]!=null).map(r=>ix[r.c.k])}
   if(lb){SEQ_BINDER=false;return [...new Set([...lb.querySelectorAll('[data-open]')].map(o=>+o.dataset.open))]}
   SEQ_BINDER=true;return PAGES.flat().filter(i=>i>=0);
 }
@@ -1408,7 +1421,7 @@ function bindCardSwipe(){
 function closeCard(){
   if(openI<0)return;hideGhosts();
   const ov=$('#ov'),fl=$('#flip'),T=targetRect();
-  const el=document.querySelector(`.slot[data-i="${openI}"]`);
+  const el=AV?avImg(CUR,CARDS[openI].k):document.querySelector(`.slot[data-i="${openI}"]`);
   fl.classList.remove('turned');
   const r=el?el.getBoundingClientRect():null;
   fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
@@ -1506,6 +1519,83 @@ function renderLV(){
 ${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
 <span class="p">${fmt(price(c))}</span></div>`}).join('')||emptyLV(q);
   $('#lBody').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
+}
+
+/* ---------- Karten aus allen Bindern als Liste (Reiter in der Set-Übersicht) ---------- */
+let AV=null,avRows=[],avShown=[],avRaf=0;const avTried=new Set();
+// Eine Zeile je Karte mit Häkchen oder Doppelten; Sets ohne geladene Definition nutzen die gemerkten Karteninfos (S.ci)
+function avCollect(){
+  const out=[];
+  for(const sid in S.b){
+    const b=S.b[sid];if(!Object.keys(b.h).length&&!Object.keys(b.d).length)continue;
+    const add=(c,miss)=>{const h=!!b.h[c.k],d=b.d[c.k]||0;if(h||d)out.push({sid,c,h,d,miss,p:price(c,sid),set:setName(sid)})};
+    const cs=sid===CUR?CARDS:cardsOf(sid);
+    if(cs.length){cs.forEach(c=>add(c));continue}
+    for(const k of new Set([...Object.keys(b.h),...Object.keys(b.d)])){
+      const ci=S.ci&&S.ci[sid+'|'+k],rh=k.endsWith('-rh');
+      add({k,rh:rh?1:0,v:rh?'Reverse Holo':'',c:'',n:ci?ci.n:'Karte '+k,no:ci?ci.no:k,r:ci?ci.r:'',t:ci&&ci.t||'',img:ci?tdImg(ci.img):''},!ci);
+    }
+  }
+  return out;
+}
+function avRefresh(){if(avRaf||$('#sets').hidden)return;avRaf=requestAnimationFrame(()=>{avRaf=0;avRows=avCollect();
+  const any=avRows.some(r=>r.p!=null);
+  $('#avHave').textContent=any?fmt(avRows.reduce((s,r)=>s+(r.h?r.p||0:0),0)):'–';
+  $('#avDup').textContent=any?fmt(avRows.reduce((s,r)=>s+(r.p||0)*r.d,0)):'–';
+  if(AV)renderAV()})}
+// Karten aus nie geöffneten Sets: Name, Bild und Preis einzeln nachladen statt des ganzen Sets
+async function avFill(){
+  const q=avRows.filter(r=>r.sid!==SET30&&(r.miss||r.p==null)&&!avTried.has(r.sid+'|'+r.c.k)).slice(0,300);if(!q.length)return;
+  q.forEach(r=>avTried.add(r.sid+'|'+r.c.k));let n=0;
+  async function w(){while(q.length){const {sid,c,miss}=q.shift();
+    try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(sid+'-'+c.k.replace(/-rh$/,'')));if(!r.ok)continue;const j=await r.json();
+      if(!S.b[sid])continue;
+      if(miss){rememberCard(sid,c.k,j);dirty.add(bk(c.k,sid));n++}
+      if(!pEntry(sid,c.k)){const pr=pricingOf(j),e=r2(c.rh?{u:pr.ur,c:pr.cr}:pr);
+        if(e.u!=null||e.c!=null){ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};P.s[sid].p[c.k]=e;n++}}
+    }catch(e){avTried.delete(sid+'|'+c.k)}}}
+  await Promise.all(Array.from({length:6},w));
+  if(n){LS.set('pb30.prices',P);saveLocal()}
+}
+const avImg=(sid,k)=>{const ix=avShown.findIndex(r=>r.sid===sid&&r.c.k===k),im=ix<0?null:document.querySelector(`#avList [data-avo="${ix}"] img`);
+  if(!im)return null;const a=im.getBoundingClientRect(),b=$('#avBody').getBoundingClientRect();return a.bottom>b.top&&a.top<b.bottom?im:null};
+function avMark(){$('#sets').classList.toggle('avon',!!AV);document.querySelectorAll('[data-av]').forEach(b=>{const on=b.dataset.av===AV;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+function openAV(mode){
+  if(!AV)setsSc=$('#setsBody').scrollTop;
+  AV=mode;avMark();$('#avSort').innerHTML=sortOpts(lvSort);
+  avRows=avCollect();renderAV();$('#avBody').scrollTop=0;avFill();
+}
+function closeAV(){AV=null;avShown=[];avMark();$('#avQ').value='';$('#avList').innerHTML='';$('#setsBody').scrollTop=setsSc}
+function renderAV(){
+  if(!AV)return;
+  const q=$('#avQ').value.trim().toLowerCase(),mult=AV==='dup';
+  const rows=avRows.filter(r=>(mult?r.d>0:r.h)&&(!q||fuzzy(r.c.n+' '+deName(r.c)+' '+r.c.no+' '+r.c.v+' '+r.set+' '+r.c.r,q)));
+  avShown=sortRows(rows,lvSort,r=>r.p,r=>r.c.r);
+  const tot=rows.reduce((s,r)=>s+(r.p||0)*(mult?r.d:1),0),num=mult?rows.reduce((s,r)=>s+r.d,0):0;
+  // Preise werden je Binder geladen: ältesten Stand nennen
+  const old=[...new Set(rows.map(r=>r.sid))].map(sid=>P&&P.s[sid]&&P.s[sid].updated).filter(Boolean).sort()[0];
+  $('#avSum').textContent=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
+    +(old?` · ältester Preisstand ${new Date(old).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}`:'');
+  $('#avList').innerHTML=rows.map(({sid,c,d,p,set},ix)=>{
+    const de=deName(c),kind=c.v&&c.v!=='Holo'?c.v:c.r;
+    return `<div class="li"><button class="lim" data-avo="${ix}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
+<button class="t" data-avo="${ix}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
+${mult?`<div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
+<span class="p">${fmt(p)}</span></div>`}).join('')||(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
+    :mult?'<div class="empty"><b>Keine Doppelten</b><p>Tippe in einem Binder eine Karte an und erhöhe „doppelt“ mit +.</p></div>'
+    :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>');
+  $('#avList').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.style.opacity=0}));
+}
+async function avOpenCard(ix){
+  const r=avShown[ix];if(!r)return;const {sid}=r,k=r.c.k;
+  if(CUR!==sid)await openSet(sid);if(CUR!==sid||!AV)return;
+  const i=CARDS.findIndex(c=>c.k===k);if(i<0){toast('Diese Karte gibt es in der Binderansicht des Sets nicht');return}
+  openCard(i,avImg(sid,k)||$('#avList'));
+}
+function avDup(ix,dq){
+  const r=avShown[ix];if(!r)return;const {sid}=r,k=r.c.k,i=sid===CUR?CARDS.findIndex(c=>c.k===k):-1;
+  if(i>=0){setDup(i,dups(k)+dq);return}
+  const b=B(sid),n=Math.max(0,Math.min(99,(b.d[k]||0)+dq));if(n)b.d[k]=n;else delete b.d[k];if(n&&!b.h[k])b.h[k]=1;changed(bk(k,sid));
 }
 
 /* ---------- Nach-oben-Knopf für jede scrollbare Liste ---------- */
@@ -2295,7 +2385,7 @@ function goBack(){
   else if(t==='scan')closeScanner();
   else if(t==='bm')closeBM();
   else if(t==='sheet'){if(typeof ttab!=='undefined'&&ttab==='for'&&!$('#shTrade').hidden){ttab='sug';forI=-1;renderTrade()}else closeSheets()}
-  else if(t==='sets')closeSets();
+  else if(t==='sets'){if(AV)closeAV();else closeSets()}
   else if(t==='lv')closeLV();
   if(t)haptic(8);
 }
@@ -2330,7 +2420,7 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(e.key==='Escape'){if(AV&&!$('#sets').hidden){if(openI>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
     if(openI>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
     if(openI>=0||LV||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
@@ -2370,6 +2460,13 @@ function bind(){
   $('#modeDlg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b&&e.target.id!=='modeDlg')return;
     const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';$('#modeDlg').hidden=true;if(m)openSet(sid,m)});
   addTopBtn($('#setsBody'),$('#sets'));
+  addTopBtn($('#avBody'),$('#av'));
+  document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{if(AV===b.dataset.av){const ab=$('#avBody');if(ab.scrollTop>40)ab.scrollTo({top:0,behavior:'smooth'});else closeAV()}else openAV(b.dataset.av)});
+  $('#avSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderAV()};
+  $('#avQ').addEventListener('input',renderAV);
+  $('#avList').addEventListener('click',e=>{
+    const d=e.target.closest('[data-avd]');if(d){avDup(+d.dataset.avd,+d.dataset.dq);return}
+    const o=e.target.closest('[data-avo]');if(o)avOpenCard(+o.dataset.avo)});
 
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>{if(LV===b.dataset.lv){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV(b.dataset.lv,false,b)});
   $('#lBody').addEventListener('click',e=>{if(e.target.closest('[data-lvall]')){const q=$('#q').value;openLV('all',false,null);$('#q').value=q;renderLV()}});
@@ -2393,6 +2490,7 @@ function bind(){
     const u=e.target.closest('[data-undo]');if(u){const en=scanSession[+u.dataset.undo];if(en&&!en.removed){en.undo();en.removed=true;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV()}const st=$('#scDoneBody').scrollTop;finishScan();$('#scDoneBody').scrollTop=st;scrlSync()}
   });
   $('#bHome').onclick=()=>{
+    if(topLayer()==='sets'&&AV){closeAV();haptic(8);return}
     // Läuft in der Set-Auswahl eine Suche: Suche zurücksetzen und wieder die Set-Übersicht zeigen
     if(topLayer()==='sets'&&$('#setsQ').value){const q=$('#setsQ');q.value='';q.blur();sqWas='';pkMore=false;renderSets().then(()=>{$('#setsBody').scrollTop=setsSc});haptic(8);return}
     if(topLayer()){closeAllLayers()}else openSets()};
