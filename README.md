@@ -8,6 +8,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Binderseiten mit 3×3 Fächern nach Kartennummer (Hauptset, Secret Rares, Classic Collection, Holo-Energien); die MEP-Promos stehen im eigenen Set „MEP“ wie jedes andere Set
 - Häkchen oben rechts: Karte ist im Binder → wird ausgegraut, bleibt sichtbar
 - Karte antippen → vergrößert sich, dreht sich um und zeigt Details, Preise, Binderposition und einen Zähler für Duplikate
+- Normal/Holo wählbar, wo es unter einer Kartennummer beides gibt (POP-Serien, Non-Holo aus Themendecks, Cosmos-/Cracked-Ice-Holo), jeweils mit eigenem Preis; bei alten Sets gilt der Unlimited-Preis, nicht 1st Edition
 - „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
 - Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
@@ -34,7 +35,7 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 - `index.html` – die App
 - `cards.json` – Kartenliste und Binderlayout
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` – Installation als App / Offline-Start
-- Zweig `data`: `tcgp.json` – TCGPlayer-Produkt-IDs und Marktpreise der Promo-Sets (MEP, SVP), täglich von der GitHub Action `.github/workflows/tcgp.yml` geholt, weil TCGdex neue Promos oft ohne Bild und Preis führt
+- Zweig `data`: `tcgp.json` – TCGPlayer-Produkt-IDs und Marktpreise der Promo-Sets (MEP, SVP), täglich von der GitHub Action `.github/workflows/tcgp.yml` geholt, weil TCGdex neue Promos oft ohne Bild und Preis führt; dazu Preise zweiter Versionen (Normal/Holo) nach der Zuordnung in `scripts/alts.json`
 - Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
 
 Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.

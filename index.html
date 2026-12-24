@@ -678,7 +678,7 @@ window.fetch=async function(input,init){
     return r;
   }
 };
-const PRICE_V=2; // Version der Preisberechnung (2 = mit Plausibilitätsprüfung)
+const PRICE_V=3; // Version der Preisberechnung (3 = getrennt nach Normal/Holo, Unlimited vor 1st Edition)
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -708,28 +708,49 @@ const tcgImg=(c,big)=>okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c
 const has=k=>!!B().h[k];
 const dups=k=>B().d[k]||0;
 // „Jede Karte einmal“: pro Fach merken, ob dort das Reverse Holo steckt (S.b[sid].rv)
-const isRv=c=>!!(c&&!c.rh&&B().m==='std'&&B().rv&&B().rv[c.k]);
-function priceKey(sid,k){const b=S.b[sid],ps=PS(sid);if(b&&b.m==='std'&&b.rv&&b.rv[k]&&ps&&ps.p&&ps.p[k+'-rh'])return k+'-rh';return k}
+const isRv=c=>!!(c&&!c.rh&&B().m==='std'&&B().rv&&B().rv[c.k]===1);
+/* Normal/Holo: Bei manchen Kartennummern gibt es beides (z. B. POP-Serien, Non-Holo aus Themendecks, Cosmos-Holo aus Blistern).
+   vb = übliche Version der Karte ('h' Holo, 'n' Normal), alt = zweite Version oder ''. S.b[sid].rv[k]: 1 = Reverse Holo, 2 = zweite Version.
+   Preise der zweiten Version liegen unter k+'-ho' bzw. k+'-nh'. */
+const VLAB={h:'Holo',n:'Normal'},VSFX={h:'-ho',n:'-nh'};
+const altE=id=>TCGP&&TCGP.a&&TCGP.a[id]||null;
+function verInfo(id,vb,va){const a=altE(id);
+  if(!vb)return a?{vb:a.v==='h'?'n':'h',alt:a.v}:{vb:'',alt:''};
+  return {vb,alt:va||(a&&a.v!==vb?a.v:'')||''}}
+const isAlt=c=>!!(c&&!c.rh&&c.alt&&B().rv&&B().rv[c.k]===2);
+// Marke im Kartenbild: kurz im Fach, ausgeschrieben in der Großansicht
+const verMark=(c,long)=>c.v==='Reverse Holo'||isRv(c)?(long?'Reverse Holo':'RH'):isAlt(c)?VLAB[c.alt]:'';
+function priceKey(sid,k){const b=S.b[sid],ps=PS(sid);
+  if(b&&b.rv&&b.rv[k]===2)return k+(pEntry(sid,k+'-nh')?'-nh':'-ho');
+  if(b&&b.m==='std'&&b.rv&&b.rv[k]===1&&ps&&ps.p&&ps.p[k+'-rh'])return k+'-rh';return k}
 /* TCGPlayer-Daten für Promo-Sets (Zweig data, tcgp.json): täglich per GitHub Action geholt,
    weil TCGdex neue Promos oft ohne Bild und Preis führt und TCGPlayer keine Browser-Anfragen erlaubt. */
 const TCGP_URL='https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder/data/tcgp.json';
 let TCGP=LS.get('pb30.tcgp',null);
-const tpE=(sid,k)=>{if(!TCGP||!TCGP.s||!/^\d+$/.test(String(k)))return null;const m=TCGP.s[sid];return m&&m[String(+k)]||null};
+const tpE=(sid,k)=>{const vm=/^(.+)-(ho|nh)$/.exec(k);if(vm){const a=altE(sid+'-'+vm[1]);return a&&VSFX[a.v]==='-'+vm[2]?a:null}
+  if(!TCGP||!TCGP.s||!/^\d+$/.test(String(k)))return null;const m=TCGP.s[sid];return m&&m[String(+k)]||null};
 // Preis: TCGdex zuerst, sonst TCGPlayer-Marktpreis aus tcgp.json
 function pEntry(sid,k){const ps=PS(sid),p=ps&&ps.p&&ps.p[k];if(p&&p.u!=null)return p;const e=tpE(sid,k);if(!e||e.u==null)return p||null;return p?{...p,u:e.u,tp:1}:{u:e.u,tp:1}}
 async function loadTCGP(){
-  if(TCGP&&TCGP.at&&Date.now()-TCGP.at<6*3600e3)return;
+  if(TCGP&&TCGP.a&&TCGP.at&&Date.now()-TCGP.at<6*3600e3)return;
   try{const r=await fetch(TCGP_URL,{cache:'no-cache'});if(!r.ok)return;const j=await r.json();
-    const o={at:Date.now(),updated:typeof j.updated==='string'?j.updated.slice(0,40):null,s:{}};
+    const o={at:Date.now(),updated:typeof j.updated==='string'?j.updated.slice(0,40):null,s:{},a:{}};
+    for(const id of Object.keys(j.a||{}).slice(0,5000)){const e=j.a[id];if(!KR.test(id)||!e||!VLAB[e.v]||!okId(e.t))continue;
+      const q={v:e.v,t:String(e.t)},u=+e.u;if(e.u!=null&&Number.isFinite(u)&&u>=0&&u<1e6)q.u=Math.round(u*100)/100;o.a[id]=q}
     for(const sid of Object.keys(j.s||{}).slice(0,50)){if(!SIDR.test(sid))continue;const m={};
       for(const k of Object.keys(j.s[sid]||{}).slice(0,3000)){const e=j.s[sid][k];if(!/^\d{1,4}$/.test(k)||!e||!okId(e.t))continue;
         const q={t:String(e.t)};const u=+e.u;if(e.u!=null&&Number.isFinite(u)&&u>=0&&u<1e6)q.u=Math.round(u*100)/100;m[k]=q}
       o.s[sid]=m}
     TCGP=o;LS.set('pb30.tcgp',TCGP);
-    if(TCGP.s[CUR]&&!loadingSet){const pg=curPage(),def=LS.get('pb30.set.'+CUR,null);if(def){const data=buildCards(def,B(CUR).m);
-      CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
-      buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV()}}
+    if(TCGP.s[CUR]||Object.keys(TCGP.a).some(id=>id.startsWith(CUR+'-')))rebuildCur();
   }catch(e){}
+}
+// Offenen Binder aus der gespeicherten Set-Definition neu aufbauen (neue Bilder oder Versionen), Seite bleibt stehen
+function rebuildCur(){
+  if(CUR===SET30||loadingSet)return;const def=LS.get('pb30.set.'+CUR,null);if(!def)return;
+  const pg=curPage(),data=buildCards(def,B(CUR).m);
+  CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
+  buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV();
 }
 function price(c,sid=CUR){
   const p=pEntry(sid,c.rh?c.k:priceKey(sid,c.k));if(!p)return null;
@@ -749,10 +770,12 @@ const SIDR=/^[A-Za-z0-9._-]{1,24}$/,KR=/^[A-Za-z0-9._-]{1,80}$/;
 const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const int=(v,lo,hi)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo};
 function flags(o,max){const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,max||6000))if(KR.test(k)&&o[k])r[k]=1;return r}
+// rv: 1 = Reverse Holo, 2 = zweite Version (Normal/Holo)
+function rvFlags(o){const r=flags(o);for(const k in r)if(o[k]===2)r[k]=2;return r}
 function cleanS(s){
   const out={b:{},t:{},ci:{}};
   for(const sid of Object.keys(s.b||{}).slice(0,400)){const b=s.b[sid];if(!SIDR.test(sid)||!b||typeof b!=='object')continue;
-    const o={m:['pc','std','master'].includes(b.m)?b.m:'master',h:flags(b.h),d:{},keep:flags(b.keep),rv:flags(b.rv)};
+    const o={m:['pc','std','master'].includes(b.m)?b.m:'master',h:flags(b.h),d:{},keep:flags(b.keep),rv:rvFlags(b.rv)};
     for(const k of Object.keys(b.d||{}).slice(0,6000)){const n=int(b.d[k],0,999);if(KR.test(k)&&n)o.d[k]=n}
     if(b.ka)o.ka=1;if(b.tot!=null)o.tot=int(b.tot,0,5000);out.b[sid]=o}
   for(const key of Object.keys(s.ci||{}).slice(0,20000)){const [sid,k]=key.split('|'),c=s.ci[key];
@@ -846,9 +869,8 @@ async function setBinderMode(sid,m){
     for(const rk of Object.keys(b.d).filter(x=>x.endsWith('-rh'))){delete b.d[rk];changed(bk(rk,sid))}
   }
   if(m==='master'&&b.rv){
-    for(const k of Object.keys(b.rv)){const rk=k+'-rh';
+    for(const k of Object.keys(b.rv)){if(b.rv[k]===2)continue;const rk=k+'-rh';delete b.rv[k];
       if(b.h[k]&&!b.h[rk]){b.h[rk]=1;if(b.d[k]>0)b.d[k]--;else delete b.h[k];if(!b.d[k])delete b.d[k];changed(bk(k,sid));changed(bk(rk,sid))}}
-    b.rv={};
   }
   b.m=m;const t=binderTot(sid,m);if(t)b.tot=t;changed('m:'+sid);
   toast(m==='master'?'Binder ist jetzt ein Masterset':merged?`Binder zeigt jetzt jede Karte einmal – ${merged} Reverse Holo${merged>1?'s':''} als normale Karten übernommen`:'Binder zeigt jetzt jede Karte einmal');
@@ -919,7 +941,7 @@ function setName(sid){if(sid===SET30)return '30th Celebration';const m=SETMETA()
 async function loadSetDefs(sid,progress,force){
   const key='pb30.set.'+sid,cached=LS.get(key,null);
   if(cached&&!force){
-    if(cached.v!==2){
+    if(!(cached.v>=2)){
       const miss=cached.cards.filter(c=>!c.img&&!c.t);
       if(miss.length){progress&&progress('Lade fehlende Bilder …',0);let done=0;const q=miss.slice();
         async function w(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok){const t=tpid(await r.json());if(t)c.t=t}}catch(e){}done++;progress&&progress(`Lade fehlende Bilder ${done}/${miss.length}`,done/miss.length)}}
@@ -941,17 +963,18 @@ async function loadSetDefs(sid,progress,force){
   async function worker(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)det[c.id]=await r.json()}catch(e){}done++;progress&&progress(`Lade Karten ${done}/${list.length}`,done/list.length)}}
   await Promise.all(Array.from({length:8},worker));
   const cards=list.map(c=>{
-    const j=det[c.id]||{},v=j.variants||{};
+    const j=det[c.id]||{},v=j.variants||{},vs=variantsOf(j);
     return {id:c.id,l:c.localId,n:c.name,de:deM[c.id]&&deM[c.id]!==c.name?deM[c.id]:'',r:j.rarity||'',img:c.image||j.image||'',t:c.image||j.image?undefined:tpid(j)||undefined,
-      rev:!!v.reverse,base:v.normal!==false||v.holo!==false};
+      rev:!!v.reverse,...(det[c.id]?{vb:vs.vb,va:vs.va}:{})};
   });
-  const def={sid,v:2,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
+  const def={sid,v:2,vv:1,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
   LS.set(key,def);
   // Preise gleich mitnehmen
   ensureP();const p={};
   for(const c of list){const j=det[c.id];if(!j)continue;const pr=pricingOf(j);
     const e=r2(pr);if(e.u!=null||e.c!=null||e.cx)p[c.localId]=e;
-    if(pr.ur!=null||pr.cr!=null){const e2=r2({u:pr.ur,c:pr.cr});p[c.localId+'-rh']=e2}}
+    if(pr.ur!=null||pr.cr!=null){const e2=r2({u:pr.ur,c:pr.cr});p[c.localId+'-rh']=e2}
+    altPrice(p,c.localId,pr)}
   if(Object.keys(p).length){P.s[sid]={updated:new Date().toISOString(),p,v:PRICE_V};LS.set('pb30.prices',P)}
   return def;
 }
@@ -968,7 +991,7 @@ function buildCards(def,mode){
     if(!c.img&&!t){const e=tpE(def.sid,c.l);if(e)t=e.t}
     // Herkunft (Produkt, englisch) aus cards.json.promosrc (je Promo-Set), damit man die Promo gezielt nachkaufen kann
     const psm=D30&&D30.promosrc&&D30.promosrc[def.sid],ms=psm&&psm[String(+c.l)],src=ms?[ms]:[];
-    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0,src});
+    cards.push({k:c.l,n:c.n,de:c.de,no,r:c.r,v:'',c:def.name,t,img,hi,x:c.id,a:'',crv:c.rev?1:0,...verInfo(c.id,c.vb,c.va),src});
     if(mode==='master'&&c.rev)cards.push({k:c.l+'-rh',n:c.n,de:c.de,no,r:c.r,v:'Reverse Holo',c:def.name,t,img,hi,x:c.id,a:'',rh:1});
   }
   const pages=[];for(let i=0;i<cards.length;i+=9)pages.push(Array.from({length:9},(_,j)=>i+j<cards.length?i+j:-1));
@@ -1029,9 +1052,7 @@ async function fillMissingImages(sid,force,quiet){
     await Promise.all(Array.from({length:4},w));
     def.imgChk=Date.now();LS.set(key,def);
     if(found&&CUR===sid&&!loadingSet){
-      const pg=curPage(),data=buildCards(def,B(sid).m);
-      CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
-      buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV();
+      rebuildCur();
       toast(found===1?'1 fehlendes Bild nachgeladen':found+' fehlende Bilder nachgeladen');
     }
     if(force&&!found&&!quiet)toast('Keine neuen Bilder gefunden – '+miss.length+' Karte'+(miss.length>1?'n haben':' hat')+' noch kein Bild');
@@ -1185,7 +1206,7 @@ function slotHTML(i){
 ${tcgImg(c)?`<img loading="lazy" decoding="async" alt="${esc(c.n+' '+c.no)}" src="${esc(tcgImg(c))}" data-fb="${esc(c.img)}" onload="this.parentNode.classList.add('ld')">`:`<span class="ph"><b>${esc(c.n)}</b>${esc(c.no)}<i>noch kein Bild</i></span>`}
 <button class="cardbtn" aria-label="${esc(c.n)} öffnen"></button>
 <button class="chk" aria-label="${esc(c.n)} abhaken" aria-pressed="${has(c.k)}">${ICON_CHK}</button>
-<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${c.v==='Reverse Holo'||isRv(c)?'':' hidden'}>RH</span><span class="lock"${kept(CUR,c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
+<span class="dup">${dups(c.k)?'+'+dups(c.k):''}</span><span class="rh"${verMark(c)?'':' hidden'}>${verMark(c)}</span><span class="lock"${kept(CUR,c.k)?'':' hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>`;
 }
 function buildBinder(){
   const tr=$('#track');
@@ -1200,7 +1221,7 @@ function refreshSlot(i){
   el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
   el.querySelector('.dup').textContent=dups(c.k)?'+'+dups(c.k):'';
   const lk=el.querySelector('.lock');if(lk)lk.hidden=!kept(CUR,c.k);
-  const rb=el.querySelector('.rh');if(rb)rb.hidden=!(c.v==='Reverse Holo'||isRv(c));
+  const rb=el.querySelector('.rh');if(rb){rb.textContent=verMark(c);rb.hidden=!verMark(c)}
   const pe=el.querySelector('.pr');if(pe)pe.textContent=fmt(price(c));
 }
 function wide(){return matchMedia('(min-width:900px)').matches}
@@ -1274,19 +1295,24 @@ function saveLocal(){avRefresh();LS.set('pb30.state',S);LS.set('pb30.dirty',[...
 
 /* ---------- Detail (enlarge + flip) ---------- */
 let openI=-1,openFrom=null;
+// Wählbare Versionen eines Fachs: übliche Version, zweite Version (Normal/Holo), Reverse Holo (im Masterset hat es ein eigenes Fach)
+function verOpts(c){
+  if(c.rh)return [];const o=[[0,VLAB[c.vb]||'Normal']];
+  if(c.alt)o.push([2,VLAB[c.alt]]);if(B().m==='std'&&c.crv)o.push([1,'Reverse Holo']);return o;
+}
 function backHTML(i){
-  const c=CARDS[i],ps=PS(),rv=isRv(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
+  const c=CARDS[i],rv=isRv(c)?1:isAlt(c)?2:0,vs=verOpts(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
   const tE=p&&p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null;
   const q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
-<div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?'<span>Reverse Holo</span>':''}</div>
-${B().m==='std'&&c.crv?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder"><button role="radio" aria-checked="${!rv}" class="${rv?'':'on'}" data-rv="0">Normal</button><button role="radio" aria-checked="${rv}" class="${rv?'on':''}" data-rv="1">Reverse Holo</button></div>`:''}
+<div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?`<span>${verMark(c,1)}</span>`:c.vb==='h'&&!c.rh?'<span>Holo</span>':''}</div>
+${vs.length>1?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder">${vs.map(([x,l])=>`<button role="radio" aria-checked="${rv===x}" class="${rv===x?'on':''}" data-rv="${x}">${l}</button>`).join('')}</div>`:''}
 <div class="prices">
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
 </div>
-<dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
+<dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${vs.length<2&&c.vb&&!c.rh?`<dt>Version</dt><dd>${c.vb==='h'&&!c.crv?'Gibt es nur als Holo':VLAB[c.vb]}</dd>`:''}${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 ${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> Letzte behalten – gilt für das ganze Set</label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> Letzte behalten – diese Karte nicht komplett wegtauschen</label>`):''}
 <div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
 <div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
@@ -1298,8 +1324,8 @@ function bindBack(i){
   $('#dMinus').onclick=()=>{setDup(i,dups(CARDS[i].k)-1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   $('#dPlus').onclick=()=>{setDup(i,dups(CARDS[i].k)+1);$('#fBack').innerHTML=backHTML(i);bindBack(i)};
   const dk=$('#dKeep');if(dk)dk.onchange=()=>{const b=B(),k=CARDS[i].k;b.keep=b.keep||{};if(dk.checked)b.keep[k]=1;else delete b.keep[k];changed(bk(k));refreshSlot(i)};
-  document.querySelectorAll('#fBack [data-rv]').forEach(x=>x.onclick=()=>{const b=B(),k=CARDS[i].k;b.rv=b.rv||{};if(x.dataset.rv==='1')b.rv[k]=1;else delete b.rv[k];changed(bk(k));refreshSlot(i);updStats();
-    $('#fRh').hidden=!isRv(CARDS[i]);$('#fBack').innerHTML=backHTML(i);bindBack(i);if(LV)renderLV()});
+  document.querySelectorAll('#fBack [data-rv]').forEach(x=>x.onclick=()=>{const b=B(),k=CARDS[i].k;b.rv=b.rv||{};const rv=+x.dataset.rv;if(rv)b.rv[k]=rv;else delete b.rv[k];changed(bk(k));refreshSlot(i);updStats();
+    $('#fRh').textContent=verMark(CARDS[i],1);$('#fRh').hidden=!verMark(CARDS[i]);$('#fBack').innerHTML=backHTML(i);bindBack(i);if(LV)renderLV()});
   const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();if(!$('#sets').hidden)closeSets();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
@@ -1320,7 +1346,7 @@ function sharpen(i,fsrc){
 }
 function fillCard(i){
   const c=CARDS[i];openI=i;
-  $('#fRh').hidden=!(c.v==='Reverse Holo'||isRv(c));
+  $('#fRh').textContent=verMark(c,1);$('#fRh').hidden=!verMark(c);
   const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
   $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
   sharpen(i,fsrc);
@@ -1515,7 +1541,7 @@ function renderLV(){
   $('#lBody').innerHTML=rows.map(({c,i})=>{
     const de=deName(c);
     return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" onerror="this.style.opacity=0" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
-<button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · S. ${POS[i].p+1}</span></button>
+<button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))}${isRv(c)||isAlt(c)?' · '+verMark(c,1):''} · S. ${POS[i].p+1}</span></button>
 ${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
 <span class="p">${fmt(price(c))}</span></div>`}).join('')||emptyLV(q);
   $('#lBody').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
@@ -1557,8 +1583,8 @@ async function avFill(){
     try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(sid+'-'+c.k.replace(/-rh$/,'')));if(!r.ok)continue;const j=await r.json();
       if(!S.b[sid])continue;
       if(miss){rememberCard(sid,c.k,j);dirty.add(bk(c.k,sid));n++}
-      if(!pEntry(sid,c.k)){const pr=pricingOf(j),e=r2(c.rh?{u:pr.ur,c:pr.cr}:pr);
-        if(e.u!=null||e.c!=null){ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};P.s[sid].p[c.k]=e;n++}}
+      if(!pEntry(sid,c.rh?c.k:priceKey(sid,c.k))){const pr=pricingOf(j),e=r2(c.rh?{u:pr.ur,c:pr.cr}:pr);ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};
+        if(e.u!=null||e.c!=null){P.s[sid].p[c.k]=e;n++}if(!c.rh)altPrice(P.s[sid].p,c.k,pr)}
     }catch(e){avTried.delete(sid+'|'+c.k)}}}
   await Promise.all(Array.from({length:6},w));
   if(n){LS.set('pb30.prices',P);saveLocal()}
@@ -1584,7 +1610,7 @@ function renderAV(){
   $('#avSum').textContent=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
     +(old.length?` · ${dm(old[0])===dm(old[old.length-1])?'Preise vom':'ältester Preisstand'} ${dm(old[0])}`:'');
   $('#avList').innerHTML=rows.map(({sid,c,d,p,set},ix)=>{
-    const de=deName(c),kind=c.v&&c.v!=='Holo'?c.v:c.r;
+    const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2&&c.alt?VLAB[c.alt]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return `<div class="li"><button class="lim" data-avo="${ix}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-avo="${ix}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
 ${mult?`<div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
@@ -1626,19 +1652,44 @@ let busyPrice=false;
    TCGdex ordnet manchen Karten das falsche Cardmarket-Produkt zu (z. B. Surging Sparks Duraludon: 2,45 € statt 0,02 €).
    Deshalb alle Cardmarket-Produkte der Karte sammeln und das nehmen, das am besten zu TCGPlayer passt;
    ist auch das unplausibel (mehr als 4× TCGPlayer + 1 €), wird der Cardmarket-Wert verworfen (cx=1). */
+/* Welche Versionen gibt es von dieser Kartennummer? {vb: übliche Version, va: zweite Version oder ''}, jeweils 'h' (Holo) oder 'n' (Normal).
+   TCGPlayer-Druckarten zählen zuerst (TCGdex führt viele Holos aus XY/Sonne & Mond pauschal als „normal“), dann die Varianten aus TCGdex.
+   Gestempelte Sonderdrucke (Turniere, Prerelease …) und Übergrößen zählen nicht. */
+const TPK={h:['holofoil','unlimited-holofoil','1st-edition-holofoil'],n:['normal','unlimited','1st-edition']};
+function variantsOf(j){
+  const tp=(j&&j.pricing&&j.pricing.tcgplayer)||{},v=(j&&j.variants)||{},ok=(t,f)=>TPK[t].some(k=>tp[k]&&f(tp[k]));
+  let tH=ok('h',x=>x.marketPrice!=null),tN=ok('n',x=>x.marketPrice!=null);
+  if(!tH&&!tN){tH=ok('h',()=>1);tN=ok('n',()=>1)}
+  if(tH&&tN&&v.holo&&!v.normal)tN=false; // Fehleinträge bei TCGPlayer, z. B. „Normal“ bei Pokémon-ex
+  const main=[...TPK.h,...TPK.n].map(k=>tp[k]&&tp[k].productId).find(Boolean);
+  let vd=(Array.isArray(j&&j.variants_detailed)?j.variants_detailed:[]).filter(x=>x&&(!x.size||x.size==='standard'));
+  const plain=vd.filter(x=>!(x.stamp||[]).some(s=>s!=='1st-edition'));if(plain.length)vd=plain;
+  const own=x=>!main||(x.thirdParty&&x.thirdParty.tcgplayer)!==main,vH=vd.filter(x=>x.type==='holo'),vN=vd.filter(x=>x.type==='normal');
+  let H=tH||vH.some(x=>own(x)||x.foil),N=tN||(!(tH&&!vH.length)&&vN.some(own));
+  if(!H&&!N){H=!!v.holo&&!v.normal;N=!H}
+  const vb=H&&N?(tH&&!tN||tH&&v.reverse?'h':'n'):H?'h':'n';
+  return {vb,va:H&&N?(vb==='h'?'n':'h'):'',vd};
+}
+// Preis der zweiten Version ablegen
+function altPrice(p,k,r,x){if(!r.va)return;const e=r2({u:r.ua,c:r.ca});if(e.u!=null||e.c!=null){if(x)e.x=x;p[k+VSFX[r.va]]=e}}
 function pricingOf(j){
   const pr=(j&&j.pricing)||{},vd=Array.isArray(j&&j.variants_detailed)?j.variants_detailed:[];
   let tp=pr.tcgplayer||null;if(!tp)for(const v of vd){if(v.pricing&&v.pricing.tcgplayer){tp=v.pricing.tcgplayer;break}}tp=tp||{};
-  let u=null;
-  for(const key of ['holofoil','normal',...Object.keys(tp)]){const v=tp[key];if(v&&typeof v==='object'&&v.marketPrice!=null){u=v.marketPrice;break}}
-  if(u==null)for(const key of Object.keys(tp)){const v=tp[key];if(v&&typeof v==='object'&&(v.midPrice??v.lowPrice)!=null){u=v.midPrice??v.lowPrice;break}}
+  let u=null;const {vb,va,vd:vp}=variantsOf(j),mk=ks=>{for(const key of ks){const v=tp[key];if(v&&typeof v==='object'&&v.marketPrice!=null)return v.marketPrice}return null};
+  const ua=va?mk(TPK[va]):null,notAlt=k=>!va||!TPK[va].includes(k);
+  u=mk([...TPK[vb],...Object.keys(tp).filter(notAlt)]);
+  if(u==null)for(const key of [...TPK[vb],...Object.keys(tp).filter(notAlt)]){const v=tp[key];if(v&&typeof v==='object'&&(v.midPrice??v.lowPrice)!=null){u=v.midPrice??v.lowPrice;break}}
   const rv=tp['reverse-holofoil'],ur=rv&&rv.marketPrice!=null?rv.marketPrice:null;
   // alle Cardmarket-Produkte (Hauptangabe + Varianten), doppelte Produkte nur einmal
   const cands=[],seen={};
   const add=cm=>{if(!cm||typeof cm!=='object')return;const id=cm.idProduct||JSON.stringify([cm.trend,cm.avg]);if(seen[id])return;seen[id]=1;
     const val=cm.trend||cm.avg7||cm.avg30||cm.avg||null,low=cm.low||null,rh=cm['trend-holo']||cm['avg7-holo']||cm['avg30-holo']||cm['avg-holo']||null;
     if(val||rh)cands.push({val,low,rh,top:cands.length===0})};
-  add(pr.cardmarket);for(const v of vd)add(v.pricing&&v.pricing.cardmarket);
+  // eigenes Cardmarket-Produkt der zweiten Version nicht mit der üblichen vermischen
+  const cmId=x=>x&&x.pricing&&x.pricing.cardmarket&&x.pricing.cardmarket.idProduct,TY={h:'holo',n:'normal'},mainCm=pr.cardmarket&&pr.cardmarket.idProduct;
+  const baseIds=vp.filter(x=>x.type===TY[vb]).map(cmId).concat(mainCm).filter(Boolean);
+  const altV=va?vp.find(x=>x.type===TY[va]&&cmId(x)&&!baseIds.includes(cmId(x))):null;
+  add(pr.cardmarket);for(const v of vd)if(!altV||cmId(v)!==cmId(altV))add(v.pricing&&v.pricing.cardmarket);
   const fx=(P&&P.usdEur)||0.92,ref=u!=null&&u>0?u*fx:(ur!=null&&ur>0?ur*fx:null);
   let pick=cands[0]||null,cx=0;
   if(cands.length){
@@ -1654,7 +1705,11 @@ function pricingOf(j){
   let c=pick&&!cx?pick.val:null,cr=pick&&!cx?pick.rh:null;
   if(cr&&ur!=null&&cr>4*ur*fx+1)cr=null;
   if(c==null&&!cx&&cr&&ur==null)c=cr;
-  return {u,c,ur,cr,cx};
+  // Cardmarket-Preis der zweiten Version: eigenes Produkt, sonst der Holo-Preis desselben Produkts (nur eindeutig, wenn es kein Reverse Holo gibt)
+  let ca=null;
+  if(va){const cm=altV&&altV.pricing.cardmarket;ca=cm?cm.trend||cm.avg7||cm.avg30||cm.avg||null:va==='h'&&!(j.variants&&j.variants.reverse)&&pick?pick.rh:null;
+    if(ca&&ua!=null&&(ca>4*ua*fx+1||ca<ua*fx/4-1))ca=null}
+  return {u,c,ur,cr,cx,vb,va,ua,ca};
 }
 const r2=r=>{const e={};if(r.u!=null)e.u=Math.round(r.u*100)/100;if(r.c!=null)e.c=Math.round(r.c*100)/100;if(r.cx)e.cx=1;return e};
 // Zuordnung Binderkarte -> TCGdex-ID über den Namen prüfen
@@ -1714,14 +1769,23 @@ function applyPrices(sid,cards,res,fail){
   for(const c of cards){
     let r=c.x&&res[c.x];
     const empty=r&&r.u==null&&r.c==null&&r.ur==null&&r.cr==null&&!r.cx;
-    if((!r||empty)&&old[c.k]&&(!old[c.k].x||old[c.k].x===c.x)){p[c.k]=old[c.k];if(old[c.k+'-rh']&&!p[c.k+'-rh'])p[c.k+'-rh']=old[c.k+'-rh'];continue}
+    if((!r||empty)&&old[c.k]&&(!old[c.k].x||old[c.k].x===c.x)){p[c.k]=old[c.k];if(old[c.k+'-rh']&&!p[c.k+'-rh'])p[c.k+'-rh']=old[c.k+'-rh'];for(const f of ['-ho','-nh'])if(old[c.k+f])p[c.k+f]=old[c.k+f];continue}
     if(!r)continue;
     const e=r2(c.rh?{u:r.ur,c:r.cr}:r);
     if(e.u!=null||e.c!=null){e.x=c.x;p[c.k]=e}
     if(!c.rh&&c.crv&&!p[c.k+'-rh']){const er=r2({u:r.ur,c:r.cr});if(er.u!=null||er.c!=null){er.x=c.x;p[c.k+'-rh']=er}}
+    if(!c.rh)altPrice(p,c.k,r,c.x);
   }
   ensureP();const now=new Date().toISOString();
   P.s[sid]={updated:now,p};if(!fail)P.s[sid].v=PRICE_V;P.updated=now;LS.set('pb30.prices',P);
+  saveVersions(sid,res,fail);
+}
+// Versionen (Normal/Holo) aus dem Preisabruf in die gespeicherte Set-Definition übernehmen
+function saveVersions(sid,res,fail){
+  const key='pb30.set.'+sid,def=sid===SET30?null:LS.get(key,null);if(!def)return;let ch=false;
+  for(const c of def.cards){const r=res[c.id];if(!r)continue;const va=r.va||'';if(c.vb!==r.vb||(c.va||'')!==va){c.vb=r.vb;c.va=va;ch=true}}
+  if(!ch&&(def.vv||fail))return;
+  if(!fail)def.vv=1;LS.set(key,def);if(ch&&sid===CUR)rebuildCur();
 }
 async function refreshPrices(){
   if(busyPrice){toast('Die Preise werden gerade schon aktualisiert.');return}
@@ -1806,7 +1870,7 @@ function mergeRemote(remote){
       const rb=m.b[sid]||(m.b[sid]={m:lb.m,tot:lb.tot,h:{},d:{}});
       if(lb.h[ck])rb.h[ck]=1;else delete rb.h[ck];if(lb.d[ck])rb.d[ck]=lb.d[ck];else delete rb.d[ck];
       rb.keep=rb.keep||{};if(lb.keep&&lb.keep[ck])rb.keep[ck]=1;else delete rb.keep[ck];
-      rb.rv=rb.rv||{};if(lb.rv&&lb.rv[ck])rb.rv[ck]=1;else delete rb.rv[ck];
+      rb.rv=rb.rv||{};if(lb.rv&&lb.rv[ck])rb.rv[ck]=lb.rv[ck];else delete rb.rv[ck];
       const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
   S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
@@ -2273,8 +2337,8 @@ function binderHit(j){
 function candVars(j){
   if(D30){const cs=D30.cards.filter(c=>c.x===j.id);
     if(cs.length)return cs.map(c=>({sid:SET30,k:c.k,lab:!c.v||c.v==='Holo'?'Holo':c.v==='Reverse Holo'?'Reverse Holo':c.v}))}
-  const sid=(j.set&&j.set.id)||'',k=j.localId,v=j.variants||{};
-  const out=[{sid,k,lab:v.holo&&!v.normal?'Holo':'Normal'}];
+  const sid=(j.set&&j.set.id)||'',k=j.localId,v=j.variants||{},pv=variantsOf(j),vi=verInfo(j.id,pv.vb,pv.va);
+  const out=[{sid,k,lab:VLAB[vi.vb]}];if(vi.alt)out.push({sid,k,lab:VLAB[vi.alt],alt:vi.alt});
   const std=S.b[sid]&&S.b[sid].m==='std';
   if(v.reverse)out.push(std?{sid,k,lab:'Reverse Holo',rhv:1}:{sid,k:k+'-rh',lab:'Reverse Holo',rh:1});
   return out;
@@ -2288,7 +2352,7 @@ function candLab(sid,k,q){
 function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
-      const cv=vs[sel.v],pr=pricingOf(j),v=cv.rh||cv.rhv?(pr.ur!=null||pr.cr!=null?eurOf({u:pr.ur,c:pr.cr}):null):eurOf(pr);
+      const cv=vs[sel.v],pr=pricingOf(j),v=cv.rh||cv.rhv?(pr.ur!=null||pr.cr!=null?eurOf({u:pr.ur,c:pr.cr}):null):cv.alt?eurOf({u:pr.ua??(altE(j.id)||{}).u,c:pr.ca}):eurOf(pr);
       const bb=S.b[cv.sid],have=bb&&bb.h[cv.k]?1+(bb.d[cv.k]||0):0;
       return `<div class="cand"><img alt="" src="${esc(jImg(j))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
 ${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
@@ -2307,18 +2371,18 @@ function addCand(ix){
     rememberCard(sid,bk0,j);
     if(isNew){changed('m:'+sid);const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:(j.set&&j.set.name)||sid};LS.set('pb30.setmeta',meta)}
     const prev={h:b.h[k],d:b.d[k]};
-    const prevRv=!!(b.rv&&b.rv[k]);
-    if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1;if(cv.rhv){b.rv=b.rv||{};b.rv[k]=1}}
+    const prevRv=b.rv&&b.rv[k];
+    if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1;b.rv=b.rv||{};if(cv.rhv)b.rv[k]=1;else if(cv.alt)b.rv[k]=2;else delete b.rv[k]}
     changed(bk(k,sid));
     ensureP();if(!P.s[sid])P.s[sid]={updated:null,p:{}};
-    {const e=r2(pricingOf(j));
+    {const pr=pricingOf(j),e=r2(pr),er=r2({u:pr.ur,c:pr.cr});altPrice(P.s[sid].p,bk0,pr);
       if(!P.s[sid].p[bk0]&&(e.u!=null||e.c!=null))P.s[sid].p[bk0]={u:e.u,c:e.c};
-      const rk=bk0+'-rh';if((cv.rh||cv.rhv)&&!P.s[sid].p[rk]&&(e.ur!=null||e.cr!=null))P.s[sid].p[rk]={u:e.ur,c:e.cr};
+      const rk=bk0+'-rh';if((cv.rh||cv.rhv)&&!P.s[sid].p[rk]&&(er.u!=null||er.c!=null))P.s[sid].p[rk]=er;
       LS.set('pb30.prices',P)}
     const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
     const what=prev.h?`+${q} doppelt`:(q>1?`abgehakt + ${q-1} doppelt`:'abgehakt');
     entry={n:j.name+(vs.length>1?' · '+cv.lab:''),sub:`${setName(sid)} · ${what}${isNew?' · neues Masterset':''}`,img:jImg(j),
-      undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];if(b.rv){if(prevRv)b.rv[k]=1;else delete b.rv[k]}changed(bk(k,sid));sync()}};
+      undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];if(b.rv){if(prevRv)b.rv[k]=prevRv;else delete b.rv[k]}changed(bk(k,sid));sync()}};
   }
   scanSession.push(entry);
   stopCam();$('#scRes').hidden=true;$('#scDone').hidden=false;$('#scDone').scrollTop=0;
@@ -2372,7 +2436,8 @@ function topLayer(){
 // Wird die App vorher geschlossen, geht es beim nächsten Öffnen mit den restlichen Bindern weiter.
 const today=()=>new Date().toDateString();
 let pulling=null;const RETRY=30*60e3;
-function pricesStale(sid){const ps=P&&P.s&&P.s[sid];return !ps||!ps.updated||ps.v!==PRICE_V||new Date(ps.updated).toDateString()!==today()}
+function pricesStale(sid){const ps=P&&P.s&&P.s[sid],def=sid===SET30?null:LS.get('pb30.set.'+sid,null);if(def&&!def.vv)return true; // Versionen (Normal/Holo) fehlen noch
+  return !ps||!ps.updated||ps.v!==PRICE_V||new Date(ps.updated).toDateString()!==today()}
 // Karten für den Preisabruf: ganzes Set; auf diesem Gerät noch nie geöffnet: eigene Karten und alle mit bekanntem Preis (vom anderen Gerät)
 function priceCards(sid){
   const cs=sid===CUR?CARDS:cardsOf(sid),keys=ownExtra(sid,cs);
