@@ -1300,7 +1300,7 @@ function bindBack(i){
   const dk=$('#dKeep');if(dk)dk.onchange=()=>{const b=B(),k=CARDS[i].k;b.keep=b.keep||{};if(dk.checked)b.keep[k]=1;else delete b.keep[k];changed(bk(k));refreshSlot(i)};
   document.querySelectorAll('#fBack [data-rv]').forEach(x=>x.onclick=()=>{const b=B(),k=CARDS[i].k;b.rv=b.rv||{};if(x.dataset.rv==='1')b.rv[k]=1;else delete b.rv[k];changed(bk(k));refreshSlot(i);updStats();
     $('#fRh').hidden=!isRv(CARDS[i]);$('#fBack').innerHTML=backHTML(i);bindBack(i);if(LV)renderLV()});
-  const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
+  const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();if(!$('#sets').hidden)closeSets();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
   const vw=innerWidth,vh=innerHeight;
@@ -1523,6 +1523,12 @@ ${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Du
 
 /* ---------- Karten aus allen Bindern als Liste (Reiter in der Set-Übersicht) ---------- */
 let AV=null,avRows=[],avShown=[],avRaf=0;const avTried=new Set();
+// Eigene Karten, die in der gespeicherten Set-Definition fehlen (Set nie geöffnet oder seither gewachsen, z. B. Promos).
+// Beim 30th-Binder sind das bewusst ausgeblendete Varianten, sie bleiben weg.
+function ownExtra(sid,cs){
+  if(sid===SET30)return [];
+  const b=S.b[sid],inDef=new Set(cs.map(c=>c.k));return [...new Set([...Object.keys(b.h),...Object.keys(b.d)])].filter(k=>!inDef.has(k));
+}
 // Eine Zeile je Karte mit Häkchen oder Doppelten; Sets ohne geladene Definition nutzen die gemerkten Karteninfos (S.ci)
 function avCollect(){
   const out=[];
@@ -1530,8 +1536,8 @@ function avCollect(){
     const b=S.b[sid];if(!Object.keys(b.h).length&&!Object.keys(b.d).length)continue;
     const add=(c,miss)=>{const h=!!b.h[c.k],d=b.d[c.k]||0;if(h||d)out.push({sid,c,h,d,miss,p:price(c,sid),set:setName(sid)})};
     const cs=sid===CUR?CARDS:cardsOf(sid);
-    if(cs.length){cs.forEach(c=>add(c));continue}
-    for(const k of new Set([...Object.keys(b.h),...Object.keys(b.d)])){
+    cs.forEach(c=>add(c));
+    for(const k of ownExtra(sid,cs)){
       const ci=S.ci&&S.ci[sid+'|'+k],rh=k.endsWith('-rh');
       add({k,rh:rh?1:0,v:rh?'Reverse Holo':'',c:'',n:ci?ci.n:'Karte '+k,no:ci?ci.no:k,r:ci?ci.r:'',t:ci&&ci.t||'',img:ci?tdImg(ci.img):''},!ci);
     }
@@ -1719,7 +1725,7 @@ function applyPrices(sid,cards,res,fail){
 }
 async function refreshPrices(){
   if(busyPrice){toast('Die Preise werden gerade schon aktualisiert.');return}
-  const sid=CUR,cards=CARDS;
+  const sid=CUR,cards=priceCards(sid);
   {const lp=LS.get('pb30.lastPrice',{}),w=60000-(Date.now()-(lp[sid]||0));
    if(w>0){toast(`Die Preise wurden gerade erst geladen – nochmal in ${Math.ceil(w/1000)} s möglich.`);return}}
   busyPrice=true;let ok=false;
@@ -2369,8 +2375,9 @@ let pulling=null;const RETRY=30*60e3;
 function pricesStale(sid){const ps=P&&P.s&&P.s[sid];return !ps||!ps.updated||ps.v!==PRICE_V||new Date(ps.updated).toDateString()!==today()}
 // Karten für den Preisabruf: ganzes Set; auf diesem Gerät noch nie geöffnet: eigene Karten und alle mit bekanntem Preis (vom anderen Gerät)
 function priceCards(sid){
-  const cs=sid===CUR?CARDS:cardsOf(sid);if(cs.length)return cs;
-  const b=S.b[sid];return [...new Set([...Object.keys(b.h),...Object.keys(b.d),...Object.keys(PS(sid)&&PS(sid).p||{})])].map(k=>({k,rh:k.endsWith('-rh')?1:0,x:sid+'-'+k.replace(/-rh$/,'')}));
+  const cs=sid===CUR?CARDS:cardsOf(sid),keys=ownExtra(sid,cs);
+  if(!cs.length)keys.push(...Object.keys(PS(sid)&&PS(sid).p||{}));
+  return cs.concat([...new Set(keys)].map(k=>({k,rh:k.endsWith('-rh')?1:0,x:sid+'-'+k.replace(/-rh$/,'')})));
 }
 const staleSets=()=>Object.keys(S.b).filter(sid=>pricesStale(sid)&&priceCards(sid).some(c=>c.x));
 function dailyNext(skip){
