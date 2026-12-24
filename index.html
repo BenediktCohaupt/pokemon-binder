@@ -1610,7 +1610,7 @@ function renderAV(){
   $('#avSum').textContent=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
     +(old.length?` · ${dm(old[0])===dm(old[old.length-1])?'Preise vom':'ältester Preisstand'} ${dm(old[0])}`:'');
   $('#avList').innerHTML=rows.map(({sid,c,d,p,set},ix)=>{
-    const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2&&c.alt?VLAB[c.alt]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
+    const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return `<div class="li"><button class="lim" data-avo="${ix}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-avo="${ix}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
 ${mult?`<div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
