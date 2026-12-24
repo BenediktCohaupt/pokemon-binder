@@ -2,9 +2,13 @@
 """TCGPlayer-Produkte und Marktpreise für Promo-Sets holen, für die TCGdex (noch) keine Bilder/Preise hat.
 
 Läuft als GitHub Action (TCGPlayer erlaubt keine Browser-Anfragen von fremden Seiten) und schreibt tcgp.json:
-{"updated": ISO-Zeit, "s": {setId: {"117": {"t": Produkt-ID, "u": Marktpreis USD, "v": [weitere Varianten]}}}}
+{"updated": ISO-Zeit, "s": {setId: {"117": {"t": Produkt-ID, "u": Marktpreis USD, "v": [weitere Varianten]}}},
+ "a": {TCGdex-Karten-ID: {"v": "h" (Holo) oder "n" (Normal), "t": Produkt-ID, "u": Marktpreis USD}}}
+
+"a" sind zweite Versionen einer Kartennummer (Non-Holo aus Themendecks, Cosmos-/Cracked-Ice-Holo aus Blistern und Decks).
+TCGPlayer führt sie als eigene Produkte, TCGdex liefert dafür keine Preise. Die Zuordnung steht in alts.json.
 """
-import json, re, sys, time, urllib.request
+import json, os, re, sys, time, urllib.request
 from datetime import datetime, timezone
 
 # TCGdex-Set -> TCGPlayer-Set (urlValue)
@@ -17,14 +21,32 @@ URL = 'https://mp-search-api.tcgplayer.com/v1/search/request?q=&isList=false'
 SPECIAL = re.compile(r'\[Staff\]|Pokemon Center Exclusive|\(Winner\)|Asia Championship|Ace Trainer', re.I)
 
 
-def page(setname, start):
+def search(term, start=0):
     body = {"algorithm": "", "from": start, "size": 50,
-            "filters": {"term": {"productLineName": ["pokemon"], "setName": [setname], "productTypeName": ["Cards"]}, "range": {}, "match": {}},
+            "filters": {"term": term, "range": {}, "match": {}},
             "listingSearch": {"context": {"cart": {}}, "filters": {"term": {}, "range": {}, "exclude": {}}},
             "context": {"cart": {}, "shippingCountry": "US"}, "settings": {"useFuzzySearch": False}, "sort": {}}
     req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'pokemon-binder-data'})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)['results'][0]
+
+
+def page(setname, start):
+    return search({"productLineName": ["pokemon"], "setName": [setname], "productTypeName": ["Cards"]}, start)
+
+
+def alts():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'alts.json')) as f:
+        known = json.load(f)
+    ids, prices = sorted({t for _, t in known.values()}), {}
+    for i in range(0, len(ids), 50):
+        for x in search({"productId": ids[i:i + 50]})['results']:
+            if x.get('marketPrice') is not None:
+                prices[int(x['productId'])] = round(float(x['marketPrice']), 2)
+        time.sleep(1)
+    if not prices:
+        sys.exit('keine Preise für zweite Versionen, Datei bleibt unverändert')
+    return {k: {'v': v, 't': t, **({'u': prices[t]} if t in prices else {})} for k, (v, t) in known.items()}
 
 
 def products(setname):
@@ -64,6 +86,8 @@ def main(path):
     for sid, setname in SETS.items():
         data['s'][sid] = build(setname)
         print(sid, len(data['s'][sid]), file=sys.stderr)
+    data['a'] = alts()
+    print('zweite Versionen', len(data['a']), sum('u' in x for x in data['a'].values()), 'mit Preis', file=sys.stderr)
     if not all(data['s'].values()):
         sys.exit('leeres Ergebnis, Datei bleibt unverändert')
     with open(path, 'w') as f:

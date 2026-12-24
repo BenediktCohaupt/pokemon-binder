@@ -1,9 +1,12 @@
-name: TCGPlayer-Daten für Promos
+name: TCGPlayer-Daten für Promos und zweite Versionen
 
 on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/**']
 
 permissions:
   contents: write
