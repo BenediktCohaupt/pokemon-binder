@@ -12,6 +12,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
 - Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
+- Beim ersten Öffnen der App am Tag werden die Preise aller Binder nacheinander erneuert (rund 2 Minuten im Hintergrund)
 - Tauschen: eigene Tauschkarten aus beliebigen Sets per Kamera scannen (Texterkennung von Setkürzel und Nummer, Kartensuche über TCGdex) oder von Hand suchen; Tauschvorschläge gegen fehlende 30th-Karten mit Bewertung Fair (±10 %), Gut (±20 %), Okay (±35 %) sowie Kombi-Tausch (2–3 Karten gegen eine)
 - Synchronisierung zwischen Handy und PC über dieses Repository (Zweig `sync`, Datei `state.json`)
 
