@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
 <meta name="theme-color" content="#0b0b0e">
@@ -285,7 +286,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 .flip.turned .in{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .front{background:#1a1d24;box-shadow:0 20px 60px #000c}
-.front img{width:100%;height:100%;object-fit:cover;display:block}
+.front img,.ghost img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* Hinweis unter der Karte, damit nichts vom Kartentext verdeckt wird */
 .flip .hint{position:absolute;left:50%;top:calc(100% + 14px);transform:translateX(-50%);background:#ffffff14;border:1px solid #ffffff22;color:#fffc;font-size:12px;border-radius:20px;padding:5px 12px;white-space:nowrap;pointer-events:none;transition:opacity .3s}
 .flip.turned .hint{opacity:0}
@@ -316,7 +317,6 @@ main.lvon .track,main.lvon .pnav{display:none}
 .back .ft{display:flex;border-top:1px solid var(--line)}
 .back .ft button{flex:1;border:0;background:none;padding:11px;font-weight:500;color:var(--mute)}
 .ghost{position:fixed;border-radius:14px;overflow:hidden;background:#1a1d24;box-shadow:0 20px 60px #000c;will-change:transform}
-.ghost img{width:100%;height:100%;object-fit:cover;display:block}
 /* Quer gedruckte Karten (z. B. LEGEND-Hälften): Bild ist breiter als hoch → hochkant drehen wie die Stadionkarten. Fach ist 63:88, darum Breite = 88/63, Höhe = 63/88 */
 .slot img.land,.front img.land,.ghost img.land{position:absolute;left:50%;top:50%;width:140.3%;height:72%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
 .ghost .gbk{transform:none;position:absolute;inset:0;border-radius:14px;overflow:hidden}
@@ -328,7 +328,7 @@ main.lvon .track,main.lvon .pnav{display:none}
   <div class="ghost" id="gPrev" hidden></div><div class="ghost" id="gNext" hidden></div>
   <div class="flip" id="flip">
     <div class="in">
-      <div class="face front" id="fFront"><img id="fImg" alt=""><span class="rh frh" id="fRh" hidden>Reverse Holo</span></div>
+      <div class="face front" id="fFront"><span class="rh frh" id="fRh" hidden>Reverse Holo</span></div>
       <div class="face back"><div class="bd" id="fBack"></div><div class="ft"><button id="fTurn">Karte ansehen</button></div></div>
     </div>
     <span class="hint" id="fHint">Tippen für Preise &amp; Details</span>
@@ -817,7 +817,8 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .rec{border:0;background:var(--tint);border-radius:7px;padding:2px 7px}
 @media (max-width:699px){.dlg{align-items:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}.dlg .bx{max-width:none;animation:up .34s var(--ease)}@keyframes up{from{transform:translateY(60%);opacity:0}}}
 /* ---- Kartendetails ---- */
-.ov{background:#08080bd9;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+/* bewusst ohne Weichzeichner: der müsste beim Einblenden in jedem Bild über alle Karten neu gerechnet werden */
+.ov{background:#08080bf6;backdrop-filter:none;-webkit-backdrop-filter:none}
 .back{border:0;background:#1b1b21;box-shadow:inset 0 0 0 1px #ffffff14,0 20px 60px #000c}.back .bd{padding:18px 16px 10px}
 .back h2{font-weight:700;letter-spacing:-.02em}.back .sub{font-weight:600}
 .tags span{background:var(--s3);border-radius:8px;padding:3px 9px;font-weight:500}
@@ -931,11 +932,12 @@ async function loadTCGP(){
         const q={t:String(e.t)};const u=+e.u;if(e.u!=null&&Number.isFinite(u)&&u>=0&&u<1e6)q.u=Math.round(u*100)/100;m[k]=q}
       o.s[sid]=m}
     TCGP=o;LS.set('pb30.tcgp',TCGP);
-    if(TCGP.s[CUR]||Object.keys(TCGP.a).some(id=>id.startsWith(CUR+'-')))rebuildCur();
+    if(TCGP.s[homeSid()]||Object.keys(TCGP.a).some(id=>id.startsWith(homeSid()+'-')))rebuildCur();
   }catch(e){}
 }
 // Offenen Binder aus der gespeicherten Set-Definition neu aufbauen (neue Bilder oder Versionen), Seite bleibt stehen
 function rebuildCur(){
+  if(HOME){HOME.rebuild=true;return} // Karte aus einer Liste offen: nach dem Schließen nachholen
   if(CUR===SET30||loadingSet)return;const def=LS.get('pb30.set.'+CUR,null);if(!def)return;
   const pg=curPage(),data=buildCards(def,B(CUR).m);
   CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
@@ -1211,7 +1213,7 @@ function cardsOf(sid){
 }
 let loadingSet=false;
 async function openSet(sid,mode){
-  if(loadingSet)return;loadingSet=true;
+  if(loadingSet)return;leaveSet();loadingSet=true;
   const ov=$('#setLoad');
   try{
     if(mode&&!S.b[sid]){S.b[sid]={m:mode,h:{},d:{}};changed('m:'+sid)}
@@ -1234,7 +1236,7 @@ async function openSet(sid,mode){
     if(LV)closeLV();
     buildBinder();lastNav='';updStats();
     const last=LS.get('pb30.page.'+CUR,0);lastPage=0;requestAnimationFrame(()=>{goPage(Math.min(last,PAGES.length-1),false);updNav()});
-    if(!AV)closeSets(); // aus der Liste über alle Binder geöffnet: Liste bleibt unter der Karte stehen
+    closeSets();
   }catch(e){toast(/fetch|network|load/i.test(e.message||'')?'Set konnte nicht geladen werden – keine Verbindung. Prüfe das Internet und tippe das Set erneut an.':'Set konnte nicht geladen werden ('+(e.message||e)+') – tippe es erneut an.')}
   finally{ov.hidden=true;loadingSet=false}
   if(CUR===sid&&sid!==SET30)setTimeout(()=>fillMissingImages(sid),1500);
@@ -1257,7 +1259,7 @@ async function fillMissingImages(sid,force,quiet){
     }catch(e){}}}
     await Promise.all(Array.from({length:4},w));
     def.imgChk=Date.now();LS.set(key,def);
-    if(found&&CUR===sid&&!loadingSet){
+    if(found&&homeSid()===sid&&!loadingSet){
       rebuildCur();
       toast(found===1?'1 fehlendes Bild nachgeladen':found+' fehlende Bilder nachgeladen');
     }
@@ -1267,7 +1269,7 @@ async function fillMissingImages(sid,force,quiet){
 
 /* ---------- Set-Übersicht ---------- */
 let SERIES=null;
-function updTitle(){const n=setName(CUR);$('#setTitle').textContent=n;$('#bSets').setAttribute('aria-label',n+' – Set wechseln')}
+function updTitle(){const n=setName(homeSid());$('#setTitle').textContent=n;$('#bSets').setAttribute('aria-label',n+' – Set wechseln')}
 async function loadSeries(force){
   const c=LS.get('pb30.series',null);
   if(!force&&c&&c.v===2&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
@@ -1408,6 +1410,7 @@ function buildBinder(){
   $('#pageTot').textContent=PAGES.length;$('#pageIn').max=PAGES.length;
 }
 function refreshSlot(i){
+  if(away()){HOME.refresh=true;return}
   const el=document.querySelector(`.slot[data-i="${i}"]`);if(!el)return;
   const c=CARDS[i];el.classList.toggle('have',has(c.k));
   el.querySelector('.chk').setAttribute('aria-pressed',has(c.k));
@@ -1446,6 +1449,7 @@ function updNav(){
   $('#pstat').classList.toggle('full',n>0&&h===n);
 }
 function updStats(){
+  if(away()){HOME.refresh=true;avRefresh();return}
   let n=0,vh=0,vm=0,vd=0;
   for(const c of CARDS){const p=price(c);if(has(c.k)){n++;vh+=p||0}else vm+=p||0;vd+=(p||0)*dups(c.k)}
   $('#cnt').textContent=n;$('#tot').textContent=CARDS.length;
@@ -1485,7 +1489,33 @@ function changed(k){dirty.add(k);saveLocal();schedulePush()}
 function saveLocal(){avRefresh();LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
 
 /* ---------- Detail (enlarge + flip) ---------- */
-let openI=-1,openFrom=null;
+// Offene Karte: SP = Stelle in der Wischreihenfolge SEQ (-1 = keine offen), openI = Index in CARDS (-1, solange das Set noch lädt)
+let openI=-1,SP=-1;
+/* Aus der Liste über alle Binder können Karten verschiedener Sets nacheinander kommen. Dann zeigen CUR/CARDS/PAGES/POS
+   vorübergehend auf das Set der offenen Karte. Der Binder dahinter bleibt stehen (HOME) und wird nicht neu gebaut. */
+let HOME=null;const CTX=new Map();
+const homeSid=()=>HOME?HOME.CUR:CUR,away=()=>!!HOME&&HOME.CUR!==CUR;
+function ctxOf(sid){
+  if(sid===CUR)return {CUR,CARDS,PAGES,POS};
+  if(HOME&&HOME.CUR===sid)return HOME;
+  if(CTX.has(sid))return CTX.get(sid);
+  let d;if(sid===SET30)d=D30;else{const def=LS.get('pb30.set.'+sid,null);if(!def)return null;d=buildCards(def,B(sid).m)}
+  const x={CUR:sid,CARDS:d.cards,PAGES:d.pages,POS:{}};x.PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)x.POS[i]={p:pi,s}}));
+  CTX.set(sid,x);return x;
+}
+function useCtx(x){CUR=x.CUR;CARDS=x.CARDS;PAGES=x.PAGES;POS=x.POS}
+function enterSet(sid){
+  if(sid===CUR)return true;const x=ctxOf(sid);if(!x)return false;
+  if(!HOME)HOME={CUR,CARDS,PAGES,POS,page:curPage()};
+  useCtx(x);return true;
+}
+function leaveSet(){
+  CTX.clear();if(!HOME)return;const h=HOME,was=away();HOME=null;useCtx(h);
+  if(h.rebuild)rebuildCur();else if(h.refresh)CARDS.forEach((c,i)=>refreshSlot(i));
+  if(h.rebuild||h.refresh)updStats();
+  if(was)goPage(h.page,false);
+}
+function withSet(sid,fn){const o={CUR,CARDS,PAGES,POS},x=ctxOf(sid);if(!x)return null;useCtx(x);try{return fn()}finally{useCtx(o)}}
 // Wählbare Versionen eines Fachs: übliche Version, zweite Version (Normal/Holo), Reverse Holo (im Masterset hat es ein eigenes Fach)
 function verOpts(c){
   if(c.rh)return [];const o=[[0,VLAB[c.vb]||'Normal']];
@@ -1517,7 +1547,8 @@ function bindBack(i){
   const dk=$('#dKeep');if(dk)dk.onchange=()=>{const b=B(),k=CARDS[i].k;b.keep=b.keep||{};if(dk.checked)b.keep[k]=1;else delete b.keep[k];changed(bk(k));refreshSlot(i)};
   document.querySelectorAll('#fBack [data-rv]').forEach(x=>x.onclick=()=>{const b=B(),k=CARDS[i].k;b.rv=b.rv||{};const rv=+x.dataset.rv;if(rv)b.rv[k]=rv;else delete b.rv[k];changed(bk(k));refreshSlot(i);updStats();
     $('#fRh').textContent=verMark(CARDS[i],1);$('#fRh').hidden=!verMark(CARDS[i]);$('#fBack').innerHTML=backHTML(i);bindBack(i);if(LV)renderLV()});
-  const dt=$('#dTrade');if(dt)dt.onclick=()=>{closeCard();if(!$('#sets').hidden)closeSets();forI=i;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
+  const dt=$('#dTrade');if(dt)dt.onclick=async()=>{const sid=CUR,k=CARDS[i].k;closeCard();if(!$('#sets').hidden)closeSets();
+    if(CUR!==sid)await openSet(sid);const n=CUR===sid?CARDS.findIndex(c=>c.k===k):-1;if(n<0)return;forI=n;ttab='for';openSheet('#shTrade');renderTrade();$('#tBody').scrollTop=0};
 }
 function targetRect(){
   const vw=innerWidth,vh=innerHeight;
@@ -1525,39 +1556,84 @@ function targetRect(){
   if(h>vh*.8){h=vh*.8;w=h*63/88}
   return {x:(vw-w)/2,y:(vh-h)/2,w,h};
 }
-// Großansicht: Ersatzquellen (TCGdex hoch, pokecottage) mitladen und die schärfste nehmen.
+/* Bilder der Großansicht: zuerst sofort das kleine Bild, das in Liste oder Binder schon geladen ist, darüber das große,
+   sobald es fertig dekodiert ist. So ist nie eine leere Karte zu sehen. PIC hält die zuletzt gebrauchten großen Bilder bereit. */
+const PIC=new Map(),PIC_MAX=16,PIC_BEST=new Map();
+function pic(u){
+  let e=PIC.get(u);if(e){PIC.delete(u);PIC.set(u,e);return e}
+  const im=new Image();e={im,ok:false};
+  e.p=new Promise(r=>{im.onload=()=>(im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(()=>{e.ok=true;r(true)});im.onerror=()=>{PIC.delete(u);r(false)}});
+  im.src=u;PIC.set(u,e);if(PIC.size>PIC_MAX)PIC.delete(PIC.keys().next().value);
+  return e;
+}
+const picSrcs=c=>[...new Set([tcgImg(c,true),c.hi,c.img].filter(okImg))];
+const picBest=c=>{const a=picSrcs(c);return PIC_BEST.get(a.join())||a[0]||''};
+// Ersatzquellen (TCGdex hoch, pokecottage) mitladen und die schärfste nehmen:
 // TCGPlayer liefert bei manchen neuen Karten nur kleine Bilder, die vergrößert unscharf wirken.
-let SHP=0;
-function sharpen(i,fsrc){
-  const c=CARDS[i],im=$('#fImg'),tok=++SHP;
-  const alts=[...new Set([c.hi,c.img].filter(u=>okImg(u)&&u!==fsrc))];if(!alts.length)return;
-  const size=x=>Math.max(x.naturalWidth||0,x.naturalHeight||0);
-  const cur=new Promise(r=>{if(im.complete)r();else{im.addEventListener('load',r,{once:true});im.addEventListener('error',r,{once:true})}});
-  alts.forEach(u=>{const a=new Image();a.onload=()=>cur.then(()=>{if(tok!==SHP||openI!==i)return;if(size(a)>size(im)*1.15||!im.naturalWidth)im.src=u});a.src=u});
+async function picLoad(c,show){
+  const a=picSrcs(c),key=a.join(),size=im=>Math.max(im.naturalWidth,im.naturalHeight);
+  const known=PIC_BEST.get(key);if(known&&await pic(known).p){show(known);return}
+  let best='',d=0;const es=a.map(u=>[u,pic(u)]);
+  for(const [u,e] of es)if(await e.p&&size(e.im)>d*1.15){best=u;d=size(e.im);show(u)}
+  if(best)PIC_BEST.set(key,best);
 }
-function fillCard(i){
-  const c=CARDS[i];openI=i;
-  $('#fRh').textContent=verMark(c,1);$('#fRh').hidden=!verMark(c);
-  const fsrc=tcgImg(c,true);$('#fImg').hidden=!fsrc;if(fsrc)$('#fImg').src=fsrc;else $('#fImg').removeAttribute('src');$('#fImg').alt=c.n;
-  $('#fImg').onerror=()=>{if($('#fImg').src!==c.img)$('#fImg').src=c.img};
-  sharpen(i,fsrc);
-  $('#fBack').innerHTML=backHTML(i);bindBack(i);$('#fBack').scrollTop=0;
-  // Nachbarkarten vorladen, damit das Wischen flüssig ist
-  const k=SEQ.indexOf(i);[SEQ[k-1],SEQ[k+1]].forEach(j=>{if(j!=null){const u=tcgImg(CARDS[j],true);if(u)new Image().src=u}});
+function setPic(box,c,lo,full){
+  const tok=box.picTok=(box.picTok||0)+1,old=box.querySelectorAll('img');let top='';
+  const add=u=>{
+    if(box.picTok!==tok||u===top)return;top=u;
+    const im=new Image(),e=PIC.get(u),under=[...box.querySelectorAll('img')];im.decoding='sync';im.alt=c.n;im.onerror=()=>im.remove();im.src=u;
+    if(e&&e.ok){im.classList.toggle('land',e.im.naturalWidth>e.im.naturalHeight*1.05);(im.decode?im.decode():Promise.resolve()).then(()=>under.forEach(x=>x.remove()),()=>{})}
+    if(under.length)under[under.length-1].after(im);else box.prepend(im);
+  };
+  old.forEach(x=>x.remove());
+  const b=picBest(c),e=PIC.get(b);if(e&&e.ok)add(b);else if(lo)add(lo);
+  if(full)picLoad(c,add);else if(b)pic(b).p.then(ok=>{if(ok)add(b)});
 }
-// Reihenfolge zum Durchwischen: aus der Liste → Listenreihenfolge, sonst Binder-Reihenfolge
+// Bild der Karte in der Ansicht dahinter (Liste, Tauschliste oder Binderfach)
+function cardThumb(e){
+  if(AV){const ix=avShown.findIndex(r=>r.sid===e.sid&&r.c.k===e.k),li=ix<0?null:$('#avList').children[ix];return li&&li.querySelector('img')}
+  if(openI<0&&e.i==null)return null;
+  const box=SEQ_BINDER?'#track .slot[data-i="'+e.i+'"]':(LV?'#lBody':'#tBody')+' [data-open="'+e.i+'"]';return document.querySelector(box+' img');
+}
+const seen=im=>{const b=im&&im.closest('#avBody,#lvBody,#tBody');if(!b)return !!im;const a=im.getBoundingClientRect(),v=b.getBoundingClientRect();return a.bottom>v.top&&a.top<v.bottom};
+function loPic(e){const im=cardThumb(e);if(im&&im.complete&&im.naturalWidth)return im.currentSrc||im.src;
+  return SEQ_BINDER||!okId(e.c.t)?tcgImg(e.c):`https://tcgplayer-cdn.tcgplayer.com/product/${e.c.t}_200w.jpg`}
+const defLoad=new Map();
+function stubHTML(e,msg){return `<h2>${esc(e.c.n)}</h2><div class="sub">${esc([e.c.no,setName(e.sid)].filter(Boolean).join(' · '))}</div><p class="note">${msg}</p>`}
+// Rückseite füllen. Ist das Set auf diesem Gerät noch nie geladen worden, kommen die Details nach.
+function fillBack(n){
+  const e=SEQ[n],ok=enterSet(e.sid),i=ok?CARDS.findIndex(c=>c.k===e.k):-1;openI=i;
+  if(i>=0){e.c=CARDS[i];$('#fBack').innerHTML=backHTML(i);bindBack(i)}
+  else $('#fBack').innerHTML=stubHTML(e,ok?'Diese Karte gibt es in der Binderansicht des Sets nicht.':'Details werden geladen …');
+  const vm=i>=0?verMark(e.c,1):e.c.rh?'Reverse Holo':'';$('#fRh').textContent=vm;$('#fRh').hidden=!vm;
+  if(ok)return;
+  setTimeout(()=>{
+    if(SP!==n||SEQ[n]!==e)return; // schon weitergewischt
+    if(!defLoad.has(e.sid))defLoad.set(e.sid,loadSetDefs(e.sid).then(def=>{const m=SETMETA();m[e.sid]={...(m[e.sid]||{}),n:def.name};LS.set('pb30.setmeta',m)}).finally(()=>defLoad.delete(e.sid)));
+    defLoad.get(e.sid).then(()=>{if(SEQ[SP]===e){fillBack(n);setPic($('#fFront'),e.c,loPic(e),true)}},()=>{if(SEQ[SP]===e)$('#fBack').innerHTML=stubHTML(e,'Details konnten nicht geladen werden. Prüfe die Internetverbindung.')});
+  },350);
+}
+function fillCard(n){
+  const e=SEQ[n],dir=n<SP?-1:1;SP=n;
+  fillBack(n);$('#fBack').scrollTop=0;
+  setPic($('#fFront'),e.c,loPic(e),true);
+  // Nachbarkarten vorladen, in Wischrichtung weiter voraus
+  [dir,-dir,2*dir,3*dir].forEach(d=>{const x=SEQ[n+d];if(!x)return;const lo=loPic(x),b=picBest(x.c);if(lo)new Image().src=lo;if(b)pic(b)});
+}
+// Reihenfolge zum Durchwischen: aus einer Liste → Listenreihenfolge (auch über Sets hinweg), aus dem Binder → nach Nummer
 let SEQ=[],SEQ_BINDER=true;
 function cardSeq(fromEl){
-  const lb=fromEl&&fromEl.closest&&fromEl.closest('#lBody');
-  if(fromEl&&fromEl.closest&&fromEl.closest('#avList')){SEQ_BINDER=false; // Liste über alle Binder: innerhalb desselben Sets blättern
-    const ix={};CARDS.forEach((c,i)=>ix[c.k]=i);return avShown.filter(r=>r.sid===CUR&&ix[r.c.k]!=null).map(r=>ix[r.c.k])}
-  if(lb){SEQ_BINDER=false;return [...new Set([...lb.querySelectorAll('[data-open]')].map(o=>+o.dataset.open))]}
-  SEQ_BINDER=true;return PAGES.flat().filter(i=>i>=0);
+  const box=fromEl&&fromEl.closest&&fromEl.closest('#lBody,#tBody');SEQ_BINDER=!box;
+  const ix=box?[...new Set([...box.querySelectorAll('[data-open]')].map(o=>+o.dataset.open))]:PAGES.flat().filter(i=>i>=0);
+  return ix.map(i=>({sid:CUR,k:CARDS[i].k,c:CARDS[i],i}));
 }
 function openCard(i,fromEl){
-  openFrom=fromEl;SEQ=cardSeq(fromEl);if(!SEQ.includes(i))SEQ=[i];
-  const ov=$('#ov'),fl=$('#flip');
-  fillCard(i);
+  SEQ=cardSeq(fromEl);let n=SEQ.findIndex(e=>e.i===i);if(n<0){SEQ=[{sid:CUR,k:CARDS[i].k,c:CARDS[i],i}];n=0}
+  showCard(n,fromEl);
+}
+function showCard(n,fromEl){
+  const ov=$('#ov'),fl=$('#flip'),e=SEQ[n];
+  SP=n;fillCard(n);
   const T=targetRect();
   Object.assign(fl.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});
   fl.classList.remove('turned');
@@ -1566,24 +1642,25 @@ function openCard(i,fromEl){
   ov.hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     ov.classList.add('on');fl.style.transition='';fl.style.transform='none';
-    if(!tcgImg(CARDS[i],true))setTimeout(()=>{if(openI===i)fl.classList.add('turned')},520); // ohne Bild gleich die Details
+    if(!tcgImg(e.c,true))setTimeout(()=>{if(SEQ[SP]===e)fl.classList.add('turned')},520); // ohne Bild gleich die Details
   }));
 }
 /* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige.
    Die Nachbarkarten liegen als Vorschau daneben und gleiten mit, wie bei einem Karussell. */
 let swBusy=false,swJust=false;
 const SW_GAP=28;
-function ghostHTML(j,back){
-  const c=CARDS[j],u=tcgImg(c,true);
-  if(back||!u)return `<div class="back gbk"><div class="bd">${backHTML(j).replace(/ id="/g,' data-gid="')}</div><div class="ft"><button tabindex="-1">Karte ansehen</button></div></div>`;
-  return `<img src="${u}" alt="">`;
+function fillGhost(g,e,back){
+  if(!back&&tcgImg(e.c,true)){g.innerHTML='';setPic(g,e.c,loPic(e));return}
+  g.picTok=(g.picTok||0)+1;
+  const h=withSet(e.sid,()=>{const i=CARDS.findIndex(c=>c.k===e.k);return i<0?null:backHTML(i)})||stubHTML(e,'');
+  g.innerHTML=`<div class="back gbk"><div class="bd">${h.replace(/ id="/g,' data-gid="')}</div><div class="ft"><button tabindex="-1">Karte ansehen</button></div></div>`;
 }
 function prepGhosts(){
-  const k=SEQ.indexOf(openI),T=targetRect(),back=$('#flip').classList.contains('turned');
-  [['#gPrev',SEQ[k-1]],['#gNext',SEQ[k+1]]].forEach(([id,j])=>{
-    const g=$(id);g.dataset.j=j==null?'':j;
-    if(j==null){g.hidden=true;return}
-    if(g.dataset.k!==j+'|'+back){g.innerHTML=ghostHTML(j,back);g.dataset.k=j+'|'+back}
+  const T=targetRect(),back=$('#flip').classList.contains('turned');
+  [['#gPrev',SEQ[SP-1]],['#gNext',SEQ[SP+1]]].forEach(([id,e])=>{
+    const g=$(id);
+    if(!e){g.hidden=true;return}
+    fillGhost(g,e,back);
     Object.assign(g.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});g.hidden=false;
   });
   // Nachbarkarten liegen vollständig außerhalb des Bildschirms und kommen erst beim Wischen herein
@@ -1595,10 +1672,12 @@ function swPos(x,D,tr){
   fl.style.transform=`translateX(${x}px)`;gp.style.transform=`translateX(${x-D}px)`;gn.style.transform=`translateX(${x+D}px)`;
 }
 function hideGhosts(){['#gPrev','#gNext'].forEach(id=>{const g=$(id);g.hidden=true;g.style.transition='none';g.style.transform=''})}
+let pageT=0;
+function followPage(){clearTimeout(pageT);pageT=0;if(SEQ_BINDER&&POS[openI])goPage(POS[openI].p,false)}
 function swipeCard(dir,fromX=0,v=0){
-  const k=SEQ.indexOf(openI),j=SEQ[k+dir],fl=$('#flip');
+  const n=SP+dir,e=SEQ[n],fl=$('#flip');
   const D=prepGhosts();
-  if(j==null){ // Anfang/Ende: zurückfedern
+  if(!e){ // Anfang/Ende: zurückfedern
     swPos(0,D,'transform .3s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{fl.style.transition='';fl.style.transform='none';hideGhosts()},310);return}
   swBusy=true;haptic(8);
   // Dauer an Restweg und Wischtempo anpassen, damit die Bewegung ohne Ruck weiterläuft
@@ -1607,44 +1686,45 @@ function swipeCard(dir,fromX=0,v=0){
   swPos(-dir*D,D,`transform ${dur}ms cubic-bezier(.25,.75,.3,1)`);
   setTimeout(async()=>{
     const back=fl.classList.contains('turned');
-    fillCard(j);
-    if(SEQ_BINDER&&POS[j])goPage(POS[j].p,false); // Binder im Hintergrund mitblättern
-    fl.classList.toggle('turned',back||!tcgImg(CARDS[j],true));
-    const im=$('#fImg');if(!im.hidden&&im.decode)await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,120))]);
+    if(SP<0){swBusy=false;return} // inzwischen geschlossen
+    fillCard(n);
+    clearTimeout(pageT);if(SEQ_BINDER)pageT=setTimeout(followPage,500); // Binder dahinter erst in einer Wischpause mitblättern
+    fl.classList.toggle('turned',back||!tcgImg(e.c,true));
+    const im=$('#fFront img');if(im&&im.decode)await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,120))]);
     fl.style.transition='none';fl.style.transform='none';hideGhosts();
     requestAnimationFrame(()=>{fl.style.transition='';swBusy=false});
   },dur);
 }
 function bindCardSwipe(){
   const ov=$('#ov'),fl=$('#flip');let sx=0,sy=0,mode=null,D=0,lx=0,lt=0,vx=0;
-  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||openI<0){mode='x';return}const p=e.touches[0];sx=lx=p.clientX;sy=p.clientY;lt=Date.now();vx=0;mode=null},{passive:true});
+  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||SP<0){mode='x';return}const p=e.touches[0];sx=lx=p.clientX;sy=p.clientY;lt=Date.now();vx=0;mode=null},{passive:true});
   ov.addEventListener('touchmove',e=>{
     if(mode==='x'||mode==='v')return;const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
     if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return;D=prepGhosts();fl.classList.add('sw')}
     e.preventDefault();
     const now=Date.now();if(now>lt){vx=.7*vx+.3*((p.clientX-lx)/(now-lt));lx=p.clientX;lt=now}
-    const k=SEQ.indexOf(openI),atEnd=(dx<0&&SEQ[k+1]==null)||(dx>0&&SEQ[k-1]==null);
+    const atEnd=(dx<0&&!SEQ[SP+1])||(dx>0&&!SEQ[SP-1]);
     swPos(atEnd?dx*.3:dx,D);
   },{passive:false});
   ov.addEventListener('touchend',e=>{
     if(mode!=='h'){mode=null;return}mode=null;fl.classList.remove('sw');swJust=true;setTimeout(()=>swJust=false,350);
-    const dx=e.changedTouches[0].clientX-sx,k=SEQ.indexOf(openI);
+    const dx=e.changedTouches[0].clientX-sx;
     const dir=(Math.abs(dx)>D*.25||(Math.abs(vx)>.35&&Math.sign(vx)===Math.sign(dx)))?(dx<0?1:-1):0;
-    if(dir&&SEQ[k+dir]!=null)swipeCard(dir,dx,Math.abs(vx));
+    if(dir&&SEQ[SP+dir])swipeCard(dir,dx,Math.abs(vx));
     else{swPos(0,D,'transform .28s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{if(!swBusy){fl.style.transition='';fl.style.transform='none';hideGhosts()}},290)}
   },{passive:true});
   ov.addEventListener('touchcancel',()=>{if(mode==='h'){fl.classList.remove('sw');fl.style.transition='';fl.style.transform='none';hideGhosts()}mode=null},{passive:true});
 }
 function closeCard(){
-  if(openI<0)return;hideGhosts();
+  if(SP<0)return;hideGhosts();if(pageT)followPage();
   const ov=$('#ov'),fl=$('#flip'),T=targetRect();
-  const el=AV?avImg(CUR,CARDS[openI].k):document.querySelector(`.slot[data-i="${openI}"]`);
+  const th=cardThumb(SEQ[SP]),el=SEQ_BINDER?document.querySelector(`.slot[data-i="${openI}"]`):seen(th)?th:null;
   fl.classList.remove('turned');
   const r=el?el.getBoundingClientRect():null;
   fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
   ov.classList.remove('on');
-  openI=-1;
-  setTimeout(()=>{if(openI<0)ov.hidden=true},450);
+  openI=SP=-1;leaveSet();
+  setTimeout(()=>{if(SP<0)ov.hidden=true},450);
 }
 
 /* ---------- Seltenheit ---------- */
@@ -1729,12 +1809,28 @@ function renderLV(){
   const mult=LV==='dup';
   const tot=rows.reduce((s,r)=>s+(price(r.c)||0)*(mult?dups(r.c.k):1),0);
   $('#lSum').textContent=`${rows.length} Karten`+(PS()?` · ${fmt(tot)}`:'');
-  $('#lBody').innerHTML=rows.map(({c,i})=>{
+  patchList($('#lBody'),rows.map(({c,i})=>{
     const de=deName(c);
-    return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" onerror="this.style.opacity=0" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
+    return [CUR+'|'+c.k,`<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))}${isRv(c)||isAlt(c)?' · '+verMark(c,1):''} · S. ${POS[i].p+1}</span></button>
-${mult?`<div class="pq"><span class="p">${fmt(price(c))}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}</span>`}</div>`}).join('')||emptyLV(q);
-  $('#lBody').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
+${mult?`<div class="pq"><span class="p">${fmt(price(c))}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}</span>`}</div>`]}),emptyLV(q),listImg);
+}
+
+// Liste aktualisieren, ohne vorhandene Zeilen neu zu bauen: sonst werden alle Bilder kurz leer, sobald sich ein Preis ändert.
+// rows = [[Schlüssel, HTML], …]
+const listImg=im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.style.opacity=0});
+const rowSrc=h=>(/ src="([^"]*)"/.exec(h)||[])[1];
+function patchList(box,rows,empty,onImg){
+  const old=box.rows||new Map(),now=new Map(),neu=[];
+  for(const [k,h] of rows){const o=old.get(k),ok=o&&o.el.parentNode===box;now.set(k,ok&&o.h===h?o:{h,el:null,o:ok?o:null});if(!now.get(k).el)neu.push(now.get(k))}
+  const t=document.createElement('template');t.innerHTML=neu.map(x=>x.h).join('');
+  [...t.content.children].forEach((el,ix)=>{const x=neu[ix],im=el.querySelector('img'),oi=x.o&&rowSrc(x.o.h)===rowSrc(x.h)&&x.o.el.querySelector('img');
+    x.el=el;x.o=null;if(im&&oi)im.replaceWith(oi);else if(im)onImg(im)});
+  const keep=new Set([...now.values()].map(x=>x.el));[...box.childNodes].forEach(n=>{if(!keep.has(n))n.remove()});
+  let at=box.firstElementChild;for(const {el} of now.values()){
+    if(at&&el!==at&&at.nextElementSibling===el)at=el; // verrutschte Zeile überspringen, sie wird an ihrer neuen Stelle eingesetzt
+    if(el===at)at=at.nextElementSibling;else box.insertBefore(el,at)}
+  if(!rows.length)box.innerHTML=empty;box.rows=now;
 }
 
 /* ---------- Karten aus allen Bindern als Liste (Reiter in der Set-Übersicht) ---------- */
@@ -1755,7 +1851,7 @@ function avCollect(){
     cs.forEach(c=>add(c));
     for(const k of ownExtra(sid,cs)){
       const ci=S.ci&&S.ci[sid+'|'+k],rh=k.endsWith('-rh');
-      add({k,rh:rh?1:0,v:rh?'Reverse Holo':'',c:'',n:ci?ci.n:'Karte '+k,no:ci?ci.no:k,r:ci?ci.r:'',t:ci&&ci.t||'',img:ci?tdImg(ci.img):''},!ci);
+      add({k,rh:rh?1:0,v:rh?'Reverse Holo':'',c:'',n:ci?ci.n:'Karte '+k,no:ci?ci.no:k,r:ci?ci.r:'',t:ci&&ci.t||'',img:ci?tdImg(ci.img):'',hi:ci?tdImg(ci.img,'high'):''},!ci);
     }
   }
   return out;
@@ -1779,8 +1875,8 @@ async function avFill(){
   await Promise.all(Array.from({length:6},w));
   if(n){LS.set('pb30.prices',P);saveLocal()}
 }
-const avImg=(sid,k)=>{const ix=avShown.findIndex(r=>r.sid===sid&&r.c.k===k),im=ix<0?null:document.querySelector(`#avList [data-avo="${ix}"] img`);
-  if(!im)return null;const a=im.getBoundingClientRect(),b=$('#avBody').getBoundingClientRect();return a.bottom>b.top&&a.top<b.bottom?im:null};
+// Zeile in avShown zu einem Element der Liste
+const avIx=el=>[...$('#avList').children].indexOf(el.closest('.li'));
 function avMark(){$('#sets').classList.toggle('avon',!!AV);document.querySelectorAll('[data-av]').forEach(b=>{const on=b.dataset.av===AV;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
 function openAV(mode){
   if(!AV)setsSc=$('#setsBody').scrollTop;
@@ -1799,20 +1895,18 @@ function renderAV(){
   const dm=x=>new Date(x).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
   $('#avSum').textContent=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
     +(old.length?` · ${dm(old[0])===dm(old[old.length-1])?'Preise vom':'ältester Preisstand'} ${dm(old[0])}`:'');
-  $('#avList').innerHTML=rows.map(({sid,c,d,p,set},ix)=>{
+  patchList($('#avList'),rows.map(({sid,c,d,p,set})=>{
     const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
-    return `<div class="li"><button class="lim" data-avo="${ix}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
-<button class="t" data-avo="${ix}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
-${mult?`<div class="pq"><span class="p">${fmt(p)}</span><div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}</span>`}</div>`}).join('')||(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
+    return [sid+'|'+c.k,`<div class="li"><button class="lim" data-avo aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
+<button class="t" data-avo><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
+${mult?`<div class="pq"><span class="p">${fmt(p)}</span><div class="mini"><button data-avd data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}</span>`}</div>`]}),(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
     :mult?'<div class="empty"><b>Keine Doppelten</b><p>Tippe in einem Binder eine Karte an und erhöhe „doppelt“ mit +.</p></div>'
-    :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>');
-  $('#avList').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.style.opacity=0}));
+    :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>'),listImg);
 }
-async function avOpenCard(ix){
-  const r=avShown[ix];if(!r)return;const {sid}=r,k=r.c.k;
-  if(CUR!==sid)await openSet(sid);if(CUR!==sid||!AV)return;
-  const i=CARDS.findIndex(c=>c.k===k);if(i<0){toast('Diese Karte gibt es in der Binderansicht des Sets nicht');return}
-  openCard(i,avImg(sid,k)||$('#avList'));
+function avOpenCard(ix){
+  if(!avShown[ix])return;
+  SEQ=avShown.map(r=>({sid:r.sid,k:r.c.k,c:r.c}));SEQ_BINDER=false;
+  showCard(ix,cardThumb(SEQ[ix]));
 }
 function avDup(ix,dq){
   const r=avShown[ix];if(!r)return;const {sid}=r,k=r.c.k,i=sid===CUR?CARDS.findIndex(c=>c.k===k):-1;
@@ -1977,7 +2071,7 @@ function saveVersions(sid,res,fail){
   const key='pb30.set.'+sid,def=sid===SET30?null:LS.get(key,null);if(!def)return;let ch=false;
   for(const c of def.cards){const r=res[c.id];if(!r)continue;const va=r.va||'';if(c.vb!==r.vb||(c.va||'')!==va){c.vb=r.vb;c.va=va;ch=true}}
   if(!ch&&(def.vv||fail))return;
-  if(!fail)def.vv=1;LS.set(key,def);if(ch&&sid===CUR)rebuildCur();
+  if(!fail)def.vv=1;LS.set(key,def);if(ch&&sid===homeSid())rebuildCur();
 }
 async function refreshPrices(){
   if(busyPrice){toast('Die Preise werden gerade schon aktualisiert.');return}
@@ -2899,7 +2993,7 @@ function bind(){
     if(e.target.closest('.chk')){setHave(i,!has(CARDS[i].k));return}
     openCard(i,slot);
   });
-  let st,raf=0;tr.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;updNav()});clearTimeout(st);st=setTimeout(()=>LS.set('pb30.page.'+CUR,curPage()),200)},{passive:true});
+  let st,raf=0;tr.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;updNav()});clearTimeout(st);st=setTimeout(()=>{if(!away())LS.set('pb30.page.'+CUR,curPage())},200)},{passive:true});
   const step=d=>goPage(Math.max(0,Math.min(PAGES.length-1,curPage()+d)),Math.abs(d)<3);
   $('#prev').onclick=()=>step(wide()?-2:-1);
   $('#next').onclick=()=>step(wide()?2:1);
@@ -2911,9 +3005,9 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(AV&&!$('#sets').hidden){if(openI>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(openI>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
-    if(openI>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
-    if(openI>=0||LV||document.querySelector('.sh:not([hidden])'))return;
+    if(e.key==='Escape'){if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(SP>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
+    if(SP>=0||LV||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
     if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
   });
@@ -2921,7 +3015,7 @@ function bind(){
   $('#fFront').onclick=()=>{if(!swJust)$('#flip').classList.add('turned')};
   bindCardSwipe();
   $('#fTurn').onclick=()=>$('#flip').classList.remove('turned');
-  addEventListener('resize',()=>{const p=curPage();if(openI>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>goPage(p,false))});
+  addEventListener('resize',()=>{const p=away()?HOME.page:curPage();if(SP>=0){const T=targetRect();Object.assign($('#flip').style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px'})}requestAnimationFrame(()=>{if(!away())goPage(p,false)})});
 
   $('#bPrice').onclick=()=>refreshPrices();
   $('#bScan').onclick=()=>openScanner(false);
@@ -2957,8 +3051,8 @@ function bind(){
   $('#avSort').onchange=e=>{lvSort=e.target.value;LS.set('pb30.lvsort',lvSort);renderAV()};
   $('#avQ').addEventListener('input',renderAV);
   $('#avList').addEventListener('click',e=>{
-    const d=e.target.closest('[data-avd]');if(d){avDup(+d.dataset.avd,+d.dataset.dq);return}
-    const o=e.target.closest('[data-avo]');if(o)avOpenCard(+o.dataset.avo)});
+    const d=e.target.closest('[data-avd]');if(d){avDup(avIx(d),+d.dataset.dq);return}
+    const o=e.target.closest('[data-avo]');if(o)avOpenCard(avIx(o))});
 
   document.querySelectorAll('.money [data-lv]').forEach(b=>b.onclick=()=>{if(LV===b.dataset.lv){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV(b.dataset.lv,false,b)});
   $('#lBody').addEventListener('click',e=>{if(e.target.closest('[data-lvall]')){const q=$('#q').value;openLV('all',false,null);$('#q').value=q;renderLV()}});
@@ -2997,7 +3091,7 @@ function bind(){
       if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)setDup(i,dups(k)+dq)}
       else{const b=B(sid),n=Math.max(0,(b.d[k]||0)+dq);if(n)b.d[k]=n;else delete b.d[k];changed(bk(k,sid))}
       renderTrade();return}
-    const o=e.target.closest('[data-open]');if(o){const i=+o.dataset.open;closeSheets();goPage(POS[i].p,false);setTimeout(()=>openCard(i,document.querySelector(`.slot[data-i="${i}"]`)),120)}
+    const o=e.target.closest('[data-open]');if(o){const i=+o.dataset.open;openCard(i,o.querySelector('img')||o)}
   });
   $('#scX').onclick=()=>scanSession.length?finishScan():closeScanner();$('#scX2').onclick=()=>scanSession.length?finishScan():closeScanner();
   document.querySelector('.smode').onclick=e=>{const b=e.target.closest('[data-sm]');if(!b||(b.dataset.sm==='live')===scanLive)return;haptic(8);stopCam();setScanMode(b.dataset.sm==='live',true);openScanner(false)};
@@ -3112,7 +3206,7 @@ async function start(){
     }).catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(!hadCtl||reloading)return;reloading=true;
-      const go=()=>{if(openI<0&&!document.querySelector('.sh:not([hidden])')&&$('#scan').hidden)location.reload();else setTimeout(go,1500)};go();
+      const go=()=>{if(SP<0&&!document.querySelector('.sh:not([hidden])')&&$('#scan').hidden)location.reload();else setTimeout(go,1500)};go();
     });
   }
 }
