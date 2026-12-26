@@ -14,6 +14,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
 - Beim ersten Öffnen der App am Tag werden die Preise aller Binder nacheinander erneuert (rund 2 Minuten im Hintergrund)
+- Scannen „Mehrere live“: alle Karten auf den Tisch legen, das Handy darüberhalten; die App erkennt sie am Bild (auch deutsche Karten), zeigt die Preise direkt im Kamerabild und die Summe. Goldener Rahmen = fehlt noch. Nach „Fertig“ kommt eine Liste, in der sich jede Karte ab- und anwählen, die Version und die Anzahl ändern lässt; erst „Hinzufügen“ trägt sie ein. Gibt es ein Motiv in mehreren Sets, liest die App die Kartennummer; klappt das nicht, fragt sie in der Liste nach dem Set
 - Tauschen: eigene Tauschkarten aus beliebigen Sets per Kamera scannen (Texterkennung von Setkürzel und Nummer, Kartensuche über TCGdex) oder von Hand suchen; Tauschvorschläge gegen fehlende 30th-Karten mit Bewertung Fair (±10 %), Gut (±20 %), Okay (±35 %) sowie Kombi-Tausch (2–3 Karten gegen eine)
 - Synchronisierung zwischen Handy und PC über dieses Repository (Zweig `sync`, Datei `state.json`)
 
@@ -34,8 +35,11 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 ## Dateien
 - `index.html` – die App
 - `cards.json` – Kartenliste und Binderlayout
+- `live.js` (Ablauf und Anzeige), `live-worker.js` (Hintergrundrechner), `vision.js` (Karten finden und vergleichen), `ocr.js` (Kartennummer lesen) – der Scanner
+- `cards.idx` – Bildindex für den Live-Scan: 128 Zahlen je Karte (rund 21.000 Karten, 3 MB), keine Bilder; gebaut mit `scripts/cards_idx.py`
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` – Installation als App / Offline-Start
 - Zweig `data`: `tcgp.json` – TCGPlayer-Produkt-IDs und Marktpreise der Promo-Sets (MEP, SVP), täglich von der GitHub Action `.github/workflows/tcgp.yml` geholt, weil TCGdex neue Promos oft ohne Bild und Preis führt; dazu Preise zweiter Versionen (Normal/Holo) nach der Zuordnung in `scripts/alts.json`
+- Zweig `data`: `cards-new.idx` – Bildindex neu erschienener Karten, wöchentlich von `.github/workflows/cards-idx.yml` ergänzt
 - Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
 
 Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.

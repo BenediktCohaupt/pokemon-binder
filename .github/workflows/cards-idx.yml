@@ -1,0 +1,38 @@
+name: Bildindex neuer Karten für den Live-Scan
+
+on:
+  schedule:
+    - cron: '43 4 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cards.idx', 'scripts/cards_idx.py']
+
+permissions:
+  contents: write
+
+# gleiche Gruppe wie tcgp.yml, damit nie zwei Läufe zugleich in den Zweig data schreiben
+concurrency:
+  group: tcgp
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Index für neue Karten bauen
+        run: |
+          pip install --quiet numpy pillow
+          python3 scripts/cards_idx.py neu cards.idx /tmp/cards-new.idx
+      - name: In Zweig data speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin data 2>/dev/null; then git checkout -B data FETCH_HEAD; else git checkout --orphan data; git rm -rf -q .; fi
+          cp /tmp/cards-new.idx cards-new.idx
+          git add cards-new.idx
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
+          git commit -q -m "Bildindex neuer Karten aktualisiert"
+          git push origin data
