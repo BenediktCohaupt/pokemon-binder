@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
-<meta name="theme-color" content="#0e1016">
+<meta name="theme-color" content="#0b0b0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -14,9 +14,6 @@
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0c10;--bar:#0e1016;--ink:#eef0f4;--mute:#9aa1ad;--line:#262a33;--binder:#17191f;--pocket:#21242c;--gold:#f2c14e;--gold2:#c8952a;--red:#e5484d;--ok:#46c37b;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -26,7 +23,7 @@ input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:d
 .slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;color:#8a90a0;font-size:10.5px;line-height:1.2}
 .slot .ph b{color:#c9ccd6;font-size:11.5px;font-weight:600}
 .slot .ph i{font-style:normal;font-size:9.5px;color:#6b7180}
-body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#151820;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -63,22 +60,8 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#1
 .tb.tbscan .sc{width:62px;height:62px;margin-top:-26px;border-radius:50%;background:var(--gold);color:#1a1405;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px var(--bar),0 8px 22px #0009;transition:transform .15s}
 .tb.tbscan .sc svg{width:30px;height:30px}.tb.tbscan small{color:var(--ink);font-weight:600}.tb.tbscan:active .sc{transform:scale(.93)}
 .toast{top:auto!important;bottom:calc(158px + env(safe-area-inset-bottom))}
-/* ---------- Fortschrittsbalken mit Zahlen im Balken ----------
-   Zwei Textebenen: hell auf dem dunklen Teil, dunkel auf dem goldenen Teil (genau an der Füllkante abgeschnitten),
-   so sind die Zahlen bei jedem Stand gut lesbar. */
-.pbx{position:relative;height:34px;margin-top:2px;border-radius:12px;background:#1a1d26;box-shadow:inset 0 0 0 1px #2a2e3a,inset 0 2px 6px #0006;overflow:hidden;--p:0%}
-.pgf{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:12px;background:linear-gradient(90deg,#c8962c,var(--gold) 70%,#ffe08a);box-shadow:inset 0 1px 0 #fff6,inset 0 -2px 4px #0002;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.pgf::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,#ffffff55 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:pgshine 3.2s ease-in-out infinite}
-/* Glanz läuft einmal komplett von links nach rechts durch, macht dann außerhalb des Balkens Pause */
+.pbx{position:relative}
 @keyframes pgshine{0%{background-position:135% 0}60%,100%{background-position:-35% 0}}
-.pgt{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;font-size:13px;font-weight:500;color:#c9ccd6;white-space:nowrap;pointer-events:none}
-.pgt b{font-size:16px;font-weight:800;color:#fff;margin-right:2px}
-.pgt .pc{font-weight:800;font-size:14px;color:var(--gold)}
-.pgd{color:#2a1d00;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:clip-path .6s cubic-bezier(.2,.8,.2,1)}
-.pgd b,.pgd .pc{color:#1a1200}
-.pbx.full{box-shadow:inset 0 0 0 1px var(--gold),0 0 18px #f2c14e55}
-.top .pbx{grid-column:1}
-@media (prefers-reduced-motion:reduce){.pgf::after{animation:none;display:none}}
 /* Tauschen sitzt wie die Suche im Bereich unter den Kacheln (Fortschritt und Summen bleiben sichtbar) */
 #shTrade{top:var(--hdr,0px)!important;height:calc(var(--app-h,100dvh) - var(--hdr,0px) - var(--tbh,0px))!important;background:var(--bg)!important;align-items:stretch!important;animation:none}
 #shTrade .pn{max-width:none!important;max-height:none!important;height:100%;border:0!important;border-radius:0!important;background:var(--bg)!important}
@@ -118,7 +101,6 @@ details.cfgd[open],details.more[open]{padding-bottom:12px}
 <style>
 .top{flex:none;background:var(--bar);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .row{display:flex;align-items:center;gap:6px}
-.top h1.lg{display:flex;align-items:center}.tlogo{max-height:32px;max-width:100%;object-fit:contain;object-position:left center;display:block}
 .top h1{margin:0;font-size:17px;line-height:32px;height:32px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:#161922;font-weight:500;font-size:14px}
 .ib svg{width:20px;height:20px;flex:none}
@@ -149,14 +131,11 @@ header.top{position:relative}
 .dot.ok{background:var(--ok)}.dot.busy{background:var(--gold)}.dot.err{background:var(--red)}
 </style>
 <header class="top">
-  <div class="row" hidden>
+  <div class="phd">
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    <span class="cnt"><b id="cnt">0</b> / <span id="tot">199</span><span class="pc" id="pct">0 %</span></span>
   </div>
-  <div class="pbx" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt im Binder">
-    <i class="pgf" id="barFill"></i>
-    <div class="pgt"><span><b id="cnt">0</b> von <span id="tot">288</span> Karten</span><span class="pc" id="pct">0 %</span></div>
-    <div class="pgt pgd" id="pgDark" aria-hidden="true"></div>
-  </div>
+  <div class="pbx" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt im Binder"><i class="pgf" id="barFill"></i></div>
   <div class="money">
     <button data-lv="have"><span>Im Binder</span><b id="vHave">–</b></button>
     <button data-lv="miss"><span>Fehlt noch</span><b id="vMiss">–</b></button>
@@ -230,7 +209,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
   .top>.row{grid-column:1}.top .prog,.top .bar{grid-column:1}.top .money{grid-column:2;grid-row:1/3}.top .pinfo{grid-column:2}
   .pg{flex-basis:50%;scroll-snap-align:none;justify-content:flex-start;padding-left:22px}.pg.sa{scroll-snap-align:start;justify-content:flex-end;padding-right:22px;padding-left:14px}
   .cover{display:flex}
-  .cover .sheet{background:repeating-linear-gradient(45deg,#15171c 0 10px,#17191f 10px 20px);display:flex;align-items:center;justify-content:center;color:#3a3f4b;font-weight:800;font-size:28px;aspect-ratio:3*63/(3*88)}
+  .cover .sheet{background:repeating-linear-gradient(45deg,#15171c 0 10px,#17191f 10px 20px);display:flex;align-items:center;justify-content:center;color:#3a3f4b;font-weight:800;font-size:28px;aspect-ratio:63/88}
 }
 </style>
 <style>
@@ -288,11 +267,12 @@ main.lvon .track,main.lvon .pnav{display:none}
     <button class="ib" id="next10" aria-label="10 Seiten weiter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg></button>
   </nav>
 </main>
+<div class="fade" aria-hidden="true"></div>
 <nav class="tabbar" aria-label="Hauptnavigation">
   <i class="tbi" aria-hidden="true"></i>
   <button class="tb" id="bHome" aria-label="Binder – zur Binderansicht oder Set wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M4 9h5M4 15h5"/></svg><small>Binder</small></button>
   <button class="tb" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
-  <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span><small>Scannen</small></button>
+  <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span></button>
   <button class="tb" id="bList" aria-label="Alle Karten durchsuchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
   <button class="tb" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
 </nav>
@@ -344,7 +324,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 .xbtn{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:22px}
 </style>
 <div class="ov" id="ov" hidden>
-  <button class="xbtn" id="ovX" aria-label="Schließen">×</button>
+  <button class="xbtn" id="ovX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
   <div class="ghost" id="gPrev" hidden></div><div class="ghost" id="gNext" hidden></div>
   <div class="flip" id="flip">
     <div class="in">
@@ -392,10 +372,11 @@ h3{font-size:15px;margin:18px 0 4px}
 </style>
 
 <div class="sh" id="shSet" hidden>
-  <div class="pn" role="dialog" aria-label="Einstellungen">
-    <header><h2>Einstellungen</h2><button class="ib" data-close aria-label="Schließen">×</button></header>
+  <div class="pn" role="dialog" aria-label="Optionen">
+    <header><h2>Optionen</h2><button class="ib xb" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
     <div class="ct">
       <h3>Synchronisierung über GitHub</h3>
+      <section class="grp">
       <p class="hlp" id="sStat">Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.</p>
       <details class="cfgd" id="sCfgBox"><summary>Verbindung einrichten oder ändern</summary>
       <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" maxlength="39" autocomplete="off" autocapitalize="off"><p class="fhint" id="hOwner"></p></div>
@@ -403,24 +384,31 @@ h3{font-size:15px;margin:18px 0 4px}
       <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" maxlength="255" spellcheck="false" autocomplete="off" placeholder="github_pat_…"><p class="fhint" id="hTok"></p></div>
       <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“, mit Ablaufdatum. Er bleibt nur auf diesem Gerät gespeichert und steht nie im Code. Tipp: Für die Sync-Daten ein eigenes <b>privates</b> Repository nehmen – das App-Repository ist öffentlich.</p>
       </details>
-      <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Jetzt synchronisieren</button></div><p class="why" id="sWhy"></p>
+      <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Synchronisieren</button></div><p class="why" id="sWhy"></p>
       <div class="dz" id="sOffBox"><button class="ib danger hold" id="sOff">Halten: Trennen</button><p class="why">Danach speichert die App nur noch auf diesem Gerät.</p></div>
+      </section>
       <h3>Dieses Set beim Tauschen</h3>
+      <section class="grp">
       <label class="keep"><input type="checkbox" id="sKa"> <span>Letzte behalten – aus <b id="sKaN">diesem Set</b> nur Doppelte zum Tauschen vorschlagen</span></label>
-      <p class="hlp">Das Schloss gibt es auch in der Set-Übersicht neben jedem Binder.</p>
+      <p class="hlp">Geht auch in der Set-Übersicht über die drei Punkte neben jedem Binder.</p>
+      </section>
       <h3>Preise</h3>
+      <section class="grp">
       <p class="hlp" id="sPriceInfo">TCGPlayer- und Cardmarket-Preise für alle Binder- und Tauschkarten neu laden.</p>
       <div class="btns"><button class="ib" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button></div>
+      </section>
       <h3>Preisquelle für die Summen</h3>
+      <section class="grp">
       <div class="seg"><label><input type="radio" name="src" value="tcg"> TCGPlayer</label><label><input type="radio" name="src" value="cm"> Cardmarket</label></div>
-      <details class="more"><summary>Datensicherung, Quellen &amp; Technik</summary>
+      </section>
+      <section class="grp"><details class="more"><summary>Datensicherung, Quellen &amp; Technik</summary>
       <h3>Datensicherung</h3>
       <div class="btns"><button class="ib" id="sCopy">Sicherung kopieren</button><button class="ib" id="sImpBtn">Sicherung einfügen</button></div>
       <div id="sImpBox" hidden><textarea id="sImp" rows="4" placeholder="Sicherung hier einfügen"></textarea><div class="btns"><button class="ib gold hold" id="sImpGo">Halten: Übernehmen</button></div></div>
-      <p class="hlp" id="vdbg"></p>
       <h3>Quellen</h3>
       <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
-      </details>
+      <p class="hlp" id="vdbg"></p>
+      </details></section>
     </div>
   </div>
 </div>
@@ -528,7 +516,7 @@ h3{font-size:15px;margin:18px 0 4px}
 </style>
 <div class="sh" id="shTrade" hidden>
   <div class="pn" role="dialog" aria-label="Tauschen">
-    <header><h2>Tauschen</h2><button class="ib" data-close aria-label="Schließen">×</button></header>
+    <header><h2>Tauschen</h2><button class="ib xb" data-close aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></header>
     <div class="tabs" id="tTabs" hidden><i class="pill"></i></div>
     <div class="ct" id="tBody"></div>
   </div>
@@ -554,7 +542,7 @@ h3{font-size:15px;margin:18px 0 4px}
     <button class="ib gold" id="lvFin" disabled>Fertig</button>
   </div>
   <div class="res" id="scRes" hidden>
-    <div class="row"><h2 style="flex:1">Karte suchen</h2><button class="ib" id="scX2" aria-label="Schließen">×</button></div>
+    <div class="row"><h2 style="flex:1">Karte suchen</h2><button class="ib xb" id="scX2" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
     <img class="strip" id="scStrip" alt="Ausschnitt mit Kartennummer" hidden>
     <div id="scState"></div>
     <div class="cands" id="scCands"></div>
@@ -591,13 +579,10 @@ h3{font-size:15px;margin:18px 0 4px}
 .pk .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pk .t b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pk .t b i{font-style:normal;font-weight:400;color:var(--mute)}
 .pk .t>span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk .st{flex:none;font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:3px 7px}.pk.have .st{color:var(--gold);border-color:var(--gold);background:#2a2412}
-.sqh{margin:6px 2px 0;font-size:11.5px;color:var(--mute)}.sqh b{color:var(--ink);font-weight:600}
 .setrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #1d2029;background:none;padding:9px 2px;text-align:left}
 .setrow.cur{background:#1a1c24;border-radius:10px}
 .setwrap{display:flex;align-items:center;gap:6px;border-bottom:1px solid #1d2029;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:10px;transition:transform .18s,background .18s}
 .setwrap.press{transform:scale(.97);background:#1a1c24}
-.kai{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--gold)}.kai svg{width:16px;height:16px}
-.tr-hint{font-weight:400;color:#5d6373;text-transform:none;letter-spacing:0}
 .dlg .opt2.on{border-color:var(--gold);background:#2a2412;position:relative;padding-right:40px}
 .dlg .opt2.on::after{content:'';position:absolute;right:12px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1405' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/14px no-repeat}
 .rec{font-style:normal;font-size:11px;font-weight:600;color:var(--gold);border:1px solid var(--gold);border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:2px}
@@ -646,12 +631,12 @@ h3{font-size:15px;margin:18px 0 4px}
 .sets.avon>.sq,.sets.avon>.sb,.sets.avon>.totop,.sets:not(.avon)>.av{display:none}
 </style>
 <div class="sets" id="sets" hidden>
-  <div class="sh2"><h2>Sets</h2><button class="ib" id="setsX" aria-label="Schließen">×</button></div>
+  <div class="sh2"><h2>Sets</h2><button class="ib xb" id="setsX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
   <div class="money avt" role="group" aria-label="Alle Binder zusammen">
     <button data-av="have" aria-pressed="false"><span>In Bindern</span><b id="avHave">–</b></button>
     <button data-av="dup" aria-pressed="false"><span>Doppelte</span><b id="avDup">–</b></button>
   </div>
-  <div class="sq"><input id="setsQ" type="search" maxlength="60" placeholder="Set oder Pokémon suchen" aria-label="Sets und Pokémon-Karten suchen" autocomplete="off"><p class="sqh"><b>Sets</b> nach Name oder Kürzel · <b>Pokémon</b> zeigt alle Karten · deutsch oder englisch</p></div>
+  <div class="sq"><input id="setsQ" type="search" maxlength="60" placeholder="Set, Kürzel oder Pokémon" aria-label="Sets und Pokémon-Karten suchen" autocomplete="off"></div>
   <div class="sb" id="setsBody"></div>
   <section class="av" id="av">
     <div class="lvh"><input id="avQ" type="search" maxlength="60" placeholder="Karte oder Set" aria-label="Karten aus allen Bindern durchsuchen" autocomplete="off"><select id="avSort" aria-label="Sortierung"></select></div>
@@ -668,7 +653,7 @@ h3{font-size:15px;margin:18px 0 4px}
 </div>
 <div class="dlg" id="bmDlg" hidden>
   <div class="bx" role="dialog" aria-label="Binder-Optionen">
-    <button class="ib xcl" data-bmclose aria-label="Schließen">×</button><h3 id="bmT" style="padding-right:44px">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
+    <button class="ib xb xcl" data-bmclose aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><h3 id="bmT" style="padding-right:44px">Binder</h3><p class="hlp" id="bmS" style="margin:0"></p>
     <div id="bmModes"><p class="sec">Art des Binders</p>
     <button class="opt2" data-bmode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer. Reverse Holos zählen dann als normale Karten.</span></button>
     <button class="opt2" data-bmode="master"><b>Masterset</b><span>Zusätzlich Fächer für Reverse Holos</span></button></div>
@@ -678,6 +663,177 @@ h3{font-size:15px;margin:18px 0 4px}
   </div>
 </div>
 <div class="ldov" id="setLoad" hidden><div class="bx"><b id="setLoadT">Lade Set …</b><div class="bar"><i id="setLoadBar"></i></div><p class="hlp">Nur beim ersten Öffnen eines Sets – danach ist es gespeichert.</p></div></div>
+<style>
+/* ==================== Design 2 (Dezember 2026) ====================
+   Ruhige Flächen statt Rahmen, Systemschrift, Gold nur für Auswahl, Fortschritt und die Hauptaktion.
+   Steht als letzter Stilblock, damit alle Bildschirme dieselben Werte benutzen. */
+:root{--bg:#0b0b0e;--bar:#0b0b0e;--ink:#f5f5f7;--mute:#a1a1aa;--line:#ffffff14;--binder:#141418;--pocket:#1f1f25;
+  --s1:#17171c;--s2:#222228;--s3:#2e2e36;--tint:#f2c14e24;--glass:#1d1d23c7;
+  --r1:10px;--r2:14px;--r3:20px;--r4:28px;--ease:cubic-bezier(.2,.8,.2,1)}
+body{font-family:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+h1,h2,h3{letter-spacing:-.02em}
+.p,.v,.sp,.money b,.prices b,#pageBtn,.stp b,.mini b,.step b,.sum,.phd{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* ---- Knöpfe ---- */
+.ib{border:0;background:var(--s2);border-radius:var(--r2);font-weight:600;font-size:15px;transition:transform .15s,background .2s,opacity .2s}
+.ib:active,.money button:active,.opt2:active,.row2:active{transform:scale(.97)}
+.ib.gold{background:var(--gold);color:#1a1405}
+.ib:disabled{opacity:.45}
+.ib.sm{height:36px;min-height:36px;border-radius:18px;padding:0 14px;font-size:13px;position:relative}.ib.sm::before{content:"";position:absolute;inset:-4px}
+.ib.danger{background:#e5484d1f;color:#ff8f8b}
+.ib.xb{position:relative;width:44px;min-width:44px;height:44px;padding:0;background:none;color:var(--mute)}
+.ib.xb::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--s2)}
+.ib.xb svg,.xbtn svg{position:relative;width:16px;height:16px}
+.xbtn{display:flex;align-items:center;justify-content:center;border:0;background:#ffffff24;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#bPrice{color:var(--ink)}
+/* ---- Eingaben ---- */
+input,select,textarea{background-color:var(--s1);border:1px solid transparent;border-radius:var(--r2);transition:background-color .2s,border-color .2s}
+input::placeholder,textarea::placeholder{color:#85858f}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--gold);background-color:var(--s2)}
+input[type=search]{-webkit-appearance:none;appearance:none;padding-left:40px;background-repeat:no-repeat;background-position:13px 50%;background-size:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E")}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background-repeat:no-repeat;background-position:right 12px center;background-size:14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+/* Schalter statt Kästchen */
+.keep{gap:12px;justify-content:space-between;flex-direction:row-reverse;font-size:14px;line-height:1.35}.keep>span{flex:1}
+.keep input{-webkit-appearance:none;appearance:none;position:relative;width:50px;height:30px;padding:0;border:0;border-radius:15px;background:var(--s3);transition:background .25s;cursor:pointer}
+.keep input::before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 2px 6px #0006;transition:transform .28s var(--ease)}
+.keep input:checked{background:var(--gold)}.keep input:checked::before{transform:translateX(20px)}.keep input:disabled{opacity:.5}
+/* Zwei bis drei Möglichkeiten: Segmente */
+.seg,.cvar,.rvsw,.seg2{gap:3px;padding:3px;border-radius:var(--r2);background:var(--s2)}
+.seg label{position:relative;justify-content:center;border:0;border-radius:11px;padding:8px;font-weight:600;color:var(--mute);cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:checked){background:var(--gold);color:#1a1405}.seg label:has(input:focus-visible){outline:2px solid var(--ink)}
+.cvar button,.rvsw button{border:0;border-radius:11px;background:none;font-weight:600;font-size:13px}
+.cvar button.on,.rvsw button.on{background:var(--tint);color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
+/* ---- Kopf: Set, Stand, schmaler Balken, Kennzahlen ---- */
+.top{border:0;padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+.top .phd{display:flex;align-items:center;gap:10px;min-height:44px}
+.phd .ttl{height:44px;flex:0 1 auto;gap:5px}.phd .ttl h1{height:auto;font-size:20px;line-height:1.2;font-weight:700}
+.phd .cnt{margin-left:auto;flex:none;font-size:13px;color:var(--mute);white-space:nowrap}.phd .cnt b{color:var(--ink);font-weight:700;font-size:15px}.phd .cnt .pc{color:var(--gold);font-weight:700;margin-left:6px}
+.pbx{height:6px;margin:0;border-radius:3px;background:var(--s2);overflow:hidden}
+.pgf{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;background:var(--gold);transition:width .6s var(--ease)}
+.pbx.full{box-shadow:0 0 14px #f2c14e80}
+.money{margin-top:10px;gap:8px}
+.money button{border:0;border-radius:var(--r2);background:var(--s1);height:54px;padding:7px 12px;transition:transform .15s,background .2s,box-shadow .2s}
+.money span{font-size:12px}.money b{font-size:15px;font-weight:650;letter-spacing:-.02em}
+.money button.on{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.daybar{background:var(--glass);border:0;border-radius:var(--r2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+/* ---- Schwebende Leiste ---- */
+.tabbar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));max-width:440px;margin:0 auto;
+  height:64px;padding:0 6px;align-items:center;border:0;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff17,0 10px 30px #0009}
+.tb{min-height:52px;gap:4px;border-radius:26px;position:relative;z-index:1}.tb svg{width:23px;height:23px}.tb small{font-size:10.5px;font-weight:600}
+.tb.tbscan .sc{width:54px;height:54px;margin:0;box-shadow:0 4px 16px #f2c14e40}.tb.tbscan .sc svg{width:27px;height:27px}
+.tabbar .tbi{top:6px;height:52px;border-radius:26px;background:#ffffff14}
+/* Verlauf hinter der Leiste: Listen laufen weich aus */
+.fade{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tbh,84px) + 22px);z-index:46;pointer-events:none;background:linear-gradient(transparent,var(--bg) 78%)}
+.sh,.sets{height:var(--app-h,100dvh)!important}
+#shTrade{height:calc(var(--app-h,100dvh) - var(--hdr,0px))!important}
+.sh .pn{max-height:none!important}
+.sh .ct,#setsBody,#lvBody,#avBody{padding-bottom:calc(var(--tbh,84px) + 24px)!important}
+.sh .totop,.sets .totop,.lv .totop{bottom:calc(var(--tbh,84px) + 14px)!important}
+.totop,.scrl{border:0;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px #ffffff17,0 6px 18px #0008}
+body:has(#scan:not([hidden])) .toast{bottom:calc(122px + env(safe-area-inset-bottom))}
+.toast{width:max-content;bottom:calc(var(--tbh,84px) + 16px);border-radius:18px;padding:12px 18px;font-weight:600;box-shadow:0 10px 30px #0008}
+/* ---- Binder ---- */
+.pg{padding:6px}
+.sheet{border-radius:16px;padding:7px;gap:5px;box-shadow:none}.sheet::before{display:none}
+.slot{border-radius:9px;box-shadow:none}.slot.empty{box-shadow:none}
+.slot::after{background:none;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff14}
+.chk{top:5px;right:5px;width:26px;height:26px;border:1.5px solid #ffffffd9;background:#0b0b0e8c}.chk::before{inset:-9px}.chk svg{width:14px;height:14px}
+.have .chk{border-color:transparent;box-shadow:0 1px 6px #0007}
+.dup{right:5px;bottom:5px;border-radius:9px;padding:1px 7px;background:#0b0b0ed9;color:#fff;box-shadow:none;font-size:12px}
+.lock{left:5px;bottom:5px;background:#0b0b0ed9}
+.pnav{gap:4px;padding:0 10px calc(var(--tbh,84px) + 8px)}
+.pnav .ib{background:none;color:var(--mute);width:44px;min-width:44px;border-radius:22px}.pnav .ib:active{background:var(--s2)}.pnav .ib:disabled{opacity:.25}
+#pageBtn{font-weight:700;font-size:16px;min-height:36px}.pstat i{width:72px;background:var(--s2)}.pstat.full i{box-shadow:none}
+@keyframes glow{0%{box-shadow:0 0 0 0 #f2c14eaa}40%{box-shadow:0 0 0 10px #f2c14e00}100%{box-shadow:none}}
+/* ---- Listen ---- */
+.li,.lrow,.pk,.setwrap,.setrow{border-bottom:0}
+.li,.pk{padding:8px 0;gap:12px;position:relative}
+.li+.li::before,.pk+.pk::before,.setwrap+.setwrap::before,.serie .setrow+.setrow::before,.lrow+.lrow::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--line)}
+.li img,.pk .pki{width:44px;border-radius:5px}
+.li .t b,.pk .t b,.tcard .t b,.setrow .t b{font-size:15px;font-weight:600;letter-spacing:-.01em}.li .t b i,.pk .t b i,.tcard .t b i{font-size:13px}
+.li .t span,.pk .t>span,.tcard .t span,.setrow .t span{font-size:12.5px;margin-top:1px}
+.li .t b,.li .t span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.li .p{font-size:15px;font-weight:650}.li.have .t b{text-decoration:none}
+.li .pq{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.mini,.stp,.step{border:0;border-radius:var(--r2);background:var(--s2);gap:0;overflow:visible}
+.mini{height:34px;border-radius:17px}
+.mini button,.stp button,.step button{position:relative;border:0;background:none;border-radius:inherit;color:var(--ink)}
+.mini button{width:36px;height:34px}.mini button::before{content:"";position:absolute;inset:-5px -4px}.mini b{min-width:20px;font-size:14px}
+.pk .st{border:0;background:var(--s2);border-radius:12px;padding:4px 10px;font-weight:600}.pk.have .st{background:var(--tint)}
+.sum{font-size:13px;margin:6px 0 6px}.lvh{padding:8px 12px 4px}.lvh select{height:46px;border-radius:var(--r2);font-weight:600;padding-right:34px}
+.empty{padding:48px 18px}.empty b{font-size:18px;letter-spacing:-.02em}.empty p{font-size:14px}
+/* ---- Sets ---- */
+.sets .sh2{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:4px}.sets .sh2 h2,.sh header h2,.scan .res h2{font-size:26px;font-weight:700}
+.sets .avt{margin-top:4px}
+.tr-sec{color:var(--ink);font-size:17px;font-weight:700;letter-spacing:-.02em;margin:18px 0 6px}
+.setwrap{position:relative;border-radius:var(--r2)}.setwrap+.setwrap::before,.serie .setrow+.setrow::before{left:72px}
+.setrow{position:relative;padding:11px 0;gap:12px}.setrow.cur{background:none}.setrow.cur .t span::before{content:"Offen · ";color:var(--gold);font-weight:600}
+.lk{width:14px;height:14px;margin-left:5px;vertical-align:-2px;color:var(--mute)}
+.slogo,.slogo img{max-width:60px;width:60px}.slogo img{width:auto}.nologo{border:0;background:var(--s2);border-radius:var(--r1);padding:7px 9px}
+.sbar{background:var(--s2);margin-top:7px}.sp{color:var(--ink);font-weight:600}.sp i{font-style:normal;font-weight:500;color:var(--mute)}
+.more3{flex:none;width:36px;height:44px;margin-right:-8px;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center}.more3 svg{width:20px;height:20px}
+.serie{margin-top:12px}.serie summary{border:0;font-size:17px;letter-spacing:-.02em;min-height:44px;align-items:center}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+.serie summary::after,.serie[open] summary::after,details.note>summary::after,details.cfgd>summary::after,details.more>summary::after{content:"";flex:none;width:9px;height:9px;margin:-4px 4px 0 6px;border:solid var(--mute);border-width:0 2px 2px 0;border-radius:1px;transform:rotate(45deg);transition:transform .25s}
+.serie[open] summary::after,details.note[open]>summary::after,details.cfgd[open]>summary::after,details.more[open]>summary::after{transform:translateY(5px) rotate(225deg)}
+/* ---- Tauschen ---- */
+.sug,.okmsg{border:0;border-radius:var(--r3);background:var(--s1);padding:14px;margin:12px 0}
+.sug .hd{gap:12px}.sug .hd img{width:52px;border-radius:7px!important}.sug .hd b{font-size:16px;font-weight:650;letter-spacing:-.01em}.sug .hd span{font-size:12.5px}
+.give{margin:12px 0 2px;font-size:12.5px;font-weight:600}
+.opt{border:0;padding:7px 0;gap:12px}.opt img{width:36px;border-radius:5px}.opt .t b{font-size:14px;font-weight:600}.opt .t span{font-size:12px}
+.combo{border:0;flex-wrap:nowrap;gap:12px;padding:7px 0}.combo .cs{display:flex;flex:none}.combo .cs img{width:36px;border-radius:5px;box-shadow:0 0 0 2px var(--s1)}.combo .cs img+img{margin-left:-20px}
+.combo .t{flex:1}.combo .t b{display:block;font-size:14px;font-weight:600;line-height:1.3}.combo .t span{display:block;font-size:12px;color:var(--mute);margin-top:1px}.combo .v{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.badge{border-radius:9px;padding:2px 8px;margin-top:4px;font-weight:600}.b-gut{background:var(--tint)}.b-ok{background:var(--s3)}
+.tag{border-radius:7px;padding:2px 7px;font-weight:600}
+.note{border:0;border-radius:var(--r2);background:var(--s1);padding:12px 14px;font-size:13px;line-height:1.45}
+.note input{background-color:var(--s2)}.note input:focus{background-color:var(--s3)}
+details.note>summary{display:flex;align-items:center;justify-content:space-between;min-height:24px;font-weight:600}
+/* ---- Optionen: Gruppen ---- */
+#shSet .pn{background:var(--bg)}#shSet header{padding:10px 11px 6px 16px}
+.sets .sh2 .xb,.scan .res .row .xb{margin-right:-5px}.scan .res .row h2{margin:0}
+.grp{background:var(--s1);border-radius:var(--r3);padding:14px;margin-bottom:22px!important}.grp>:first-child{margin-top:0}.grp>:last-child{margin-bottom:0}
+#shSet .ct>h3{margin:0 auto 8px;padding:0 14px;font-size:14px;color:var(--mute);font-weight:600;letter-spacing:0}
+.more .btns .ib{font-size:13.5px;padding:0 8px;white-space:nowrap}
+.grp input:not([type=checkbox]):not([type=radio]),.grp textarea{background-color:var(--s2)}
+details.cfgd,details.more{border:0;padding:0;margin:0}details.cfgd[open]{padding-bottom:4px}
+details.cfgd>summary,details.more>summary{justify-content:space-between}
+.dz{border-color:var(--line)}
+/* ---- Dialoge als schwebendes Blatt ---- */
+.dlg{background:#0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px}
+.dlg .bx,.ldov .bx{background:#1b1b21;border:0;border-radius:var(--r4);padding:20px;box-shadow:inset 0 0 0 1px #ffffff12,0 20px 60px #000a}
+.dlg h3{font-size:21px;font-weight:700}
+.dlg .opt2,.dlg .row2{border:0;background:var(--s2);border-radius:var(--r2);padding:13px 14px}.dlg .opt2.on,.dlg .row2.on{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.dlg .sec{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+.dlg .bx .xcl{right:10px;top:10px}
+.rec{border:0;background:var(--tint);border-radius:7px;padding:2px 7px}
+@media (max-width:699px){.dlg{align-items:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}.dlg .bx{max-width:none;animation:up .34s var(--ease)}@keyframes up{from{transform:translateY(60%);opacity:0}}}
+/* ---- Kartendetails ---- */
+.ov{background:#08080bd9;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.back{border:0;background:#1b1b21;box-shadow:inset 0 0 0 1px #ffffff14,0 20px 60px #000c}.back .bd{padding:18px 16px 10px}
+.back h2{font-weight:700;letter-spacing:-.02em}.back .sub{font-weight:600}
+.tags span{background:var(--s3);border-radius:8px;padding:3px 9px;font-weight:500}
+.prices div{border:0;background:var(--s2);border-radius:var(--r2);padding:9px 12px}
+.own .tg{border:0;background:var(--s3);border-radius:var(--r2)}.own .step{border-radius:var(--r2)}
+.links a{border:0;background:var(--s2);border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-weight:600}
+.back .ft button{font-weight:600;min-height:44px}.flip .hint{border:0;background:#ffffff1f;padding:7px 14px;font-weight:500}
+/* ---- Scanner ---- */
+.campre{background:var(--bg)}.campre b{font-size:22px;letter-spacing:-.02em}.campre p{font-size:15px}.campre .ib{width:min(100%,300px);height:50px}
+.scan .res{background:var(--bg)}
+.scan .smode{border:0;border-radius:var(--r3);background:#1d1d23b3;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}.scan .smode button{border-radius:17px}
+.camtop .ib,.camtop select{border:0;height:44px;border-radius:22px;background-color:#1d1d23b3;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.scan .bar2{background:var(--bg);justify-content:space-between;padding-top:14px}.scan .bar2 .ib{flex:0 1 auto}#scBar .ib{flex:1}
+.shoot{flex:none;width:72px;height:72px;margin:0 14px;border:4px solid var(--bg);background:var(--gold);box-shadow:0 0 0 3px #fff;transition:transform .15s}.shoot:active{transform:scale(.92)}
+.scan .frame{border-width:2px;border-radius:var(--r2)}.scan .frame span{font-weight:500}
+.cand{border:0;background:var(--s1);border-radius:var(--r3);padding:10px}.cand img{border-radius:var(--r1)!important}.cand b{font-size:15px}.cand span{font-size:12.5px}
+.cand>.ib:last-child{border-radius:var(--r1)}.cand .ib{min-height:44px;font-size:14px}.stp b{min-width:24px}.stp button{width:40px}
+.cands:has(>.cand:only-child){grid-template-columns:minmax(0,340px);justify-content:center}.cand:only-child{padding:16px}.cand:only-child img{display:block;width:62%;margin:0 auto 12px}.cand:only-child b{font-size:18px}
+.okmsg .okb{color:#06240f}.okmsg img{border-radius:8px}
+#scDoneFoot{background:var(--bg);border:0}#scDoneFoot .btns .ib{height:50px}
+.tcard{border:0;gap:12px}.lrow{position:relative}.lrow .stp{border-radius:var(--r2)}
+.skl{border-radius:var(--r3);background:linear-gradient(100deg,var(--s1) 30%,var(--s2) 50%,var(--s1) 70%);background-size:220% 100%}
+@media (min-width:900px){.top .phd{grid-column:1}.top .pbx{grid-column:1}.top .money{margin-top:0;grid-row:1/3}.pg{padding-left:22px;padding-right:14px}.fade{display:none}
+  #tBody>*,.sets .ct>*,#scRes>*{max-width:860px;margin-left:auto;margin-right:auto}.setwrap .t span{white-space:normal}}
+</style>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -875,7 +1031,7 @@ function openBM(sid){
   const on=!!b.ka;$('#bmLock').classList.toggle('on',on);
   $('#bmLockT').textContent=on?'Gesperrt – letzte Karten behalten':'Sperren – letzte Karten behalten';
   $('#bmLockS').textContent=on?'Aus diesem Set werden nur Doppelte getauscht. Tippen zum Entsperren.':'Danach schlägt die App aus diesem Set nur noch Doppelte zum Tauschen vor.';
-  $('#bmDel').hidden=is30;
+  $('#bmDel').parentNode.hidden=is30;
   if($('#bmDlg').hidden)bmAt=Date.now();$('#bmDlg').hidden=false;
 }
 function closeBM(){$('#bmDlg').hidden=true;bmSid=null}
@@ -1085,21 +1241,7 @@ async function fillMissingImages(sid,force,quiet){
 
 /* ---------- Set-Übersicht ---------- */
 let SERIES=null;
-// Titel oben links: Logo des Sets (Ersatz: deutsches Logo, Set-Symbol, Serienlogo), sonst der Name als Text
-function setLogos(sid){
-  const list=SERIES||(LS.get('pb30.series',null)||{}).list||[];
-  for(const s of list)for(const x of s.sets)if(x.id===sid)return [x.logo,x.sym].filter(Boolean).map(u=>u+'.webp');
-  return [];
-}
-function updTitle(){
-  const h=$('#setTitle'),n=setName(CUR),srcs=setLogos(CUR===SET30?'30th':CUR);
-  $('#bSets').setAttribute('aria-label',n+' – Set wechseln');
-  if(!srcs.length){h.textContent=n;h.classList.remove('lg');return}
-  h.classList.add('lg');h.innerHTML='';
-  const im=new Image();im.alt=n;im.className='tlogo';let k=0;
-  im.onerror=()=>{k++;if(k<srcs.length)im.src=srcs[k];else{h.classList.remove('lg');h.textContent=n}};
-  im.src=srcs[0];h.appendChild(im);
-}
+function updTitle(){const n=setName(CUR);$('#setTitle').textContent=n;$('#bSets').setAttribute('aria-label',n+' – Set wechseln')}
 async function loadSeries(force){
   const c=LS.get('pb30.series',null);
   if(!force&&c&&c.v===2&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
@@ -1119,12 +1261,12 @@ async function loadSeries(force){
 function progOf(sid){const b=S.b[sid];if(!b)return null;const h=sid===SET30&&D30?D30.cards.filter(c=>b.h[c.k]).length:Object.keys(b.h).length,t=b.tot||0;return {h,t,pc:t?Math.min(100,h/t*100):0}}
 function setRow(x,mine){
   const pr=progOf(x.id),srcs=[x.logo,x.sym,x.slogo].filter(Boolean).map(u=>u+'.webp'),logo=srcs[0]||'';
-  if(mine&&S.b[x.id]){const on=!!S.b[x.id].ka;return `<div class="setwrap" data-bm="${esc(x.id)}">${setRow(x,false)}${on?`<span class="kai" aria-label="gesperrt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`:''}</div>`}
+  if(mine&&S.b[x.id])return `<div class="setwrap" data-bm="${esc(x.id)}">${setRow(x,false)}<button class="more3" data-more="${esc(x.id)}" aria-label="Optionen für ${esc(x.n)}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button></div>`;
   return `<button class="setrow${x.id===CUR?' cur':''}" data-set="${esc(x.id)}">
 <span class="slogo">${logo?`<img loading="lazy" alt="" src="${esc(logo)}" data-alt="${esc(srcs.slice(1).join(' '))}" onerror="const a=(this.dataset.alt||'').split(' ').filter(Boolean);if(a.length){this.dataset.alt=a.slice(1).join(' ');this.src=a[0]}else this.remove()"${!x.logo&&x.sym?' class="sym"':''}>`:`<i class="nologo">${esc((x.n||'').replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).map(w=>w[0]).join('').slice(0,3).toUpperCase())}</i>`}</span>
-<span class="t"><b>${esc(x.n)}</b><span>${x.de?esc(x.de)+' · ':''}${x.off?esc(x.off)+' Karten':''}${pr?` · ${S.b[x.id].m==='master'?'Masterset':S.b[x.id].m==='pc'?'Grand Master Set':'Jede Karte einmal'}${S.b[x.id].ka?' · letzte behalten':''}`:''}</span>
+<span class="t"><b>${esc(x.n)}${pr&&S.b[x.id].ka?'<svg class="lk" role="img" aria-label="gesperrt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>':''}</b><span>${[pr?(S.b[x.id].m==='master'?'Masterset':S.b[x.id].m==='pc'?'Grand Master Set':'Jede Karte einmal'):'',x.de?esc(x.de):'',!pr&&x.off?esc(x.off)+' Karten':''].filter(Boolean).join(' · ')}</span>
 ${pr&&pr.t?`<i class="sbar"><b style="width:${pr.pc.toFixed(1)}%"></b></i>`:''}</span>
-${pr?`<span class="sp">${pr.h}${pr.t?' / '+pr.t:''}</span>`:''}</button>`;
+${pr?`<span class="sp">${pr.h}${pr.t?`<i> / ${pr.t}</i>`:''}</span>`:''}</button>`;
 }
 /* ---------- Pokémon-Suche: alle Karten eines Pokémon über alle Sets (ohne TCG Pocket) ---------- */
 const PK={};let pkT=null,pkMore=false;
@@ -1197,7 +1339,7 @@ async function renderSets(){
   const match=x=>!q||fuzzy(x.n+' '+(x.de||'')+' '+x.id+' '+(x.serie||''),q);
   const rc=LS.get('pb30.recent',{});
   const mine=[special,...all.filter(x=>x.id!==SET30&&S.b[x.id])].filter(match).sort((a,b)=>(rc[b.id]||0)-(rc[a.id]||0));
-  let html=`<div class="tr-sec">Meine Binder <span class="tr-hint">· zuletzt geöffnet zuerst · lange drücken für Optionen</span></div>${mine.map(x=>setRow(x,true)).join('')||(q?'':'<p class="hlp">Noch kein Binder angelegt.</p>')}`;
+  let html=(mine.length||!q?'<div class="tr-sec">Meine Binder</div>':'')+`${mine.map(x=>setRow(x,true)).join('')||(q?'':'<p class="hlp">Noch kein Binder angelegt.</p>')}`;
   for(const s of SERIES){
     const sets=s.sets.filter(x=>x.id!==SET30).filter(match);if(!sets.length)continue;
     html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
@@ -1284,8 +1426,7 @@ function updStats(){
   const pc=CARDS.length?n/CARDS.length*100:0;
   $('#pct').textContent=pc.toFixed(pc<10?1:0).replace('.',',')+' %';
   $('#barFill').style.width=pc+'%';
-  {const pg=$('#pg');pg.style.setProperty('--p',pc+'%');pg.setAttribute('aria-valuenow',Math.round(pc));pg.classList.toggle('full',pc>=100);
-   $('#pgDark').innerHTML=`<span><b>${n}</b> von ${CARDS.length} Karten</span><span class="pc">${$('#pct').textContent}</span>`}
+  {const pg=$('#pg');pg.setAttribute('aria-valuenow',Math.round(pc));pg.classList.toggle('full',pc>=100)}
   const ps=PS(),any=(ps&&ps.p&&Object.keys(ps.p).length)||(TCGP&&TCGP.s&&TCGP.s[CUR]);
   $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
   $('#priceInfo').textContent=ps&&ps.updated?`Preise vom ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${SRC==='cm'?'Cardmarket':'TCGPlayer'}`:'Noch keine Preise geladen';
@@ -1337,7 +1478,7 @@ ${vs.length>1?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
 </div>
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${vs.length<2&&c.vb&&!c.rh?`<dt>Version</dt><dd>${c.vb==='h'&&!c.crv?'Gibt es nur als Holo':VLAB[c.vb]}</dd>`:''}${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
-${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> Letzte behalten – gilt für das ganze Set</label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> Letzte behalten – diese Karte nicht komplett wegtauschen</label>`):''}
+${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> <span>Letzte behalten – gilt für das ganze Set</span></label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> <span>Letzte behalten – diese Karte nicht komplett wegtauschen</span></label>`):''}
 <div class="own"><button class="tg${has(c.k)?' on':''}" id="dHave">${has(c.k)?'Im Binder ✓':'Habe ich nicht'}</button>
 <div class="step" aria-label="Duplikate"><button id="dMinus" aria-label="Ein Duplikat weniger">−</button><b id="dN">${dups(c.k)}</b><button id="dPlus" aria-label="Ein Duplikat mehr">+</button><span>doppelt</span></div></div>
 <div class="links">${c.t?`<a href="https://www.tcgplayer.com/product/${esc(c.t)}" target="_blank" rel="noopener">Bei TCGPlayer</a>`:''}<a href="https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${q}" target="_blank" rel="noopener">Bei Cardmarket</a></div>
@@ -1566,8 +1707,7 @@ function renderLV(){
     const de=deName(c);
     return `<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" onerror="this.style.opacity=0" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))}${isRv(c)||isAlt(c)?' · '+verMark(c,1):''} · S. ${POS[i].p+1}</span></button>
-${mult?`<div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
-<span class="p">${fmt(price(c))}</span></div>`}).join('')||emptyLV(q);
+${mult?`<div class="pq"><span class="p">${fmt(price(c))}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}</span>`}</div>`}).join('')||emptyLV(q);
   $('#lBody').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
 }
 
@@ -1637,8 +1777,7 @@ function renderAV(){
     const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return `<div class="li"><button class="lim" data-avo="${ix}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-avo="${ix}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
-${mult?`<div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div>`:''}
-<span class="p">${fmt(p)}</span></div>`}).join('')||(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
+${mult?`<div class="pq"><span class="p">${fmt(p)}</span><div class="mini"><button data-avd="${ix}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd="${ix}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}</span>`}</div>`}).join('')||(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
     :mult?'<div class="empty"><b>Keine Doppelten</b><p>Tippe in einem Binder eine Karte an und erhöhe „doppelt“ mit +.</p></div>'
     :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>');
   $('#avList').querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.style.opacity=0}));
@@ -1971,7 +2110,7 @@ function valCfg(){
   $('#sSave').disabled=!ok;$('#sSave').classList.toggle('gold',!con);
   const box=$('#sCfgBox');if(box&&!box.dataset.touched)box.open=!con;
   $('#sSync').disabled=!con;$('#sOffBox').hidden=!con;
-  $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Jetzt synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Jetzt synchronisieren“ geht erst nach dem Verbinden.');
+  $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Synchronisieren“ geht erst nach dem Verbinden.');
 }
 function fillSettings(){
   {const ps=PS();$('#sPriceInfo').textContent=ps&&ps.updated?`Zuletzt aktualisiert: ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr · ${setName(CUR)}. Die App lädt die Preise jeden Tag beim ersten Öffnen eines Sets automatisch neu.`:'Für dieses Set sind noch keine Preise geladen.'}
@@ -2108,21 +2247,21 @@ ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
 ${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
-${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
+${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span></span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
 ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.length})</div><p class="hlp" style="margin-top:0">Bei günstigen Karten oft Verhandlungssache – sortiert nach dem Wert, der am nächsten liegt.</p>${o.dupes.map(dRow).join('')}`:''}
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
     const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
     const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
-    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo">${cb.parts.map(p=>trImg(p.img,p.fb)+`<span>${esc(p.n)} (${fmt(p.v)})</span>`).join('<span class="eq">+</span>')}<span class="eq">=</span><b>${fmt(cb.sum)}</b> <span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></div>`};
+    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span></span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
 <li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
 <li><b>Tauschwert</b> = Mittel aus TCGPlayer (in €) und Cardmarket. <b>Fair</b> bis 10 % oder 0,25 €, <b>Gut</b> bis 20 % oder 0,50 €, <b>Okay</b> bis 35 % oder 1 € Unterschied – bei günstigen Karten zählt der Euro-Betrag, dort steht der Unterschied auch in €. Plus heißt: die Wunschkarte ist mehr wert.</li>
 <li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li>
 <li>Bei <b>günstigen Wunschkarten</b> (unter 3 €) zeige ich zusätzlich immer deine Doppelten, die vom Wert am nächsten liegen – auch wenn es nicht genau passt.</li></ul></details>
-${!PS()?'<p class="note">Lade zuerst die Preise (Einstellungen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
+${!PS()?'<p class="note">Lade zuerst die Preise (Optionen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
 ${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten haben einen Tauschvorschlag · ${count} tauschbare Karten</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
 ${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b><span>${esc(x.m.c.no)} · ${esc((x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r))}</span></div><b>${fmt(x.m.v)}</b></button>
 ${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
@@ -2485,7 +2624,7 @@ function addCand(ix){
   $('#scDoneT').textContent='Hinzugefügt';
   $('#scDoneBody').innerHTML=`<div class="okmsg"><span class="okb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>${entry.img?`<img alt="" src="${esc(entry.img)}">`:'<span class="noimg"></span>'}<div><b>${esc(entry.n)}</b><span>${esc(entry.sub)}</span></div></div>
 <p class="hlp">${scanSession.length} Karte${scanSession.length>1?'n':''} in diesem Durchgang.</p>
-<div class="btns"><button class="ib gold" data-next>Nächste Karte scannen</button><button class="ib" data-fin>Fertig</button></div>`;scFoot();
+<div class="btns"><button class="ib gold" data-next>Nächste Karte</button><button class="ib" data-fin>Fertig</button></div>`;scFoot();
   if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV();
 }
 // Karte in den Binder eintragen; Rückgabe ist der Eintrag für die Liste des Durchgangs (mit Rückgängig)
@@ -2604,7 +2743,7 @@ let tbLast=null;
 function tabGlide(){
   const on=document.querySelector('.tabbar .tb.on:not(.tbscan)'),ind=document.querySelector('.tabbar .tbi');if(!ind)return;
   if(!on){ind.style.opacity='0';return}
-  const bar=on.parentNode.getBoundingClientRect(),r=on.getBoundingClientRect(),l=r.left-bar.left+r.width*.3,rr=bar.right-r.right+r.width*.3;
+  const bar=on.parentNode.getBoundingClientRect(),r=on.getBoundingClientRect(),l=r.left-bar.left+4,rr=bar.right-r.right+4;
   ind.classList.toggle('to-r',tbLast!=null&&l>tbLast);ind.classList.toggle('to-l',tbLast!=null&&l<tbLast);
   ind.style.opacity='1';ind.style.setProperty('--l',l+'px');ind.style.setProperty('--r',rr+'px');tbLast=l;
 }
@@ -2631,7 +2770,7 @@ function bindGestures(){
 }
 function bind(){
   bindGestures();
-  const tbh=()=>{document.documentElement.style.setProperty('--tbh',$('.tabbar').offsetHeight+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
+  const tbh=()=>{document.documentElement.style.setProperty('--tbh',Math.max(64,Math.round(document.documentElement.clientHeight-$('.tabbar').getBoundingClientRect().top))+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
   // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
@@ -2674,6 +2813,7 @@ function bind(){
   $('#setsBody').addEventListener('click',e=>{const k=e.target.closest('[data-pk]');if(k){pkOpen(k.dataset.pk);return}
     if(e.target.closest('[data-pkmore]')){pkMore=true;$('#pkRes').innerHTML=pkHTML($('#setsQ').value.trim().toLowerCase())}});
   $('#setsBody').addEventListener('click',e=>{if(bmFired){bmFired=false;e.preventDefault();return}
+    const mo=e.target.closest('[data-more]');if(mo){openBM(mo.dataset.more);return}
     const r=e.target.closest('[data-set]');if(!r)return;const sid=r.dataset.set;
     if(S.b[sid]||sid===SET30)openSet(sid);else askMode(sid)});
   {const sb=$('#setsBody');let t=null,x0=0,y0=0,el=null;

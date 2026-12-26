@@ -50,6 +50,13 @@ Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach 
 Wie die App Anfragen begrenzt, Eingaben prüft und ohne Schlüssel im Code auskommt, steht in [SECURITY.md](SECURITY.md).
 
 
+## Gestaltung
+
+- Der letzte Stilblock in `index.html` („Design 2“) legt das Aussehen fest. Flächen unterscheiden sich durch Helligkeit (`--s1` bis `--s3`) statt durch Rahmen, Gold steht nur für die Hauptaktion, die aktuelle Auswahl und den Fortschritt.
+- Schrift ist die Systemschrift des Geräts, es werden keine Schriften nachgeladen.
+- Oben steht der Name des geöffneten Binders (antippen öffnet die Sets), unten schwebt die Leiste mit dem Scan-Knopf in der Mitte. Inhalte laufen unter der Leiste durch.
+- Das Menü eines Binders öffnet sich über ⋯ oder langes Drücken.
+
 ## Gestaltung: verschachtelte Ecken
 
 Sitzt ein abgerundetes Element in einem anderen, gilt: innerer Radius = äußerer Radius − Rahmen − Abstand, aber nie weniger als die Hälfte des äußeren Radius. Bei großem Abstand nähert sich der innere Radius wieder seinem eigenen Wert an, ab dem doppelten äußeren Radius ist er unabhängig. Die Werte stehen kommentiert am Ende des ersten Stilblocks in `index.html`.
