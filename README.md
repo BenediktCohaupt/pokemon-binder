@@ -13,6 +13,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
 - Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
+- Großansicht: Wischen folgt der Ansicht dahinter, aus einer Liste in Listenreihenfolge (auch über Sets hinweg), aus dem Binder nach Nummer
 - Beim ersten Öffnen der App am Tag werden die Preise aller Binder nacheinander erneuert (rund 2 Minuten im Hintergrund)
 - Fehlen in einem Set noch Preise (z. B. weil ein anderes Gerät nur die eigenen Karten geladen hat), lädt die App sie beim Öffnen des Sets nach; der Abgleich zwischen Geräten behält vorhandene Preise
 - Scannen „Mehrere live“: alle Karten auf den Tisch legen, das Handy darüberhalten; die App erkennt sie am Bild (auch deutsche Karten), zeigt die Preise direkt im Kamerabild und die Summe. Goldener Rahmen = fehlt noch. Nach „Fertig“ kommt eine Liste, in der sich jede Karte ab- und anwählen, die Version und die Anzahl ändern lässt; erst „Hinzufügen“ trägt sie ein. Gibt es ein Motiv in mehreren Sets, liest die App die Kartennummer; klappt das nicht, fragt sie in der Liste nach dem Set
