@@ -991,7 +991,7 @@ function migrateS(s){
 function cleanP(p){
   const o={updated:typeof p.updated==='string'?p.updated.slice(0,40):null,usdEur:(+p.usdEur>0&&+p.usdEur<5)?+p.usdEur:null,s:{},x:{}};
   for(const sid of Object.keys(p.s||{}).slice(0,400)){const a=p.s[sid];if(!SIDR.test(sid)||!a||typeof a!=='object')continue;
-    const q={updated:typeof a.updated==='string'?a.updated.slice(0,40):null,p:{}};if(a.v===PRICE_V)q.v=PRICE_V;
+    const q={updated:typeof a.updated==='string'?a.updated.slice(0,40):null,p:{}};if(a.v===PRICE_V)q.v=PRICE_V;if(a.f===1)q.f=1;
     for(const k of Object.keys(a.p||{}).slice(0,6000)){const v=cleanPrice(a.p[k]);if(KR.test(k)&&v)q.p[k]=v}o.s[sid]=q}
   for(const id of Object.keys(p.x||{}).slice(0,5000)){const v=cleanPrice(p.x[id]);if(KR.test(id)&&v)o.x[id]=v}
   return o;
@@ -1009,6 +1009,21 @@ dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.start
 const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
 const PS=(sid=CUR)=>P&&P.s&&P.s[sid]||null;
 const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
+// Zwei Preisstände eines Sets zusammenführen: der neuere gilt; ist er unvollständig (ohne f), bleiben die übrigen Preise des älteren erhalten
+function mergePS(a,b){
+  if(!a||!b)return a||b;
+  const n=!a.updated||(b.updated&&b.updated>a.updated)?b:a,o=n===a?b:a;if(n.f)return n;
+  const f=o.f&&o.updated&&n.updated&&new Date(o.updated).toDateString()===new Date(n.updated).toDateString();
+  if(!f&&Object.keys(o.p).every(k=>n.p[k]))return n;
+  const m={...n,p:{...o.p,...n.p}};if(f)m.f=1;return m;
+}
+// Preise vom anderen Gerät übernehmen; Rückgabe: hat sich etwas geändert?
+function mergePrices(R){
+  ensureP();if(!R)return false;let ch=false;
+  for(const sid in R.s){const m=mergePS(P.s[sid],R.s[sid]);if(m!==P.s[sid]){P.s[sid]=m;ch=true}}
+  P.x={...(R.x||{}),...P.x};if(!P.usdEur||(R.updated&&(!P.updated||R.updated>P.updated))){P.usdEur=R.usdEur||P.usdEur;P.updated=R.updated||P.updated}
+  return ch;
+}
 function ensureP(){if(!P)P={updated:null,usdEur:null,s:{},x:{}};if(!P.s)P.s={};if(!P.x)P.x={};return P}
 function valOf(sid,k){return eurOf(pEntry(sid,priceKey(sid,k)))}
 
@@ -1164,7 +1179,9 @@ async function loadSetDefs(sid,progress,force){
     const e=r2(pr);if(e.u!=null||e.c!=null||e.cx)p[c.localId]=e;
     if(pr.ur!=null||pr.cr!=null){const e2=r2({u:pr.ur,c:pr.cr});p[c.localId+'-rh']=e2}
     altPrice(p,c.localId,pr)}
-  if(Object.keys(p).length){P.s[sid]={updated:new Date().toISOString(),p,v:PRICE_V};LS.set('pb30.prices',P)}
+  // Einzelne Karten nicht erreichbar: alte Preise behalten und ohne f speichern, dann werden sie nachgeladen
+  const all=list.every(c=>det[c.id]);if(!all)for(const k in PS(sid)&&PS(sid).p||{})if(!p[k])p[k]=PS(sid).p[k];
+  if(Object.keys(p).length){P.s[sid]={updated:new Date().toISOString(),p,v:PRICE_V,...(all?{f:1}:{})};LS.set('pb30.prices',P)}
   return def;
 }
 // Binderfächer aus Definition + Modus
@@ -1936,7 +1953,7 @@ async function fetchPrices(ids,tick){
   return {res,fail};
 }
 // Geladene Preise eines Sets übernehmen; wo nichts kam, bleibt der alte Preis
-function applyPrices(sid,cards,res,fail){
+function applyPrices(sid,cards,res,fail,full){
   const p={},old=PS(sid)&&PS(sid).p||{};
   for(const c of cards){
     let r=c.x&&res[c.x];
@@ -1948,8 +1965,11 @@ function applyPrices(sid,cards,res,fail){
     if(!c.rh&&c.crv&&!p[c.k+'-rh']){const er=r2({u:r.ur,c:r.cr});if(er.u!=null||er.c!=null){er.x=c.x;p[c.k+'-rh']=er}}
     if(!c.rh)altPrice(p,c.k,r,c.x);
   }
+  // Nur ein Teil des Sets geladen (auf diesem Gerät nie geöffnet): übrige Preise behalten; f = alle Karten des Sets abgefragt
+  if(!full)for(const k in old)if(!p[k])p[k]=old[k];
+  const f=full?!fail:!!(PS(sid)&&PS(sid).f);
   ensureP();const now=new Date().toISOString();
-  P.s[sid]={updated:now,p};if(!fail)P.s[sid].v=PRICE_V;P.updated=now;LS.set('pb30.prices',P);
+  P.s[sid]={updated:now,p};if(f)P.s[sid].f=1;if(!fail)P.s[sid].v=PRICE_V;P.updated=now;LS.set('pb30.prices',P);
   saveVersions(sid,res,fail);
 }
 // Versionen (Normal/Holo) aus dem Preisabruf in die gespeicherte Set-Definition übernehmen
@@ -1978,7 +1998,7 @@ async function refreshPrices(){
       const r=res[id];
       if(r&&(r.u!=null||r.c!=null))x[id]=r2(r);else if(P&&P.x&&P.x[id])x[id]=P.x[id];
     }
-    ensureP();P.usdEur=rate;P.x=x;applyPrices(sid,cards,res,fail);
+    ensureP();P.usdEur=rate;P.x=x;applyPrices(sid,cards,res,fail,true);
     updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade();
     toast(`Preise aktualisiert · 1 $ = ${rate.toFixed(4).replace('.',',')} €`+(fail?` · ${fail} nicht erreichbar`:''));
     pushPrices();ok=true;
@@ -2068,10 +2088,8 @@ async function pullState(){
     if(f){sha.state=f.sha;mergeRemote(f.data);saveLocal();rerenderAll()}
     else{markAll();if(MIG==='neu')setMig(1)}
     const pf=await readFile('prices.json').catch(()=>null);
-    if(pf){sha.prices=pf.sha;const R=migrateP(pf.data);ensureP();let ch=false;
-      for(const sid in R.s){const a=P.s[sid],b=R.s[sid];if(!a||!a.updated||(b.updated&&b.updated>a.updated)){P.s[sid]=b;ch=true}}
-      P.x={...(R.x||{}),...P.x};if(!P.usdEur||(R.updated&&(!P.updated||R.updated>P.updated))){P.usdEur=R.usdEur||P.usdEur;P.updated=R.updated||P.updated}
-      if(ch){LS.set('pb30.prices',P);updStats()}}
+    if(pf){sha.prices=pf.sha;
+      if(mergePrices(migrateP(pf.data))){LS.set('pb30.prices',P);updStats()}}
     if(oldRepo())return oldHint();
     // Ein leeres Gerät legt keinen leeren Stand an, sonst würde er die Sammlung der anderen Geräte ersetzen
     const empty=!f&&!Object.keys(S.t).length&&!Object.values(S.b).some(b=>Object.keys(b.h).length||Object.keys(b.d).length);
@@ -2104,9 +2122,11 @@ async function pushPrices(){
   if(!connected()||oldRepo()||!P)return;
   try{
     await ensureBranch();
-    if(!sha.prices){const f=await readFile('prices.json');sha.prices=f?f.sha:null}
+    // Stand des anderen Geräts erst einarbeiten, sonst gingen dessen Preise beim Speichern verloren
+    const take=async()=>{const f=await readFile('prices.json');sha.prices=f?f.sha:null;if(f&&mergePrices(migrateP(f.data))){LS.set('pb30.prices',P);updStats()}};
+    if(!sha.prices)await take();
     try{sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}
-    catch(e){if(e.status===409||e.status===422){const f=await readFile('prices.json');sha.prices=f?f.sha:null;sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}else throw e}
+    catch(e){if(e.status===409||e.status===422){await take();sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}else throw e}
   }catch(e){syncUI('err','Preise nicht synchronisiert')}
 }
 function rerenderAll(){CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(openI>=0){$('#fBack').innerHTML=backHTML(openI);bindBack(openI)}if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade()}
@@ -2790,7 +2810,10 @@ function topLayer(){
 const today=()=>new Date().toDateString();
 let pulling=null;const RETRY=30*60e3;
 function pricesStale(sid){const ps=P&&P.s&&P.s[sid],def=sid===SET30?null:LS.get('pb30.set.'+sid,null);if(def&&!def.vv)return true; // Versionen (Normal/Holo) fehlen noch
+  if(def&&ps&&!ps.f)return true; // erst ein Teil des Sets hat Preise
   return !ps||!ps.updated||ps.v!==PRICE_V||new Date(ps.updated).toDateString()!==today()}
+// Kennt dieses Gerät alle Karten des Sets?
+const setKnown=sid=>sid===SET30||sid===CUR||!!LS.get('pb30.set.'+sid,null);
 // Karten für den Preisabruf: ganzes Set; auf diesem Gerät noch nie geöffnet: eigene Karten und alle mit bekanntem Preis (vom anderen Gerät)
 function priceCards(sid){
   const cs=sid===CUR?CARDS:cardsOf(sid),keys=ownExtra(sid,cs);
@@ -2816,14 +2839,14 @@ async function dailyPrices(){
       skip[sid]=1;const show=sid===CUR;
       if(show){$('#dayFill').style.width='0';bar.hidden=false}
       if(sid===SET30)await resolveIds(true);
-      const cards=priceCards(sid),ids=[...new Set(cards.filter(c=>c.x).map(c=>c.x))];
+      const full=setKnown(sid),cards=priceCards(sid),ids=[...new Set(cards.filter(c=>c.x).map(c=>c.x))];
       const {res,fail}=await fetchPrices(ids,f=>{if(show)$('#dayFill').style.width=Math.round(f*100)+'%';
         prog.hidden=false;prog.textContent=`Preise werden aktualisiert … Binder ${Math.min(n+1,all)} von ${all}`});
       if(show)setTimeout(()=>{bar.hidden=true},600);
       if(fail){const t=LS.get('pb30.dailyTry',{});t[sid]=Date.now();LS.set('pb30.dailyTry',t)}
       if(fail===ids.length)break; // keine Verbindung
       if(!S.b[sid])continue;     // Binder inzwischen gelöscht
-      applyPrices(sid,cards,res,fail);n++;
+      applyPrices(sid,cards,res,fail,full);n++;
       if(sid===CUR){updStats();if(LV)renderLV();setTimeout(()=>fillMissingImages(sid,true,true),800)}
     }
     if(n){updStats();if(!$('#shTrade').hidden)renderTrade();pushPrices();
