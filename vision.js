@@ -254,11 +254,66 @@
       }
       if (best && best.s >= MIN) hits.push(best);
     }
-    // Überlappungen: der bessere Treffer gewinnt
+    return named(ix, best1(hits));
+  }
+  // Überlappungen: der bessere Treffer gewinnt
+  function best1(hits) {
     hits.sort((a, b) => b.s - a.s); const out = [];
-    for (const h of hits) { const c = center(h.q); if (out.some(o => { const e = center(o.q); return dist(c, e) < 0.45 * Math.sqrt(Math.max(o.area, h.area)); })) continue; out.push(h); }
-    return out.map(h => ({ q: h.q, s: h.s, m: h.m.map(x => ({ id: ix.ids[x.i], s: x.s })) }));
+    for (const h of hits) { const c = center(h.q); if (out.some(o => dist(c, center(o.q)) < 0.45 * Math.sqrt(Math.max(o.area, h.area)))) continue; out.push(h); }
+    return out;
+  }
+  const named = (ix, l) => l.map(h => ({ q: h.q, s: h.s, m: h.m.map(x => ({ id: ix.ids[x.i], s: x.s })) }));
+
+  // ---- Standbild (Foto): alles aus einem einzigen Bild, daher gründlicher suchen und unsichere Treffer strenger prüfen ----
+  const ALIKE = 0.07; // so dicht beieinander gelten zwei Treffer als gleiches Motiv (wie NEAR in live.js)
+  function photo(ix, big) {
+    const W = big.width, H = big.height, all = [];
+    // füllt die Karte das ganze Bild, gibt es keinen Rand zu finden: Bildrahmen selbst mitprüfen
+    const r = Math.min(W, H) / Math.max(W, H), full = W < H ? [[0, 0], [W, 0], [W, H], [0, H]] : [[W, 0], [W, H], [0, H], [0, 0]], hints = r > 0.66 && r < 0.77 ? [full] : [];
+    const add = (l, f) => { for (const c of l) all.push({ q: c.q.map(p => [p[0] * f, p[1] * f]), s: c.s, m: c.m, area: area(c.q) * f * f }); };
+    const f = Math.max(1, Math.round(Math.max(W, H) / 1280)), mid = shrink(big, f);
+    add(scan(ix, mid, { side: 640, max: 150, hints: hints.map(q => q.map(p => [p[0] / f, p[1] / f])) }), f);
+    add(scan(ix, mid, { side: 1280, max: 150 }), f);
+    if (f > 1) add(scan(ix, big, { side: 2560, max: 200 }), 1); // viele kleine Karten
+    // Zufallstreffer haben mäßige Ähnlichkeit und viele fast gleich gute Kandidaten; der letzte der Liste ist auch bei Nachdrucken ein fremdes Motiv
+    const clear = h => h.s >= 0.8 || (h.s >= 0.56 && h.s - h.m[h.m.length - 1].s >= 0.15 + Math.max(0, 0.66 - h.s) * 0.6);
+    let out = best1(all.filter(clear));
+    // Lücken im Raster (Binderseite, ausgelegte Reihen): Nachbarplätze erkannter Karten nachmessen
+    for (let turnNo = 0; turnNo < 3 && out.length > 1 && out.length < 150; turnNo++) {
+      const steps = [], fresh = [];
+      for (const a of out) for (const b of out) {
+        if (a === b) continue; const p = center(a.q), c = center(b.q), v = [c[0] - p[0], c[1] - p[1]], l = Math.hypot(v[0], v[1]) / Math.sqrt(a.area);
+        if (l > 0.75 && l < 1.6) steps.push({ v, at: p });
+      }
+      if (!steps.length) break;
+      const tried = [];
+      for (const o of out) {
+        const p = center(o.q), size = Math.sqrt(o.area);
+        for (const { v } of steps.slice().sort((a, b) => dist(a.at, p) - dist(b.at, p)).slice(0, 24)) for (const k of [1, -1]) {
+          const c = [p[0] + v[0] * k, p[1] + v[1] * k];
+          if (c[0] < 0 || c[1] < 0 || c[0] > W || c[1] > H || [...out, ...fresh].some(x => dist(center(x.q), c) < 0.5 * size) || tried.some(t => dist(t, c) < 0.06 * size)) continue;
+          tried.push(c); if (tried.length > 160) break;
+          const h = fit(ix, mid, o.q.map(x => [(x[0] + v[0] * k) / f, (x[1] + v[1] * k) / f]));
+          if (h && h.s >= 0.62 && clear(h)) fresh.push({ ...h, q: h.q.map(x => [x[0] * f, x[1] * f]), area: h.area * f * f });
+        }
+      }
+      if (!fresh.length) break;
+      out = best1(out.concat(fresh));
+    }
+    return out.map(h => ({ q: h.q, s: h.s, m: h.m.filter(x => x.s >= h.s - ALIKE) }));
+  }
+  // Viereck in kleinen Schritten auf die beste Übereinstimmung schieben
+  function fit(ix, img, q) {
+    const look = q => { const m = search(ix, project(ix, rawPrint(img, q))); return { q, s: m[0].s, m: m.map(x => ({ id: ix.ids[x.i], s: x.s })), area: area(q) }; };
+    let best = look(q); { const t = look(turn(q, 2)); if (t.s > best.s) best = t; }
+    if (best.s < 0.4) return null;
+    for (const st of [0.05, 0.025]) for (let go = 0; go < 3; go++) {
+      const from = best, w = Math.sqrt(best.area) * st;
+      for (const [dx, dy, g] of [[w, 0, 1], [-w, 0, 1], [0, w, 1], [0, -w, 1], [0, 0, 1 + st], [0, 0, 1 - st]]) { const t = look(grow(from.q, g).map(p => [p[0] + dx, p[1] + dy])); if (t.s > best.s) best = t; }
+      if (best === from) break;
+    }
+    return best;
   }
 
-  root.PBVision = { GW, GH, RAW, shrink, findQuads, warp, rawPrint, normRaw, parseIndex, addIndex, project, search, scan, center, quadDiff, area, turn };
+  root.PBVision = { GW, GH, RAW, shrink, findQuads, warp, rawPrint, normRaw, parseIndex, addIndex, project, search, scan, photo, center, quadDiff, area, turn };
 })(typeof self !== 'undefined' ? self : globalThis);
