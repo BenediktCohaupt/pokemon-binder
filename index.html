@@ -2332,7 +2332,7 @@ async function openScanner(manual){
   setScanMode(scanLive);phRun++;if(!liveKeep){LTR=null;resetList()}
   $('#scan').hidden=false;$('#scRes').hidden=true;$('#scDone').hidden=true;$('#scCands').innerHTML='';$('#scState').innerHTML='';$('#scStrip').hidden=true;
   if(manual){showResult('',null);$('#scFix').open=true;setTimeout(()=>$('#scNum').focus(),50);return}
-  const me=phRun;await startCam();if(me!==phRun){if($('#scan').hidden||!$('#scDone').hidden||!$('#scRes').hidden)stopCam();return} // inzwischen Fotos gewählt oder geschlossen
+  const me=phRun;await startCam();if(me!==phRun||picking){if(picking||$('#scan').hidden||!$('#scDone').hidden||!$('#scRes').hidden)stopCam();return} // inzwischen Fotos gewählt oder geschlossen
   if(scanLive&&stream&&!$('#scan').hidden&&$('#scRes').hidden)startLive();
 }
 function stopCam(){stopLive();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
@@ -2519,9 +2519,9 @@ async function findCardsRun(keep){
 const scanTarget='binder';
 /* ---------- Live-Scan: mehrere Karten gleichzeitig (live.js, vision.js, live-worker.js) ---------- */
 let scanLive=LS.get('pb30.scanlive',false)===true,liveKeep=false;
-let LTR=null,LI=[],PHF=[],PHT=[],phRun=0,phBad=0; // Verfolgung des laufenden Durchgangs, Liste nach „Fertig“
+let LTR=null,LI=[],PHF=[],PHT=[],phRun=0,phBad=0,picking=false; // Verfolgung des laufenden Durchgangs, Liste nach „Fertig“
 // PHF: Karten aus Fotos, PHT: Vorschaubilder dazu, phRun: Nummer der laufenden Auswertung (hochzählen = abbrechen)
-function resetList(){LI=[];PHF=[];PHT=[];phBad=0;phRun++}
+function resetList(){for(const x of PHT)URL.revokeObjectURL(x.url);LI=[];PHF=[];PHT=[];phBad=0;phRun++}
 const LJ=new Map(); // Karten-ID → {j} | {err,at} | {p}
 const LIVE_FILES={worker:'live-worker.js?v=3',vision:'vision.js?v=2',ocr:'ocr.js?v=1',index:'cards.idx?v=1',extra:'https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder/data/cards-new.idx',
   ort:ORT,models:MODELS};
@@ -2529,10 +2529,12 @@ function setScanMode(on,save){
   scanLive=!!on;if(save)LS.set('pb30.scanlive',scanLive);$('#scan').classList.toggle('live',scanLive);
   document.querySelectorAll('.smode button').forEach(b=>{const x=(b.dataset.sm==='live')===scanLive;b.classList.toggle('on',x);b.setAttribute('aria-checked',x)});
 }
+// bei vielen Karten kommen die Daten Schlag auf Schlag: Liste gesammelt neu zeichnen
+let lsT=0;function liveListSoon(){if(!lsT)lsT=setTimeout(()=>{lsT=0;if(!$('#scDone').hidden&&LI.length&&$('#scDoneFoot').querySelector('[data-ladd]'))renderLiveList(true)},200)}
 // Kartendaten mit Preis holen, jede Karte nur einmal; nach einem Fehler frühestens nach 4 s erneut
 function liveNeed(id){
   const e=LJ.get(id);if(e&&(e.j||e.p||Date.now()-e.at<4000))return e&&e.p||null;if(!KR.test(id))return null;
-  const p=fetch(TD+'cards/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.id||!j.name)throw 0;LJ.set(id,{j})}).catch(()=>{LJ.set(id,{err:1,at:Date.now()})}).then(()=>{if(!$('#scDone').hidden&&LI.length)renderLiveList(true)});
+  const p=fetch(TD+'cards/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.id||!j.name)throw 0;LJ.set(id,{j})}).catch(()=>{LJ.set(id,{err:1,at:Date.now()})}).then(liveListSoon);
   LJ.set(id,{p});return p;
 }
 function liveInfo(id){
@@ -2611,10 +2613,15 @@ function photoThumb(src,cards){
   const k=Math.min(1,1000/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
   const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,0,0,c.width,c.height);g.lineJoin='round';
   for(const x of cards){g.beginPath();x.q.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0]*c.width,p[1]*c.height));g.closePath();g.lineWidth=14;g.strokeStyle='#0c0d12cc';g.stroke();g.lineWidth=8;g.strokeStyle='#f2c14e';g.stroke()}
-  return c.toDataURL('image/jpeg',.8);
+  return new Promise(res=>c.toBlob(b=>{c.width=c.height=0;res(b?URL.createObjectURL(b):'')},'image/jpeg',.8));
 }
 async function scanPhotos(files){
   if(!files.length)return;
+  // viele Fotos dauern Minuten: Bildschirm so lange anlassen
+  const wl=navigator.wakeLock?navigator.wakeLock.request('screen').catch(()=>null):null;
+  try{await readPhotos(files)}finally{if(wl)wl.then(l=>l&&l.release()).catch(()=>{})}
+}
+async function readPhotos(files){
   stopCam();document.querySelectorAll('.campre').forEach(x=>x.remove());
   phBad=0;const me=++phRun,alive=()=>me===phRun&&!$('#scan').hidden,fresh=!PHT.length&&!LI.length&&!(LTR&&LTR.found().length);let msg='',i=0,sum=0;
   const show=t=>{if(!alive())return;if(t!=null)msg=t;const e=$('#phStat');if(e)e.textContent=msg||(files.length>1?`Foto ${Math.min(i+1,files.length)} von ${files.length}`:'Karten werden erkannt')+(sum?` · ${sum} Karte${sum>1?'n':''} erkannt`:'')+' …'};
@@ -2633,7 +2640,8 @@ async function scanPhotos(files){
     msg='';
     // einzelnes Foto ohne erkanntes Motiv: wie bisher die Kartennummer lesen
     if(!cards.length&&files.length===1&&fresh){PBLive.rest();capture(c);return}
-    PHT.push({url:photoThumb(c,cards),n:cards.length});c.width=c.height=0;sum+=cards.length;
+    const url=await photoThumb(c,cards);if(!alive()){URL.revokeObjectURL(url);return}
+    PHT.push({url,n:cards.length});c.width=c.height=0;sum+=cards.length;
     for(const x of cards){
       // sichere Treffer der gleichen Karte zusammenzählen, unsichere einzeln: jede kann aus einem anderen Set stammen
       const o=x.sure&&PHF.find(f=>f.sure&&f.id===x.id);
@@ -2658,7 +2666,7 @@ function liveListClick(e){
   else if(b=q('[data-lq]')){const [ix,d]=b.dataset.lq.split(':').map(Number),x=LI[ix];x.q=Math.max(1,Math.min(99,x.q+d));x.qEdit=true;renderLiveList(true)}
   else if(q('[data-lmore]')){liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}
   else if(b=q('[data-ph]')){const x=PHT[+b.dataset.ph];x.big=!x.big;b.classList.toggle('big',x.big);b.scrollIntoView({block:'nearest',inline:'start'});scrlSync()}
-  else if(q('[data-phstop]')){phRun++;PBLive&&PBLive.rest();if(PHT.length||LI.length)openLiveList();else{liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}}
+  else if(q('[data-phstop]')){phRun++;if(window.PBLive)PBLive.rest();if(PHT.length||LI.length)openLiveList();else{liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}}
   else if(q('[data-lnone]')){resetList();LTR=null;scanSession.length?finishScan():closeScanner()}
   else if(q('[data-ladd]')){
     const add=LI.filter(x=>x.on&&liveJ(x));if(!add.length)return;haptic(12);
@@ -2975,7 +2983,12 @@ function bind(){
   $('#scDone').addEventListener('click',liveListClick);
   $('#scDone').addEventListener('change',e=>{const a=e.target.closest('[data-la]');if(a)liveSwap(+a.dataset.la,a.value)});
   $('#scShoot').onclick=()=>capture('video');
-  $('#scFile').onchange=e=>{const l=[...e.target.files||[]];e.target.value='';scanPhotos(l)};
+  // Solange die Fotoauswahl offen ist, bleibt die Kamera aus; bei Abbruch geht sie wieder an
+  $('#scFile').onclick=()=>{picking=true;stopCam()};
+  $('#scFile').oncancel=()=>{if(!picking)return;picking=false;
+    if($('#scan').hidden||!$('#scRes').hidden||!$('#scDone').hidden||$('.campre'))return;
+    liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})};
+  $('#scFile').onchange=e=>{picking=false;const l=[...e.target.files||[]];e.target.value='';scanPhotos(l)};
   $('#scAgain').onclick=()=>openScanner(false);
   $('#scFind').onclick=()=>findCards(false);
   $('#scState').addEventListener('click',e=>{const b=e.target.closest('[data-hit]');if(!b)return;const h=lastHits[+b.dataset.hit];$('#scCode').value=h.code;$('#scNum').value=h.num;$('#scTot').value=h.tot;findCards(true)});
