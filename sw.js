@@ -1,6 +1,6 @@
 // Offline-Start: App-Dateien zuerst aus dem Netz, bei fehlender Verbindung aus dem Cache.
 // Kartenbilder übernimmt der normale Browser-Cache.
-const APP = 'pb30-app-v69';
+const APP = 'pb30-app-v70';
 // Texterkennung (vendor/, 27 MB): Ordner tragen die Version im Namen, daher einmal laden und behalten
 const LIB = 'pb30-lib-1';
 
