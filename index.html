@@ -1512,7 +1512,7 @@ function enterSet(sid){
 function leaveSet(){
   CTX.clear();if(!HOME)return;const h=HOME,was=away();HOME=null;useCtx(h);
   if(h.rebuild)rebuildCur();else if(h.refresh)CARDS.forEach((c,i)=>refreshSlot(i));
-  if(h.rebuild||h.refresh)updStats();
+  if(h.rebuild||h.refresh){updStats();if(LV)renderLV()}
   if(was)goPage(h.page,false);
 }
 function withSet(sid,fn){const o={CUR,CARDS,PAGES,POS},x=ctxOf(sid);if(!x)return null;useCtx(x);try{return fn()}finally{useCtx(o)}}
@@ -1798,7 +1798,7 @@ function emptyLV(q){
   return '<div class="empty"><b>Keine Karten</b></div>';
 }
 function renderLV(){
-  if(!LV)return;
+  if(!LV)return;if(away()){HOME.refresh=true;return} // gehört zum Binder dahinter, nicht zum Set der offenen Karte
   const q=$('#q').value.trim().toLowerCase();
   let rows=CARDS.map((c,i)=>({c,i}));
   if(LV==='have')rows=rows.filter(r=>has(r.c.k));
