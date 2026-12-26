@@ -81,8 +81,9 @@
   /* ---------- Ablauf ---------- */
   let eye = null, eyeReady = null, reader = null, readerReady = null, run = null;
   function warmUp(api) {
-    if (eyeReady) return eyeReady;
-    eye = client(api.files.worker); eye.progress(p => api.status(`Kartenbilder werden geladen … ${p} %`));
+    const tell = p => api.status(`Kartenbilder werden geladen … ${p} %`);
+    if (eyeReady) { eye.progress(tell); return eyeReady; }
+    eye = client(api.files.worker); eye.progress(tell);
     eyeReady = eye.ask('init', { vision: api.files.vision, index: api.files.index, extra: api.files.extra });
     eyeReady.catch(() => { eye.stop(); eye = eyeReady = null; });
     return eyeReady;
@@ -140,22 +141,52 @@
   }
   // Nummer lesen lohnt sich nur bei gleichem Motiv und ausreichend großer Karte
   const needsRead = (t, k) => t.ok && !t.read && t.cands.length > 1 && wid(t.q) / k > 400 && (t.tries < 4 || wid(t.q) / k > t.readAt * 1.25);
+  // Streifen mit der Kartennummer aus dem Bild schneiden, lesen und unter den Kandidaten suchen
+  async function numberAt(api, g, W, H, q, cands) {
+    const low = [0, 1].map(i => [q[i][0] + (q[3 - i][0] - q[i][0]) * V0, q[i][1] + (q[3 - i][1] - q[i][1]) * V0]);
+    const all = [...low, q[2], q[3]], xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+    const x = Math.max(0, Math.floor(Math.min(...xs)) - 4), y = Math.max(0, Math.floor(Math.min(...ys)) - 4);
+    const w = Math.min(W, Math.ceil(Math.max(...xs)) + 4) - x, h = Math.min(H, Math.ceil(Math.max(...ys)) + 4) - y;
+    if (w < 12 || h < 12 || Math.max(w, h) < 100) return null;
+    const d = g.getImageData(x, y, w, h);
+    await warmReader(api);
+    const r = await reader.ask('ocr', { buf: d.data.buffer, w, h, q: q.map(p => [p[0] - x, p[1] - y]), v0: V0, v1: V1, cw: Math.round(wid(q)) }, [d.data.buffer]);
+    return api.match(r.lines, r.w, r.h, cands);
+  }
   async function readNumber(me, t, full, fg, up) {
     me.reading = true;
     try {
       const px = wid(t.q) * up; if (px > (t.readAt || 0) * 1.25) { t.tries = 0; t.readAt = px; } t.tries++; // näher dran: neue Versuche
-      const q = t.q.map(p => [p[0] * up, p[1] * up]), low = [0, 1].map(i => [q[i][0] + (q[3 - i][0] - q[i][0]) * V0, q[i][1] + (q[3 - i][1] - q[i][1]) * V0]);
-      const all = [...low, q[2], q[3]], xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-      const x = Math.max(0, Math.floor(Math.min(...xs)) - 4), y = Math.max(0, Math.floor(Math.min(...ys)) - 4);
-      const w = Math.min(full.width, Math.ceil(Math.max(...xs)) + 4) - x, h = Math.min(full.height, Math.ceil(Math.max(...ys)) + 4) - y;
-      if (w < 100 || h < 12) return;
-      const d = fg.getImageData(x, y, w, h);
-      await warmReader(me.api);
-      const r = await reader.ask('ocr', { buf: d.data.buffer, w, h, q: q.map(p => [p[0] - x, p[1] - y]), v0: V0, v1: V1, cw: Math.round(wid(q)) }, [d.data.buffer]);
-      const id = await me.api.match(r.lines, r.w, r.h, t.cands);
+      const id = await numberAt(me.api, fg, full.width, full.height, t.q.map(p => [p[0] * up, p[1] * up]), t.cands);
       if (id && run === me) me.tr.setRead(t, id);
     } catch (e) { t.tries = 99; t.readAt = Infinity; } finally { me.reading = false; }
   }
+
+  /* ---------- Fotos aus der Mediathek: ein Standbild auswerten ---------- */
+  // src: Canvas mit dem Foto. Ergebnis: Karten mit Eckpunkten (0..1), beste Kandidaten zuerst
+  async function photo(api, src, alive = () => true) {
+    const pixels = max => {
+      const k = Math.min(1, max / Math.max(src.width, src.height)), c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
+      const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height); c.width = c.height = 0; return d;
+    };
+    await warmUp(api); if (!alive()) return [];
+    const px = pixels(2560), W = px.width, H = px.height, k = src.width / W;
+    const r = await eye.ask('photo', { buf: px.data.buffer, w: W, h: H }, [px.data.buffer]), g = src.getContext('2d'), out = [];
+    // von oben nach unten, innerhalb einer Reihe von links nach rechts
+    const row = c => mid(c.q)[1], h = c => len(c.q[0], c.q[3]); r.cards.sort((a, b) => Math.abs(row(a) - row(b)) < Math.min(h(a), h(b)) * 0.5 ? mid(a.q)[0] - mid(b.q)[0] : row(a) - row(b));
+    for (const c of r.cards) {
+      const cands = c.m.map(x => x.id); let id = cands[0], sure = cands.length < 2;
+      if (!sure && wid(c.q) * k > 280 && alive()) { // gleiches Motiv in mehreren Sets: Nummer lesen
+        const hit = await numberAt(api, g, src.width, src.height, c.q.map(p => [p[0] * k, p[1] * k]), cands).catch(() => null); if (hit) { id = hit; sure = true; }
+      }
+      if (!alive()) return [];
+      out.push({ id, sure, cands, q: c.q.map(p => [p[0] / W, p[1] / H]) });
+    }
+    return out;
+  }
+  // Lesemodell nach den Fotos wieder freigeben
+  function rest() { if (reader && !run) { reader.stop(); reader = readerReady = null; } }
 
   /* ---------- Zeichnung über dem Kamerabild ---------- */
   function pill(g, x, y, s, big, tone) {
@@ -184,5 +215,5 @@
     }
     g.globalAlpha = 1;
   }
-  window.PBLive = { start, stop, tracker, active: () => !!run };
+  window.PBLive = { start, stop, photo, rest, tracker, active: () => !!run };
 })();

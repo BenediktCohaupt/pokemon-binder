@@ -23,6 +23,7 @@ const JOBS = {
   scan(m) {
     return { cards: PBVision.scan(ix, { data: new Uint8ClampedArray(m.buf), width: m.w, height: m.h }, { side: m.side, hints: m.hints }) };
   },
+  photo(m) { return { cards: PBVision.photo(ix, { data: new Uint8ClampedArray(m.buf), width: m.w, height: m.h }) }; },
   async ocrInit(m) {
     importScripts(m.ort + 'ort.wasm.min.js', m.vision, m.ocr);
     ort.env.wasm.wasmPaths = m.ort; ort.env.wasm.numThreads = 1;
