@@ -28,7 +28,7 @@
     function decide(t) {
       const l = rank(t); t.cands = l.map(x => x.id);
       if (t.read && t.votes.has(t.read)) { t.id = t.read; t.sure = true; return; }
-      const known = l.find(x => read.has(x.id)); // dieselbe Karte vorher schon eindeutig gelesen
+      const known = l.find(x => read.has(x.id)); // vorher schon gelesene Karte ist die beste Vermutung, bleibt aber unsicher
       t.id = (known || l[0]).id; t.sure = l.length < 2;
     }
     function update(cards, now) {
@@ -61,7 +61,11 @@
     const visible = now => tracks.filter(t => now - t.at < lost);
     function found() {
       const out = [];
-      for (const [id, l] of peaks) { const ts = l.filter(t => t.id === id); if (ts.length) out.push({ id, q: ts.length, sure: ts.every(t => t.sure) || read.has(id), cands: ts[0].cands, ts, key: Math.min(...ts.map(t => t.key)) }); }
+      for (const [id, l] of peaks) { 
+        // sichere Exemplare zusammen, unsichere einzeln: jedes kann aus einem anderen Set stammen
+        const ts = l.filter(t => t.id === id), sure = ts.filter(t => t.sure), key = g => Math.min(...g.map(t => t.key));
+        for (const g of [sure, ...ts.filter(t => !t.sure).map(t => [t])]) if (g.length) out.push({ id, q: g.length, sure: g === sure, cands: g[0].cands, ts: g, key: key(g) });
+      }
       out.sort((a, b) => a.key - b.key);
       // Gleiches Motiv, einmal so und einmal so zugeordnet, aber nie nebeneinander gesehen: das ist dieselbe Karte
       for (let i = 0; i < out.length; i++) for (let j = out.length - 1; j > i; j--) {
@@ -69,7 +73,7 @@
         if (a.ts.some(t => b.ts.some(o => t.beside.has(o.key)))) continue;
         out[i] = { ...(b.sure ? b : a), key: a.key, q: Math.max(a.q, b.q), ts: a.ts.concat(b.ts) }; out.splice(j, 1);
       }
-      return out.map(({ id, q, sure, cands, key }) => ({ id, q, sure, cands, key }));
+      return out.map(({ id, q, sure, cands, key }) => ({ id, q, sure, cands, key, src: sure ? id : id + '?' + key }));
     }
     return { update, setRead, visible, found, lost: () => lost };
   }

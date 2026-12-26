@@ -2404,7 +2404,7 @@ function stopLive(){if(window.PBLive&&PBLive.active())PBLive.stop()}
 function openLiveList(){
   const found=LTR?LTR.found():[];if(!found.length)return;
   const old=new Map(LI.map(x=>[x.src,x]));stopCam();
-  LI=found.map(f=>{const o=old.get(f.id);return o?{...o,q:o.qEdit?o.q:f.q,cands:f.cands,sure:o.sure||f.sure}:{src:f.id,id:f.id,q:f.q,v:0,on:true,sure:f.sure,cands:f.cands}});
+  LI=found.map(f=>{const src=f.src,o=old.get(src);return o?{...o,q:o.qEdit?o.q:f.q,cands:f.cands,sure:o.sure||f.sure}:{src,id:f.id,q:f.q,v:0,on:true,sure:f.sure,cands:f.cands}});
   for(const x of LI)liveNeed(x.id);
   $('#scRes').hidden=true;$('#scDone').hidden=false;renderLiveList();
 }
@@ -2435,7 +2435,9 @@ function liveListClick(e){
   else if(q('[data-lnone]')){LI=[];LTR=null;scanSession.length?finishScan():closeScanner()}
   else if(q('[data-ladd]')){
     const add=LI.filter(x=>x.on&&liveJ(x));if(!add.length)return;haptic(12);
-    for(const x of add)scanSession.push(commitCard(liveJ(x),x.v,x.q));
+    // gleiche Karte und Version aus mehreren Zeilen zusammen eintragen, damit „Entfernen“ stimmt
+    const sum=new Map();for(const x of add){const key=x.id+'|'+x.v,e=sum.get(key);if(e)e.q+=x.q;else sum.set(key,{x,q:x.q})}
+    for(const e of sum.values())scanSession.push(commitCard(liveJ(e.x),e.x.v,Math.min(99,e.q)));
     LI=[];LTR=null;if(!$('#shTrade').hidden)renderTrade();if(LV)renderLV();finishScan();
   }
 }
