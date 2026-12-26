@@ -1,6 +1,6 @@
 # Sicherheitsanforderungen (Auszug aus den Produktanforderungen)
 
-Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Sie spricht nur fremde, öffentliche Dienste an: TCGdex (Karten, Preise), TCGPlayer-CDN und pokemontcg.io (Bilder), open.er-api.com (Dollarkurs), jsdelivr (Texterkennung) und – optional – die GitHub-API zur Synchronisierung.
+Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Sie spricht nur fremde, öffentliche Dienste an: TCGdex (Karten, Preise), TCGPlayer-CDN und pokemontcg.io (Bilder), open.er-api.com (Dollarkurs) und – optional – die GitHub-API zur Synchronisierung. Die Texterkennung liegt unverändert aus npm im Ordner `vendor/`; Skripte von fremden Servern werden nicht geladen.
 
 ## 1. Begrenzung von Anfragen (Rate Limiting)
 - Alle ausgehenden API-Aufrufe laufen über einen Begrenzer: TCGdex max. 20/s, GitHub max. 5/s, Wechselkurs max. 2 pro 10 s.
@@ -20,10 +20,13 @@ Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Si
 ## 3. Keine Schlüssel im Code
 - Im Quellcode und in der Git-Historie stehen keine API-Schlüssel oder Tokens (geprüft am 17.12.2026).
 - Der GitHub-Token wird nur von der Nutzerin bzw. dem Nutzer eingetragen und ausschließlich im lokalen Speicher des Geräts abgelegt; er ist nicht Teil der Sicherung und wird nie hochgeladen.
-- Empfohlen: Fine-grained Token nur für ein Repository, nur „Contents: Read and write“, mit Ablaufdatum; Sync-Daten in einem eigenen privaten Repository.
+- Empfohlen: Fine-grained Token nur für ein Repository, nur „Contents: Read and write“, mit Ablaufdatum.
+- Die Sync-Daten liegen im eigenen privaten Repository `pokemon-binder-daten`. Der Token gilt nur dafür und kann die App nicht verändern. In das öffentliche App-Repository schreibt die App keine Sync-Daten mehr.
+- Alle Apps unter `benediktcohaupt.github.io` teilen sich den Browser-Speicher. Der Service Worker räumt deshalb nur Caches mit dem Präfix `pb30-` auf.
 
 ## Prüfliste vor jeder Änderung
 - [ ] Neue Anfrage an einen Dienst? → im Begrenzer (`RL`) und in der Content-Security-Policy eintragen.
 - [ ] Neues gespeichertes Feld? → in `cleanS`/`cleanP` aufnehmen und begrenzen.
 - [ ] Neue Anzeige von fremden Texten? → `esc()` verwenden, Bildadressen über `okImg()`.
+- [ ] Neue Bibliothek? → mit fester Version nach `vendor/`, nicht von einem CDN laden.
 - [ ] Kein Schlüssel, Token oder Passwort im Code.
