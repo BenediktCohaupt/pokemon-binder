@@ -716,9 +716,12 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;background-rep
 .money span{font-size:12px}.money b{font-size:15px;font-weight:650;letter-spacing:-.02em}
 .money button.on{background:var(--tint);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .daybar{background:var(--glass);border:0;border-radius:var(--r2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-/* ---- Schwebende Leiste ---- */
-.tabbar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));max-width:440px;margin:0 auto;
-  height:64px;padding:0 6px;align-items:center;border:0;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff17,0 10px 30px #0009}
+/* ---- Schwebende Leiste ----
+   --tbh = Platz, den die Leiste unten belegt. Bewusst nur in CSS gerechnet: Nach Kamera oder Fotoauswahl meldet das iPhone
+   kurz falsche Maße, ein per JS gemessener Wert blieb dann zu klein und die Leiste lag über der Seitennavigation. */
+:root{--tbs:64px;--tbb:max(10px,calc(env(safe-area-inset-bottom) - 8px));--tbh:calc(var(--tbs) + var(--tbb))}
+.tabbar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:var(--tbb);max-width:440px;margin:0 auto;
+  height:var(--tbs);padding:0 6px;align-items:center;border:0;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff17,0 10px 30px #0009}
 .tb{min-height:52px;gap:4px;border-radius:26px;position:relative;z-index:1}.tb svg{width:23px;height:23px}.tb small{font-size:10.5px;font-weight:600}
 .tb.tbscan .sc{width:54px;height:54px;margin:0;box-shadow:0 4px 16px #f2c14e40}.tb.tbscan .sc svg{width:27px;height:27px}
 .tabbar .tbi{top:6px;height:52px;border-radius:26px;background:#ffffff14}
@@ -2785,7 +2788,7 @@ function bindGestures(){
 }
 function bind(){
   bindGestures();
-  const tbh=()=>{document.documentElement.style.setProperty('--tbh',Math.max(64,Math.round(document.documentElement.clientHeight-$('.tabbar').getBoundingClientRect().top))+'px');document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};tbh();addEventListener('resize',tbh);setTimeout(tbh,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
+  const hdr=()=>{document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};hdr();addEventListener('resize',hdr);setTimeout(hdr,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
   // kein Zoomen per Doppeltipp oder Zwei-Finger-Geste (iOS ignoriert user-scalable=no)
   ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
   const tr=$('#track');
