@@ -2666,7 +2666,7 @@ function liveListClick(e){
   else if(b=q('[data-lq]')){const [ix,d]=b.dataset.lq.split(':').map(Number),x=LI[ix];x.q=Math.max(1,Math.min(99,x.q+d));x.qEdit=true;renderLiveList(true)}
   else if(q('[data-lmore]')){liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}
   else if(b=q('[data-ph]')){const x=PHT[+b.dataset.ph];x.big=!x.big;b.classList.toggle('big',x.big);b.scrollIntoView({block:'nearest',inline:'start'});scrlSync()}
-  else if(q('[data-phstop]')){phRun++;PBLive&&PBLive.rest();if(PHT.length||LI.length)openLiveList();else{liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}}
+  else if(q('[data-phstop]')){phRun++;if(window.PBLive)PBLive.rest();if(PHT.length||LI.length)openLiveList();else{liveKeep=true;openScanner(false).finally(()=>{liveKeep=false})}}
   else if(q('[data-lnone]')){resetList();LTR=null;scanSession.length?finishScan():closeScanner()}
   else if(q('[data-ladd]')){
     const add=LI.filter(x=>x.on&&liveJ(x));if(!add.length)return;haptic(12);
