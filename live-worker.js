@@ -24,7 +24,7 @@ const JOBS = {
     return { cards: PBVision.scan(ix, { data: new Uint8ClampedArray(m.buf), width: m.w, height: m.h }, { side: m.side, hints: m.hints }) };
   },
   async ocrInit(m) {
-    importScripts(m.ort + 'ort.min.js', m.vision, m.ocr);
+    importScripts(m.ort + 'ort.wasm.min.js', m.vision, m.ocr);
     ort.env.wasm.wasmPaths = m.ort; ort.env.wasm.numThreads = 1;
     ocr = PBOCR.create(ort, {
       fetchModel: async k => new Uint8Array(await bytes(m.models + (k === 'det' ? 'ch_PP-OCRv4_det_infer.onnx' : 'ch_PP-OCRv4_rec_infer.onnx'))),

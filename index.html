@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com https://cdn.jsdelivr.net; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
@@ -382,7 +382,7 @@ h3{font-size:15px;margin:18px 0 4px}
       <div class="fld"><label for="sOwner">GitHub-Benutzername</label><input id="sOwner" maxlength="39" autocomplete="off" autocapitalize="off"><p class="fhint" id="hOwner"></p></div>
       <div class="fld"><label for="sRepo">Repository</label><input id="sRepo" maxlength="100" autocomplete="off" autocapitalize="off"><p class="fhint" id="hRepo"></p></div>
       <div class="fld"><label for="sTok">Zugangsschlüssel (Fine-grained Token)</label><input id="sTok" type="password" maxlength="255" spellcheck="false" autocomplete="off" placeholder="github_pat_…"><p class="fhint" id="hTok"></p></div>
-      <p class="hlp">Token nur für dieses eine Repository, Berechtigung „Contents: Read and write“, mit Ablaufdatum. Er bleibt nur auf diesem Gerät gespeichert und steht nie im Code. Tipp: Für die Sync-Daten ein eigenes <b>privates</b> Repository nehmen – das App-Repository ist öffentlich.</p>
+      <p class="hlp">Deine Sammlung liegt in einem eigenen <b>privaten</b> Repository. Der Token gilt nur dafür: Berechtigung „Contents: Read and write“, mit Ablaufdatum. Er bleibt nur auf diesem Gerät gespeichert.</p>
       </details>
       <div class="btns"><button class="ib gold" id="sSave">Verbinden</button><button class="ib" id="sSync">Synchronisieren</button></div><p class="why" id="sWhy"></p>
       <div class="dz" id="sOffBox"><button class="ib danger hold" id="sOff">Halten: Trennen</button><p class="why">Danach speichert die App nur noch auf diesem Gerät.</p></div>
@@ -1981,6 +1981,11 @@ async function refreshPrices(){
 /* ---------- GitHub sync ---------- */
 const connected=()=>!!(CFG.owner&&CFG.repo&&CFG.token);
 const BR='sync';
+// Die Sammlung gehört in ein eigenes privates Repository. Zeigt die Verbindung noch auf das öffentliche App-Repository,
+// wird dort nur noch gelesen; Änderungen bleiben in „dirty“ gemerkt und kommen nach dem Umstellen mit.
+const APPREPO='pokemon-binder',DATREPO='pokemon-binder-daten';
+const oldRepo=()=>connected()&&String(CFG.repo).toLowerCase()===APPREPO;
+const oldHint=()=>syncUI('err','Sync pausiert, bitte auf das private Repository umstellen');
 function syncUI(state,msg){
   const d=$('#syncDot'),was=d.classList.contains('ok');d.className='dot '+(state||'');
   if(state==='ok'&&!was){void d.offsetWidth;d.classList.add('pulse')}
@@ -2022,7 +2027,7 @@ async function writeFile(name,obj,prevSha,msg){
   const e=new Error(ghErr(r.status));e.status=r.status;throw e;
 }
 let pushT=null,pushing=false,again=false;
-function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}syncUI('busy','Ungespeichert …');clearTimeout(pushT);pushT=setTimeout(pushState,1500)}
+function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}if(oldRepo()){oldHint();return}syncUI('busy','Ungespeichert …');clearTimeout(pushT);pushT=setTimeout(pushState,1500)}
 function mergeRemote(remote){
   const m=migrateS(JSON.parse(JSON.stringify(remote||{})));
   for(const k of dirty){
@@ -2052,11 +2057,15 @@ async function pullState(){
       for(const sid in R.s){const a=P.s[sid],b=R.s[sid];if(!a||!a.updated||(b.updated&&b.updated>a.updated)){P.s[sid]=b;ch=true}}
       P.x={...(R.x||{}),...P.x};if(!P.usdEur||(R.updated&&(!P.updated||R.updated>P.updated))){P.usdEur=R.usdEur||P.usdEur;P.updated=R.updated||P.updated}
       if(ch){LS.set('pb30.prices',P);updStats()}}
-    if(dirty.size||!f)await pushState();else syncUI('ok','Synchronisiert');
+    if(oldRepo())return oldHint();
+    // Ein leeres Gerät legt keinen leeren Stand an, sonst würde er die Sammlung der anderen Geräte ersetzen
+    const empty=!f&&!Object.keys(S.t).length&&!Object.values(S.b).some(b=>Object.keys(b.h).length||Object.keys(b.d).length);
+    if(empty)dirty.clear();
+    if(!empty&&(dirty.size||!f))await pushState();else syncUI('ok','Synchronisiert');
   }catch(e){syncUI('err',e.message)}
 }
 async function pushState(){
-  if(!connected())return;
+  if(!connected()||oldRepo())return;
   if(pushing){again=true;return}
   pushing=true;const sending=new Set(dirty);dirty.clear();saveLocal();
   syncUI('busy','Speichere …');
@@ -2078,7 +2087,7 @@ async function pushState(){
   finally{pushing=false;if(again){again=false;pushState()}}
 }
 async function pushPrices(){
-  if(!connected()||!P)return;
+  if(!connected()||oldRepo()||!P)return;
   try{
     await ensureBranch();
     if(!sha.prices){const f=await readFile('prices.json');sha.prices=f?f.sha:null}
@@ -2103,10 +2112,10 @@ function ghErr(st){
 function valCfg(){
   const o=$('#sOwner').value.trim(),r=$('#sRepo').value.trim(),t=$('#sTok').value.trim();
   const ho=!o?'':!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(o)?'Nur Buchstaben, Ziffern und Bindestrich – so wie in deiner GitHub-Adresse github.com/name.':'';
-  const hr=!r?'':r.includes('/')?'Nur den Namen des Repositorys eintragen, ohne Benutzername und Schrägstrich – z. B. „pokemon-binder“.':!/^[A-Za-z0-9._-]+$/.test(r)?'Erlaubt sind Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.':'';
+  const hr=!r?'':r.includes('/')?'Nur den Namen des Repositorys eintragen, ohne Benutzername und Schrägstrich – z. B. „pokemon-binder-daten“.':r.toLowerCase()===APPREPO?'Das ist das öffentliche Repository der App. Nimm das private „pokemon-binder-daten“.':!/^[A-Za-z0-9._-]+$/.test(r)?'Erlaubt sind Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.':'';
   const ht=!t?'':/^https?:/.test(t)?'Das ist eine Adresse. Kopiere den Token selbst – er beginnt mit „github_pat_“.':!/^(github_pat_|ghp_)/.test(t)?'Ein Token beginnt mit „github_pat_“ (oder „ghp_“). Prüfe, ob er vollständig kopiert ist.':t.length<36?'Der Token wirkt zu kurz – wahrscheinlich nicht vollständig kopiert.':'';
   $('#hOwner').textContent=ho;$('#hRepo').textContent=hr;$('#hTok').textContent=ht;
-  const ok=o&&r&&t&&!ho&&!hr&&!ht,con=connected();
+  const ok=o&&r&&t&&!ho&&!hr&&!ht,con=connected()&&!oldRepo();
   $('#sSave').disabled=!ok;$('#sSave').classList.toggle('gold',!con);
   const box=$('#sCfgBox');if(box&&!box.dataset.touched)box.open=!con;
   $('#sSync').disabled=!con;$('#sOffBox').hidden=!con;
@@ -2117,8 +2126,8 @@ function fillSettings(){
   $('#sKa').checked=!!B().ka;$('#sKaN').textContent=setName(CUR);
   const gp=location.hostname.endsWith('.github.io');
   $('#sOwner').value=CFG.owner||(gp?location.hostname.split('.')[0]:'');
-  $('#sRepo').value=CFG.repo||(gp?location.pathname.split('/').filter(Boolean)[0]||'':'');
-  $('#sTok').value=CFG.token||'';
+  $('#sRepo').value=CFG.repo&&CFG.repo.toLowerCase()!==APPREPO?CFG.repo:DATREPO;
+  $('#sTok').value=oldRepo()?'':CFG.token||'';
   document.querySelectorAll('input[name=src]').forEach(r=>r.checked=r.value===SRC);
   syncUI($('#syncDot').className.replace('dot','').trim(),$('#syncTxt').textContent);
   valCfg();
@@ -2333,7 +2342,8 @@ function toPixels(src,sx,sy,sw,sh,max){
   const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(src,sx,sy,sw,sh,0,0,W,H);
   return {canvas:c,img:g.getImageData(0,0,W,H)};
 }
-const ORT_V='1.20.1',MODELS='https://cdn.jsdelivr.net/npm/@gutenye/ocr-models@1.4.2/assets/';
+// Texterkennung liegt mit im Repository (unverändert aus npm), es wird kein Skript von fremden Servern geladen
+const ORT=new URL('vendor/ort-1.20.1/',location.href).href,MODELS=new URL('vendor/ocr-models-1.4.2/',location.href).href;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Texterkennung nicht ladbar – Internet prüfen'));document.head.appendChild(s)})}
 async function fetchBytes(url,label,st){
   const r=await fetch(url);if(!r.ok)throw new Error('Modell nicht ladbar');
@@ -2347,9 +2357,9 @@ let OCR=null;
 async function loadOCR(st){
   if(OCR)return OCR;
   st('Texterkennung wird geladen (nur beim ersten Mal, ca. 25 MB) …');
-  if(!window.ort)await loadScript(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_V}/dist/ort.min.js`);
+  if(!window.ort)await loadScript(ORT+'ort.wasm.min.js');
   if(!window.PBOCR)await loadScript('ocr.js?v=1');
-  ort.env.wasm.wasmPaths=`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_V}/dist/`;
+  ort.env.wasm.wasmPaths=ORT;
   ort.env.wasm.numThreads=1;
   OCR=PBOCR.create(ort,{
     fetchModel:k=>fetchBytes(MODELS+(k==='det'?'ch_PP-OCRv4_det_infer.onnx':'ch_PP-OCRv4_rec_infer.onnx'),k==='det'?'Lade Erkennungsmodell':'Lade Lesemodell',st),
@@ -2496,8 +2506,8 @@ const scanTarget='binder';
 let scanLive=LS.get('pb30.scanlive',false)===true,liveKeep=false;
 let LTR=null,LI=[]; // Verfolgung des laufenden Durchgangs, Liste nach „Fertig“
 const LJ=new Map(); // Karten-ID → {j} | {err,at} | {p}
-const LIVE_FILES={worker:'live-worker.js?v=1',vision:'vision.js?v=1',ocr:'ocr.js?v=1',index:'cards.idx?v=1',extra:'https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder/data/cards-new.idx',
-  ort:`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_V}/dist/`,models:MODELS};
+const LIVE_FILES={worker:'live-worker.js?v=2',vision:'vision.js?v=1',ocr:'ocr.js?v=1',index:'cards.idx?v=1',extra:'https://raw.githubusercontent.com/BenediktCohaupt/pokemon-binder/data/cards-new.idx',
+  ort:ORT,models:MODELS};
 function setScanMode(on,save){
   scanLive=!!on;if(save)LS.set('pb30.scanlive',scanLive);$('#scan').classList.toggle('live',scanLive);
   document.querySelectorAll('.smode button').forEach(b=>{const x=(b.dataset.sm==='live')===scanLive;b.classList.toggle('on',x);b.setAttribute('aria-checked',x)});
@@ -2903,7 +2913,7 @@ function bind(){
   $('#sSave').onclick=async()=>{
     CFG={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sTok').value.trim()};
     if(!connected()){toast('Bitte Benutzername, Repository und Token ausfüllen');return}
-    LS.set('pb30.cfg',CFG);valCfg();await pullState();
+    sha={state:null,prices:null};LS.set('pb30.cfg',CFG);valCfg();await pullState();
     if($('#syncDot').classList.contains('ok'))toast('Verbunden – dein Binder wird jetzt synchronisiert');
   };
   let lastSync=0;$('#sSync').onclick=()=>{if(!connected())return toast('Erst verbinden');if(Date.now()-lastSync<5000)return toast('Läuft schon – kurz warten.');lastSync=Date.now();pullState()};
@@ -2961,6 +2971,7 @@ async function start(){
   if(mig30())toast('30th-Binder umgebaut: jede Karte einmal, die MEP-Promos liegen jetzt im Promo-Set');
   await openSet(want===SET30||S.b[want]?want:SET30);
   if(connected())pulling=pullState();else syncUI('','Nur lokal');
+  if(oldRepo())setTimeout(()=>toastAct('Sync pausiert: bitte auf das private Repository umstellen','Einrichten',()=>$('#bSet').click(),9000),1500);
   loadTCGP();
   setTimeout(async()=>{
     if(CUR===SET30)await resolveIds(false);
