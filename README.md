@@ -12,6 +12,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
 - Packs öffnen (Reiter „Packs“): Set wählen, Packung oben aufreißen, Karten durchtippen, am Ende Übersicht mit Preisen. 130 Sets von 1999 bis heute, Karten kommen mit den Ziehraten echter Packungen (Knopf „Ziehraten“ zeigt sie samt Herkunft). Rein virtuell, der Binder bleibt unverändert
+- Pack-Statistik (Balkensymbol neben der Suche im Reiter „Packs“): geöffnete Packs, Wert der gezogenen Karten, Anzahl je Seltenheit, bestes Pack, Glück gegenüber den Ziehraten, wertvollste Karten, Werte je Set. Jedes Gerät zählt für sich, der Abgleich führt die Zähler zusammen
 - Suche (Lupe oben rechts) und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
 - Großansicht: Wischen folgt der Ansicht dahinter, aus einer Liste in Listenreihenfolge (auch über Sets hinweg), aus dem Binder nach Nummer
@@ -46,7 +47,7 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 - `sw.js`, `manifest.webmanifest`, `icon-*.png` – Installation als App / Offline-Start
 - Zweig `data`: `tcgp.json` – TCGPlayer-Produkt-IDs und Marktpreise der Promo-Sets (MEP, SVP), täglich von der GitHub Action `.github/workflows/tcgp.yml` geholt, weil TCGdex neue Promos oft ohne Bild und Preis führt; dazu Preise zweiter Versionen (Normal/Holo) nach der Zuordnung in `scripts/alts.json`
 - Zweig `data`: `cards-new.idx` – Bildindex neu erschienener Karten, wöchentlich von `.github/workflows/cards-idx.yml` ergänzt
-- Im privaten Repository `pokemon-binder-daten`, Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
+- Im privaten Repository `pokemon-binder-daten`, Zweig `sync`: `state.json` (Häkchen, Duplikate und Pack-Statistik), `prices.json` (zuletzt geladene Preise)
 
 Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com, Ziehraten aus der [Sammlung im Wiki von TTS-PTCG-Pack-Simulator](https://github.com/Pepper0ni/TTS-PTCG-Pack-Simulator/wiki/Pull-rate-and-card-order-Information) und von TCGplayer. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
 
