@@ -8,6 +8,7 @@ Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Si
 - „Preise aktualisieren“ ist pro Set höchstens einmal pro Minute möglich, „Jetzt synchronisieren“ höchstens alle 5 s, Änderungen werden 1,5 s gesammelt, bevor sie hochgeladen werden.
 - Fehlende Bilder und Set-Logos werden höchstens alle 6 Stunden nachgeladen, nur für die betroffenen Karten.
 - Der Live-Scan fragt jede erkannte Karte nur einmal pro Sitzung bei TCGdex ab (gleicher Begrenzer) und lädt den ergänzenden Bildindex von GitHub einmal je App-Start.
+- Ein geöffnetes Pack fragt höchstens 10 Karten bei TCGdex ab (gleicher Begrenzer); gezogene Karten werden nicht gespeichert.
 - Kamerabilder werden nur auf dem Gerät ausgewertet (Web Worker) und nirgends hochgeladen.
 - Es gibt keine eigene API und keinen kostenpflichtigen KI-Dienst, über den Kosten entstehen könnten.
 

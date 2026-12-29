@@ -1,11 +1,11 @@
 // Offline-Start: App-Dateien zuerst aus dem Netz, bei fehlender Verbindung aus dem Cache.
 // Kartenbilder übernimmt der normale Browser-Cache.
-const APP = 'pb30-app-v74';
+const APP = 'pb30-app-v75';
 // Texterkennung (vendor/, 27 MB): Ordner tragen die Version im Namen, daher einmal laden und behalten
 const LIB = 'pb30-lib-1';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-192.png','ocr.js','live.js','live-worker.js','vision.js'].map(u => new Request(u, {cache: 'reload'}))).catch(() => {})));
+  e.waitUntil(caches.open(APP).then(c => c.addAll(['./', 'index.html', 'cards.json', 'packs.json', 'manifest.webmanifest', 'icon-192.png','ocr.js','live.js','live-worker.js','vision.js'].map(u => new Request(u, {cache: 'reload'}))).catch(() => {})));
   self.skipWaiting();
 });
 

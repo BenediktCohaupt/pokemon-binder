@@ -11,7 +11,8 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Normal/Holo wählbar, wo es unter einer Kartennummer beides gibt (POP-Serien, Non-Holo aus Themendecks, Cosmos-/Cracked-Ice-Holo), jeweils mit eigenem Preis; bei alten Sets gilt der Unlimited-Preis, nicht 1st Edition
 - „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
-- Suche und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
+- Packs öffnen (Reiter „Packs“): Set wählen, Packung oben aufreißen, Karten durchtippen, am Ende Übersicht mit Preisen. 130 Sets von 1999 bis heute, Karten kommen mit den Ziehraten echter Packungen (Knopf „Ziehraten“ zeigt sie samt Herkunft). Rein virtuell, der Binder bleibt unverändert
+- Suche (Lupe oben rechts) und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
 - Großansicht: Wischen folgt der Ansicht dahinter, aus einer Liste in Listenreihenfolge (auch über Sets hinweg), aus dem Binder nach Nummer
 - Beim ersten Öffnen der App am Tag werden die Preise aller Binder nacheinander erneuert (rund 2 Minuten im Hintergrund)
@@ -38,6 +39,7 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 ## Dateien
 - `index.html` – die App
 - `cards.json` – Kartenliste und Binderlayout
+- `packs.json` – Inhalt und Ziehraten der Packungen je Set, gebaut mit `scripts/packs.py` (dort stehen Quellen und Schreibweise). Neue Sets der laufenden Serie erscheinen von selbst mit Durchschnittsquoten, genaue Werte in `scripts/packs.py` nachtragen und das Skript ausführen
 - `live.js` (Ablauf und Anzeige), `live-worker.js` (Hintergrundrechner), `vision.js` (Karten finden und vergleichen), `ocr.js` (Kartennummer lesen) – der Scanner
 - `cards.idx` – Bildindex für den Live-Scan: 128 Zahlen je Karte (rund 21.000 Karten, 3 MB), keine Bilder; gebaut mit `scripts/cards_idx.py`
 - `vendor/` – Texterkennung: [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) 1.20.1 (nur CPU-Fassung) und [@gutenye/ocr-models](https://www.npmjs.com/package/@gutenye/ocr-models) 1.4.2 (PP-OCRv4), beide MIT-Lizenz; wird erst beim ersten Scannen geladen (rund 27 MB) und bleibt dann offline verfügbar
@@ -46,7 +48,7 @@ Ohne Token funktioniert die App auch, speichert dann aber nur auf dem jeweiligen
 - Zweig `data`: `cards-new.idx` – Bildindex neu erschienener Karten, wöchentlich von `.github/workflows/cards-idx.yml` ergänzt
 - Im privaten Repository `pokemon-binder-daten`, Zweig `sync`: `state.json` (Häkchen und Duplikate), `prices.json` (zuletzt geladene Preise)
 
-Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
+Quellen: Bilder von TCGPlayer (Ersatz: pokecottage.com), Binderreihenfolge nach pokecottage.com, Preise über api.tcgdex.net, Wechselkurs über open.er-api.com, Ziehraten aus der [Sammlung im Wiki von TTS-PTCG-Pack-Simulator](https://github.com/Pepper0ni/TTS-PTCG-Pack-Simulator/wiki/Pull-rate-and-card-order-Information) und von TCGplayer. Pokémon und alle Kartenbilder © The Pokémon Company / Nintendo; private, nicht-kommerzielle Sammelhilfe.
 
 
 ## Sicherheit
