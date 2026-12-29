@@ -860,6 +860,15 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 /* Bühne */
 .bp{position:fixed;left:0;right:0;top:0;height:var(--app-h,100dvh);z-index:55;background:radial-gradient(90% 55% at 50% 42%,#26262f,var(--bg) 78%);display:flex;flex-direction:column;opacity:0;transition:opacity .22s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .bp.on{opacity:1}
+/* Schein bei seltenen Karten: eigene Fläche über den ganzen Bildschirm, hängt nicht an der Karte. Bewusst nur Verläufe, kein blur():
+   Safari malt große Weichzeichner kachelweise, das gab beim Ziehen Streifen und Kanten. Oben läuft er in die Farbe der
+   Statusleiste aus, die das iPhone selbst zeichnet. */
+.bp::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .45s var(--ease);
+  background:linear-gradient(var(--bg),#0b0b0eb3 28px,#0b0b0e4d 64px,#0b0b0e00 110px),
+    radial-gradient(95% 60% at 0 12%,#a8a04ed9,#a8a04e00),radial-gradient(95% 60% at 100% 10%,#c07a4ed9,#c07a4e00),
+    radial-gradient(95% 55% at 0 58%,#3f8f7bd9,#3f8f7b00),radial-gradient(95% 55% at 100% 56%,#a35478d9,#a3547800),
+    radial-gradient(100% 50% at 8% 100%,#36668ed9,#36668e00),radial-gradient(100% 50% at 92% 100%,#5b4c94d9,#5b4c9400),#2b2a36}
+.bp.glow::before{opacity:1}.bp.glow .bp-i span,.bp.glow .bp-ft p,.bp.glow .bp-row .n{color:#e4e4ea}
 .bp-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 4px 16px}
 .bp-top .t{flex:1;min-width:0}.bp-top h2{margin:0;font-size:20px;line-height:1.2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bp-top .xb{margin-right:-5px}
@@ -891,9 +900,7 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-c.far{opacity:0}.bp-c.out{transform:translate(-135%,-6%) rotate(-14deg);opacity:0;transition:transform .36s var(--ease),opacity .26s .06s}.bp-c.out.re{transform:translate(135%,-6%) rotate(14deg)}
 .bp-s.press .bp-c.top{transform:scale(.98);transition-duration:.12s}
 .bp-c .im::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
-.bp-c.hit.top::before{content:"";position:absolute;inset:-9%;border-radius:14%;background:conic-gradient(#ffd66b,#ff8fb1,#8fb7ff,#8effc9,#ffd66b);filter:blur(26px);opacity:.75;animation:bpglow .7s var(--ease)}
 .bp-c.hit.top .im::after{background:linear-gradient(110deg,transparent 38%,#ffffff80 50%,transparent 62%) 0 0/280% 100%;animation:bpsh 1.3s .1s ease-out both}
-@keyframes bpglow{from{opacity:0;transform:scale(.7)}}
 @keyframes bpsh{from{background-position:130% 0}to{background-position:-60% 0}}
 .bp-i b{display:block;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em}.bp-i span{display:block;margin-top:2px;font-size:13.5px;color:var(--mute)}
 .bp-i strong{display:block;margin-top:6px;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -2212,7 +2219,7 @@ const bpStrip=(a,b)=>bpPoly([[a,0],[b,0],...bpZig(a,b).reverse()]);
 function openPack(id){
   const s=BPD&&BPD.sets.find(x=>x.id===id);if(!s)return;
   bpSet=s;const tok=++bpTok,ov=$('#pack');bpMode='pack';bpList=[];bpAt=0;
-  $('#bpT').textContent=s.n;ov.classList.remove('isum');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
+  $('#bpT').textContent=s.n;ov.classList.remove('isum');bpGlow(0);ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
   $('#bpS').innerHTML=`<div class="bp-s in hid" id="bpStk"></div><button class="bp-b" id="bpB" aria-label="Pack ${esc(s.n)} aufreißen">${bpArt(s,1,'lo')}${bpArt(s,1,'rest')}${bpArt(s,1,'torn')}<i class="gl"></i><i class="cut"></i><i class="fin"></i></button>`;
   const b=$('#bpB');b.querySelector('.lo').style.clipPath=bpPoly([...bpZig(0,100),[100,100],[0,100]]);b.style.setProperty('--fw',b.clientWidth+'px');bpTear(0,1);b.focus({preventScroll:true});
   $('#bpF').innerHTML='<p>Wische oben über das Pack, um es aufzureißen.</p>';
@@ -2252,10 +2259,11 @@ function bpStack(){
   bpList.forEach((e,i)=>setPic($('#bpStk').children[i].firstChild,e.c,tcgImg(e.c),true));
 }
 const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong></div>`;
+const bpGlow=on=>$('#pack').classList.toggle('glow',!!on);
 function bpShow(){
   const k=[...$('#bpStk').children],e=bpList[bpAt];
   k.forEach((x,i)=>{const o=i-bpAt;x.classList.toggle('out',o<0);x.classList.toggle('top',o===0);x.classList.toggle('far',o>2);x.style.setProperty('--o',Math.max(0,Math.min(o,3)))});
-  if(e.hit)haptic(30);
+  bpGlow(e.hit);if(e.hit)haptic(30);
   $('#bpF').innerHTML=bpInfo(e)+`<div class="bp-row"><span class="n">Karte ${bpAt+1} von ${bpList.length}<br>${bpAt+1<bpList.length?'Tippen für die nächste':'Tippen für die Übersicht'}</span><button class="ib skip" data-bp="sum">${bpAt+1<bpList.length?'Überspringen':'Übersicht'}</button></div>`;
 }
 function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){bpAt++;bpShow()}else bpSummary()}
@@ -2263,7 +2271,7 @@ function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){
 let bpZi=-1;
 function bpSummary(keep){
   const big=keep&&$('#bpS .bp-s'),from=big&&big.getBoundingClientRect();
-  bpMode='sum';bpSumAt=Date.now();$('#pack').classList.add('isum');
+  bpMode='sum';bpSumAt=Date.now();bpGlow(0);$('#pack').classList.add('isum');
   if(from){const b=$(`#bpSum [data-zoom="${bpZi}"]`),im=b&&b.querySelector('.im');if(im){b.style.cssText='position:relative;z-index:3';bpGrow(im,from,im.getBoundingClientRect());setTimeout(()=>{b.style.cssText=''},340)}}
   if(!keep){
     const l=bpList.map((e,i)=>[e,i]).reverse(),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
@@ -2276,7 +2284,7 @@ function bpSummary(keep){
 const bpGrow=(el,a,b)=>{if(calm()||!a.width||!b.width||!el.animate)return;
   el.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})};
 function bpZoom(i){
-  const e=bpList[i],im=$(`#bpSum [data-zoom="${i}"] .im`);if(!e)return;const from=im&&im.getBoundingClientRect();bpMode='zoom';bpZi=i;$('#pack').classList.remove('isum');
+  const e=bpList[i],im=$(`#bpSum [data-zoom="${i}"] .im`);if(!e)return;const from=im&&im.getBoundingClientRect();bpMode='zoom';bpZi=i;bpGlow(e.hit);$('#pack').classList.remove('isum');
   $('#bpS').innerHTML=`<div class="bp-s"><div class="bp-c top${e.hit?' hit':''}" style="--o:0"><div class="im"></div></div></div>`;
   setPic($('#bpS .im'),e.c,tcgImg(e.c),true);if(from)bpGrow($('#bpS .bp-s'),from,$('#bpS .bp-s').getBoundingClientRect());$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
 }
