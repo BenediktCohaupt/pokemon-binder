@@ -11,7 +11,7 @@ Handy-App zum Vervollständigen des Binders für das Pokémon-TCG-Set **30th Cel
 - Normal/Holo wählbar, wo es unter einer Kartennummer beides gibt (POP-Serien, Non-Holo aus Themendecks, Cosmos-/Cracked-Ice-Holo), jeweils mit eigenem Preis; bei alten Sets gilt der Unlimited-Preis, nicht 1st Edition
 - „Preise aktualisieren“: TCGPlayer-Marktpreis und Cardmarket-Trendpreis (über die TCGdex-API), in Euro umgerechnet
 - Summen: Wert im Binder, Wert der fehlenden Karten, Wert der Duplikate
-- Packs öffnen (Reiter „Packs“): Set wählen, Packung oben aufreißen, Karten durchtippen, am Ende Übersicht mit Preisen. 130 Sets von 1999 bis heute, Karten kommen mit den Ziehraten echter Packungen (Knopf „Ziehraten“ zeigt sie samt Herkunft). Rein virtuell, der Binder bleibt unverändert
+- Packs öffnen (Reiter „Packs“): Set wählen, Packung oben aufreißen, Karten durchtippen, am Ende Übersicht mit Preisen. 130 Sets von 1999 bis heute, Karten kommen mit den Ziehraten echter Packungen und in deren Reihenfolge (Knopf „Ziehraten“ zeigt sie samt Herkunft). Rein virtuell, der Binder bleibt unverändert
 - Pack-Statistik (Balkensymbol neben der Suche im Reiter „Packs“): geöffnete Packs, Wert der gezogenen Karten, Anzahl je Seltenheit, bestes Pack, Glück gegenüber den Ziehraten, wertvollste Karten, Werte je Set. Jedes Gerät zählt für sich, der Abgleich führt die Zähler zusammen
 - Suche (Lupe oben rechts) und Listen „Fehlt“ / „Doppelt“, nach Preis sortiert
 - Set-Übersicht: Reiter „In Bindern“ und „Doppelte“ mit allen Karten aus allen Bindern als Liste mit Preisen
