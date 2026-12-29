@@ -917,6 +917,18 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp.isum .bp-st{display:none}.bp:not(.isum) .bp-sum{display:none}.bp.isum .bp-ft{min-height:0;padding-top:10px}
 .bp-od{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px;font-variant-numeric:tabular-nums}.bp-od td{padding:7px 0;border-top:1px solid var(--line)}.bp-od tr:first-child td{border-top:0}.bp-od td+td{text-align:right;color:var(--mute);white-space:nowrap;padding-left:10px}.bp-od td:last-child{color:var(--ink);font-weight:600}
 #bpOdds .bx{max-height:78vh;overflow:auto}
+/* Statistik */
+#packs .sq{display:flex;gap:8px}#packs .sq input{flex:1;min-width:0}#pkStB{flex:none;width:48px;height:auto;padding:0;color:var(--ink)}#pkStB svg{width:22px;height:22px}
+#pkStat .sb{padding-bottom:calc(var(--tbh,84px) + 24px);overscroll-behavior:contain}#pkStat .sb>*{max-width:640px;margin-left:auto;margin-right:auto}
+.ps-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.ps-top div{background:var(--s1);border-radius:var(--r3);padding:14px;min-width:0}.ps-top span{display:block;font-size:13.5px;color:var(--mute)}
+.ps-top b{display:block;margin-top:4px;font-size:clamp(20px,7vw,28px);line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ps-l{list-style:none;padding:0;margin-top:10px;margin-bottom:0;font-size:15px}
+.ps-l li{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.ps-l li:first-child{border-top:0}
+.ps-l .t{flex:1;min-width:0}.ps-l small{display:block;margin-top:1px;font-size:12.5px;line-height:1.35;color:var(--mute)}.ps-l b{flex:none;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.ps-c{text-align:center;min-width:0}.ps-c .im{position:relative;display:block;aspect-ratio:63/88;border-radius:4.6%/3.3%;overflow:hidden;background:var(--pocket)}
+.ps-c .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ps-c b{display:block;margin-top:7px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.ps-c small{display:block;font-size:11.5px;line-height:1.25;color:var(--mute)}
 @media (max-height:640px){.bp-ft{min-height:118px;gap:7px}.bp-i strong{font-size:22px;margin-top:3px}}
 </style>
 <style>
@@ -982,8 +994,12 @@ main.lvon.lvback .track,main.lvon.lvback .pnav{display:flex}main.lvback .lv{posi
 </style>
 <div class="sets" id="packs" hidden>
   <div class="sh2"><h2>Packs</h2><button class="ib xb" id="packsX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="sq"><input id="packsQ" type="search" maxlength="60" placeholder="Set oder Kürzel" aria-label="Set suchen" autocomplete="off"></div>
+  <div class="sq"><input id="packsQ" type="search" maxlength="60" placeholder="Set oder Kürzel" aria-label="Set suchen" autocomplete="off"><button class="ib" id="pkStB" aria-label="Statistik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20V9"/></svg></button></div>
   <div class="sb" id="packsBody"></div>
+</div>
+<div class="sets" id="pkStat" role="dialog" aria-label="Pack-Statistik" hidden>
+  <div class="sh2"><h2>Statistik</h2><button class="ib xb" id="pkStX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="sb" id="pkStBody"></div>
 </div>
 <div class="bp" id="pack" role="dialog" aria-modal="true" aria-labelledby="bpT" hidden>
   <div class="bp-top"><div class="t"><h2 id="bpT"></h2></div><button class="ib sm" id="bpQ">Ziehraten</button><button class="ib xb" id="bpX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
@@ -1142,8 +1158,30 @@ function cleanS(s){
   for(const id of Object.keys(s.t||{}).slice(0,5000)){const t=s.t[id];if(!KR.test(id)||!t||typeof t!=='object')continue;
     out.t[id]={n:txt(t.n,80),set:txt(t.set,60),no:txt(t.no,20),r:txt(t.r,40),img:okImg(t.img)?t.img:'',q:int(t.q,1,999)}}
   if(!out.b[SET30])out.b[SET30]={m:'pc',h:{},d:{},keep:{},rv:{}};
+  out.pk=cleanPk(s.pk);
   return out;
 }
+/* Pack-Statistik: je Gerät ein eigener Zähler, der nur wächst. Beim Abgleich gilt je Gerät der höhere Stand, angezeigt wird
+   die Summe. So geht nichts verloren und nichts zählt doppelt, wenn zwei Geräte Packs öffnen.
+   n Packs, k Karten, v Wert, o ohne Preis, h Treffer, x erwartete Treffer, w Packs mit Treffer, g Gott-Packs, z/zm Packs ohne Treffer
+   in Folge (jetzt/längste), f erster Tag, r je Klasse, s je Set [Packs, Wert], t teuerste Karten, b bestes Pack */
+const PKTOP=9,dec=(v,hi)=>{v=+v;return Number.isFinite(v)?Math.max(0,Math.min(hi,Math.round(v*1e4)/1e4)):0};
+const pkDay=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'';
+function cleanPk(o){
+  const out={};if(!o||typeof o!=='object')return out;
+  for(const id of Object.keys(o).slice(0,50)){const a=o[id];if(!/^[a-z0-9]{4,12}$/.test(id)||!a||typeof a!=='object')continue;
+    const q={v:dec(a.v,1e9),x:dec(a.x,1e8),f:pkDay(a.f),r:{},s:{},t:[]};
+    for(const k of ['n','k','o','h','w','g','z','zm'])q[k]=int(a[k],0,1e8);
+    if(!q.n)continue;
+    for(const k of Object.keys(a.r||{}).slice(0,200))if(/^~?[A-Za-z0-9]{0,4}$/.test(k)&&k)q.r[k]=int(a.r[k],0,1e8);
+    for(const k of Object.keys(a.s||{}).slice(0,400))if(SIDR.test(k)&&Array.isArray(a.s[k]))q.s[k]=[int(a.s[k][0],0,1e8),dec(a.s[k][1],1e9)];
+    for(const c of (Array.isArray(a.t)?a.t:[]).slice(0,PKTOP)){if(!c||!KR.test(c.x||''))continue;
+      const e={x:c.x,n:txt(c.n,80),c:txt(c.c,4),p:dec(c.p,1e6)};if(okId(c.t))e.t=String(c.t);if(okImg(c.img))e.img=c.img;q.t.push(e)}
+    if(a.b&&SIDR.test(a.b.s||''))q.b={s:a.b.s,v:dec(a.b.v,1e6),d:pkDay(a.b.d)};
+    out[id]=q}
+  return out;
+}
+const mergePk=(a,b)=>{const o={...a};for(const id in b||{})if(!o[id]||b[id].n>o[id].n)o[id]=b[id];return o};
 function cleanPrice(p){if(!p||typeof p!=='object')return null;const o={};
   for(const f of ['u','c']){const v=+p[f];if(p[f]!=null&&Number.isFinite(v)&&v>=0&&v<1e6)o[f]=Math.round(v*100)/100}
   if(typeof p.x==='string'&&KR.test(p.x))o.x=p.x;if(p.cx)o.cx=1;return o.u!=null||o.c!=null?o:null}
@@ -1174,7 +1212,7 @@ function migrateP(p){
 }
 S=migrateS(S);P=migrateP(P);
 // alte Sync-Schlüssel (nur Kartenschlüssel) auf das 30th-Set umstellen
-dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.startsWith('m:'))?k:'b:'+SET30+'|'+k));
+dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.startsWith('m:')||k==='pk')?k:'b:'+SET30+'|'+k));
 const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
 const PS=(sid=CUR)=>P&&P.s&&P.s[sid]||null;
 const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
@@ -2108,7 +2146,7 @@ function addTopBtn(scroller,host){
 /* ---------- Packs öffnen ----------
    packs.json (gebaut mit scripts/packs.py) sagt je Set, welche Karten zu welcher Klasse gehören (c) und wie eine Packung
    aufgebaut ist (k): je Platz [Klasse, Anzahl, [[Klasse, Wahrscheinlichkeit], …], gemeinsamer Wurf]. „~“ davor = Reverse Holo.
-   Gezogene Karten sind nur zum Spaß und ändern nichts am Binder. */
+   Gezogene Karten sind nur zum Spaß und ändern nichts am Binder, sie zählen nur in der Statistik (S.pk). */
 // Klassen von gewöhnlich nach selten: [Kürzel, Name, Treffer]. Die Reihenfolge bestimmt, was im Pack zuletzt kommt.
 const BPC=[['E','Basis-Energie'],['C','Common'],['U','Uncommon'],['RCC','Radiant Collection Common'],['RCU','Radiant Collection Uncommon'],['~','Reverse Holo'],['~E','Reverse-Holo-Energie'],['~t','Energie-Muster Reverse Holo'],['~p','Ball-Muster Reverse Holo'],
  ['R','Rare'],['PIK','Pikachu Rare'],['H','Rare Holo'],['UNO','Unown Collection',1],['DIT','Ditto',1],['TGH','Trainer Gallery',1],['GGH','Galarian Gallery',1],['ROT','Rotom',1],['ARC','Arceus',1],['BRK','Pokémon BREAK',1],['PRS','Prisma-Stern',1],['ACE','ACE SPEC',1],['~m','Meisterball-Muster Reverse Holo',1],
@@ -2251,7 +2289,7 @@ async function bpOpen(dir){
   await new Promise(r=>setTimeout(r,Math.max(0,620-(Date.now()-t0))));clearTimeout(slow);if(tok!==bpTok)return;
   b.remove();
   if(err){bpMode='err';$('#bpF').innerHTML=err.leer?'<p>Zu diesem neuen Set gibt es noch keine vollständige Kartenliste. Versuch es in ein paar Tagen noch einmal.</p>':'<p>Die Karten konnten nicht geladen werden. Prüfe die Internetverbindung.</p><button class="ib gold" data-bp="again">Noch einmal</button>';return}
-  bpMode='cards';$('#bpStk').classList.remove('in');bpShow();
+  bpMode='cards';$('#bpStk').classList.remove('in');pkCount(bpSet,bpList);bpShow();
 }
 /* ---- Karten durchklicken ---- */
 function bpStack(){
@@ -2289,7 +2327,7 @@ function bpZoom(i){
   setPic($('#bpS .im'),e.c,tcgImg(e.c),true);if(from)bpGrow($('#bpS .bp-s'),from,$('#bpS .bp-s').getBoundingClientRect());$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
 }
 function closePack(){
-  const ov=$('#pack');if(ov.hidden)return;bpTok++;bpMode='';ov.classList.remove('on');
+  const ov=$('#pack');if(ov.hidden)return;bpTok++;bpMode='';ov.classList.remove('on');if(dirty.has('pk'))schedulePush();
   setTimeout(()=>{if(!ov.classList.contains('on')){ov.hidden=true;$('#bpS').innerHTML='';$('#bpSum').innerHTML=''}},230);
 }
 /* ---- Ziehraten ---- */
@@ -2304,8 +2342,62 @@ function bpOddsHTML(s){
 <table class="bp-od">${rows.map(([c,p])=>`<tr><td>${esc(BPR[c].n)}</td><td>${num(c)}</td><td>1 von ${one(p)}</td></tr>`).join('')}</table>
 <p class="hlp">${s.neu?'Neues Set: Hier gelten vorerst die Durchschnittswerte der letzten Sets.':s.q>1?`Gezählt an bis zu ${s.q.toLocaleString('de-DE')} geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).`:s.q?'Gezählt an geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).':'Schätzung aus Packungsangaben und Foren. Für dieses alte Set gibt es keine größere Zählung.'}</p>`;
 }
+/* ---- Statistik ---- */
+// Wie viele Treffer sind in einem Pack dieses Sets im Schnitt zu erwarten?
+function bpExp(set){
+  const one=k=>k.reduce((a,[rest,n,odds])=>{let left=1,h=0;
+    for(const [c,p] of odds||[]){left-=p;if(BPR[c].hit&&bpPool(set,c).length)h+=p}
+    return a+n*(h+(BPR[rest].hit&&bpPool(set,rest).length?Math.max(0,left):0))},0);
+  let g=1,x=0;for(const [p,k] of set.g||[]){g-=p;x+=p*one(k)}
+  return x+g*one(set.k);
+}
+const pkToday=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// Ein geöffnetes Pack zählen, mit den Preisen von jetzt. Hochgeladen wird erst beim Verlassen der Packung.
+function pkCount(set,list){
+  let id=LS.get('pb30.dev','');if(!/^[a-z0-9]{4,12}$/.test(id)){id=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>(b%36).toString(36)).join('');LS.set('pb30.dev',id)}
+  const a=S.pk[id]||(S.pk[id]={n:0,k:0,v:0,o:0,h:0,x:0,w:0,g:0,z:0,zm:0,f:pkToday(),r:{},s:{},t:[]});
+  const v=list.reduce((q,e)=>q+(e.p||0),0),h=list.filter(e=>e.hit).length;
+  a.n++;a.k+=list.length;a.v=dec(a.v+v,1e9);a.o+=list.filter(e=>e.p==null).length;a.h+=h;a.x=dec(a.x+bpExp(set),1e8);
+  if(h){a.w++;a.z=0}else a.zm=Math.max(a.zm,++a.z);
+  if(list.some(e=>/GP/.test(e.code)))a.g++;
+  for(const e of list)a.r[e.code]=(a.r[e.code]||0)+1;
+  const s=a.s[set.id]||(a.s[set.id]=[0,0]);s[0]++;s[1]=dec(s[1]+v,1e9);
+  if(!a.b||v>a.b.v)a.b={s:set.id,v:dec(v,1e6),d:pkToday()};
+  a.t=a.t.concat(list.filter(e=>e.p).map(e=>({x:e.id,n:e.c.n,c:e.code,p:dec(e.p,1e6),...(okId(e.c.t)?{t:String(e.c.t)}:{}),...(okImg(e.c.img)?{img:e.c.img}:{})}))).sort((p,q)=>q.p-p.p).slice(0,PKTOP);
+  dirty.add('pk');saveLocal();
+}
+// Zähler aller Geräte zusammenrechnen
+function pkSum(){
+  const o={n:0,k:0,v:0,o:0,h:0,x:0,w:0,g:0,zm:0,f:'',r:{},s:{},t:[],b:null};
+  for(const a of Object.values(S.pk||{})){
+    for(const k of ['n','k','v','o','h','x','w','g'])o[k]+=a[k];o.zm=Math.max(o.zm,a.zm);
+    if(a.f&&(!o.f||a.f<o.f))o.f=a.f;for(const k in a.r)o.r[k]=(o.r[k]||0)+a.r[k];
+    for(const k in a.s){const s=o.s[k]||(o.s[k]=[0,0]);s[0]+=a.s[k][0];s[1]+=a.s[k][1]}
+    o.t.push(...a.t);if(a.b&&(!o.b||a.b.v>o.b.v))o.b=a.b}
+  o.t.sort((p,q)=>q.p-p.p);o.t=o.t.slice(0,PKTOP);return o;
+}
+function renderPkStat(){
+  const a=pkSum(),N=(x,d=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:d}),pl=(n,s,p)=>N(n)+' '+(n===1?s:p);
+  if(!a.n){$('#pkStBody').innerHTML='<div class="empty"><b>Noch kein Pack gezählt</b><p>Öffne ein Pack, dann siehst du hier, was du gezogen hast und was es wert ist.</p></div>';return}
+  const sn=id=>{const s=BPD&&BPD.sets.find(x=>x.id===id);return s?s.n:setName(id)},day=d=>d?new Date(d+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric'}):'';
+  const li=(t,b,sm)=>`<li><span class="t">${esc(t)}${sm?`<small>${esc(sm)}</small>`:''}</span><b>${esc(b)}</b></li>`;
+  // gleichnamige Klassen zusammenfassen, seltenste zuerst
+  const rr={};for(const c in a.r){const R=BPR[c];if(!R||!a.r[c])continue;const q=rr[R.n]||(rr[R.n]={n:0,i:0});q.n+=a.r[c];q.i=Math.max(q.i,R.i)}
+  const rate=n=>n>=a.n?N(n/a.n,1)+' je Pack':'im Schnitt alle '+N(a.n/n,1)+' Packs';
+  const d=a.h-a.x,luck=Math.abs(d)<Math.max(1,a.x*.05)?'genau im Schnitt':d>0?'mehr Glück als im Schnitt':'weniger Glück als im Schnitt';
+  const sets=Object.entries(a.s).sort((p,q)=>q[1][0]-p[1][0]||q[1][1]-p[1][1]);
+  $('#pkStBody').innerHTML=`<div class="ps-top"><div><span>Packs geöffnet</span><b>${N(a.n)}</b></div><div><span>Wert der Karten</span><b>${fmt(a.v)}</b></div></div>
+<ul class="ps-l">${li('Wert je Pack',fmt(a.v/a.n),'im Schnitt')}${a.b?li('Bestes Pack',fmt(a.b.v),[sn(a.b.s),day(a.b.d)].filter(Boolean).join(', ')):''}${li('Gezogene Karten',N(a.k))}${li('Seltene Karten',N(a.h),`Zu erwarten waren ${N(a.x,1)}, also ${luck}`)}${li('Packs mit seltener Karte',N(a.w/a.n*100)+' %',pl(a.w,'Pack','Packs')+' von '+N(a.n))}${a.zm?li('Längste Pechsträhne',pl(a.zm,'Pack','Packs'),'nacheinander ohne seltene Karte'):''}${a.g?li('Gott-Packs',N(a.g)):''}</ul>
+<div class="tr-sec">Seltenheiten</div><ul class="ps-l">${Object.entries(rr).sort((p,q)=>q[1].i-p[1].i).map(([n,q])=>li(n,N(q.n),rate(q.n))).join('')}</ul>
+${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.t.map(c=>`<div class="ps-c"><span class="im"><img loading="lazy" alt="" src="${esc(tcgImg(c))}" data-alt="${esc(c.img||'')}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${fmt(c.p)}</b><small>${esc(c.n)}</small><small>${esc(BPR[c.c]?BPR[c.c].n:'')}</small></div>`).join('')}</div>`:''}
+<div class="tr-sec">Sets</div><ul class="ps-l">${sets.map(([id,s])=>li(sn(id),fmt(s[1]),pl(s[0],'Pack','Packs')+', '+fmt(s[1]/s[0])+' je Pack')).join('')}</ul>
+<p class="bp-nt">${a.f?'Gezählt seit '+day(a.f)+'. ':''}Es gelten die Preise vom Moment des Öffnens.${a.o?' '+pl(a.o,'Karte hatte','Karten hatten')+' keinen Preis und '+(a.o===1?'fehlt':'fehlen')+' im Wert.':''} Als selten zählen alle Karten, bei denen der bunte Schein erscheint. Die Packs sind virtuell, dein Binder bleibt unverändert.</p>`;
+}
+function openPkStat(){const ov=$('#pkStat');renderPkStat();ov.hidden=false;$('#pkStBody').scrollTop=0;requestAnimationFrame(()=>ov.classList.add('on'))}
+function closePkStat(){const ov=$('#pkStat');if(ov.hidden)return;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function bindPacks(){
-  $('#bPacks').onclick=()=>{if(!$('#packs').hidden){const b=$('#packsBody');if($('#packsQ').value){$('#packsQ').value='';renderPacks();b.scrollTop=0}else if(b.scrollTop>40)b.scrollTo({top:0,behavior:'smooth'});else closePacks();return}closeAllLayers();openPacks()};
+  $('#pkStB').onclick=openPkStat;$('#pkStX').onclick=closePkStat;
+  $('#bPacks').onclick=()=>{if(!$('#pkStat').hidden){closePkStat();return}if(!$('#packs').hidden){const b=$('#packsBody');if($('#packsQ').value){$('#packsQ').value='';renderPacks();b.scrollTop=0}else if(b.scrollTop>40)b.scrollTo({top:0,behavior:'smooth'});else closePacks();return}closeAllLayers();openPacks()};
   $('#packsX').onclick=closePacks;$('#packsQ').addEventListener('input',()=>{renderPacks();$('#packsBody').scrollTop=0});
   $('#packsBody').addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b)openPack(b.dataset.pack)});
   $('#bpX').onclick=closePack;$('#bpQ').onclick=()=>{$('#bpOb').innerHTML=bpOddsHTML(bpSet);$('#bpOdds').hidden=false};
@@ -2602,6 +2694,7 @@ function mergeRemote(remote){
       rb.rv=rb.rv||{};if(lb.rv&&lb.rv[ck])rb.rv[ck]=lb.rv[ck];else delete rb.rv[ck];
       const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
+  m.pk=mergePk(m.pk,S.pk);
   S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
   mig30();
 }
@@ -2613,12 +2706,13 @@ async function pullState(){
     const f=await readFile('state.json');
     if(f){sha.state=f.sha;mergeRemote(f.data);saveLocal();rerenderAll()}
     else{markAll();if(MIG==='neu')setMig(1)}
+    if(!$('#pkStat').hidden)renderPkStat();
     const pf=await readFile('prices.json').catch(()=>null);
     if(pf){sha.prices=pf.sha;
       if(mergePrices(migrateP(pf.data))){LS.set('pb30.prices',P);updStats()}}
     if(oldRepo())return oldHint();
     // Ein leeres Gerät legt keinen leeren Stand an, sonst würde er die Sammlung der anderen Geräte ersetzen
-    const empty=!f&&!Object.keys(S.t).length&&!Object.values(S.b).some(b=>Object.keys(b.h).length||Object.keys(b.d).length);
+    const empty=!f&&!Object.keys(S.t).length&&!Object.keys(S.pk).length&&!Object.values(S.b).some(b=>Object.keys(b.h).length||Object.keys(b.d).length);
     if(!empty&&(dirty.size||!f))await pushState();else syncUI('ok','Synchronisiert');
   }catch(e){syncUI('err',e.message)}
 }
@@ -2630,7 +2724,7 @@ async function pushState(){
   try{
     for(let t=0;t<3;t++){
       try{
-        sha.state=await writeFile('state.json',{v:2,b:S.b,t:S.t,ci:S.ci,...(MIG===1?{mig:1}:{}),at:new Date().toISOString()},sha.state,'Binder aktualisiert');
+        sha.state=await writeFile('state.json',{v:2,b:S.b,t:S.t,ci:S.ci,pk:S.pk,...(MIG===1?{mig:1}:{}),at:new Date().toISOString()},sha.state,'Binder aktualisiert');
         syncUI('ok','Synchronisiert');break;
       }catch(e){
         if(e.status===409||e.status===422){
@@ -3331,6 +3425,7 @@ function topLayer(){
   if(!$('#pack').hidden)return 'pack';
   if([...document.querySelectorAll('.sh')].some(x=>!x.hidden))return 'sheet';
   if(!$('#sets').hidden)return 'sets';
+  if(!$('#pkStat').hidden)return 'pkstat';
   if(!$('#packs').hidden)return 'packs';
   if(LV)return 'lv';
   return null;
@@ -3386,7 +3481,7 @@ async function dailyPrices(){
 }
 function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
-  hide($('#bpOdds'));closePack();closeSheets();if(!$('#sets').hidden)closeSets();if(!$('#packs').hidden)closePacks();if(LV)closeLV();tabState();
+  hide($('#bpOdds'));closePack();closeSheets();if(!$('#sets').hidden)closeSets();closePkStat();if(!$('#packs').hidden)closePacks();if(LV)closeLV();tabState();
 }
 function tabGlide(){
   const on=document.querySelector('.tabbar .tb.on:not(.tbscan)'),ind=document.querySelector('.tabbar .tbi');if(!ind)return;
@@ -3407,6 +3502,7 @@ function goBack(){
   else if(t==='sets'){if(AV)closeAV();else closeSets()}
   else if(t==='odds')hide($('#bpOdds'));
   else if(t==='pack')closePack();
+  else if(t==='pkstat')closePkStat();
   else if(t==='packs')closePacks();
   else if(t==='lv')closeLV();
   if(t)haptic(8);
@@ -3415,7 +3511,7 @@ function bindGestures(){
   /* Vom linken Rand nach rechts: die Ebene hängt am Finger, nimmt Schwung mit und lässt sich wieder greifen.
      Touch- statt Pointer-Events, weil hier erst beim Ziehen feststeht, ob gescrollt oder gewischt wird. */
   let g=null,run=null; // run = Ebene, die gerade ausläuft
-  const layer=()=>{const t=topLayer();return t==='lv'?$('#lv'):t==='sets'?(AV?$('#av'):$('#sets')):t==='packs'?$('#packs'):t==='scan'?$('#scan')
+  const layer=()=>{const t=topLayer();return t==='lv'?$('#lv'):t==='sets'?(AV?$('#av'):$('#sets')):t==='pkstat'?$('#pkStat'):t==='packs'?$('#packs'):t==='scan'?$('#scan')
     :t==='sheet'?(ttab==='for'&&!$('#shTrade').hidden?$('#tBody'):document.querySelector('.sh:not([hidden])')):null};
   const put=(el,x)=>{el.style.transition='none';el.style.transform=`translateX(${x}px)`};
   const clean=el=>{el.style.transform='';el.classList.remove('edge');$('main').classList.remove('lvback');void el.offsetWidth;el.style.transition=''};
@@ -3431,7 +3527,7 @@ function bindGestures(){
     o.stop=glide(x,back?w:0,v,y=>{o.x=y;put(el,y)},()=>{
       if(run===o)run=null;if(!back){clean(el);return}
       // Ebene ist schon draußen: ohne zweite Bewegung schließen
-      lvFrom=false;const own=el.id==='sets'||el.id==='packs';if(own)el.style.visibility='hidden';goBack();
+      lvFrom=false;const own=el.id==='sets'||el.id==='packs'||el.id==='pkStat';if(own)el.style.visibility='hidden';goBack();
       if(own)setTimeout(()=>{el.style.visibility='';clean(el)},260);else clean(el)});
   };
   document.addEventListener('touchstart',e=>{
@@ -3471,7 +3567,7 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(['odds','pack','packs'].includes(topLayer()))goBack();else if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)hide($('#modeDlg'));else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(e.key==='Escape'){if(['odds','pack','pkstat','packs'].includes(topLayer()))goBack();else if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)hide($('#modeDlg'));else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
     if(SP>=0&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){jumpCard(e.key==='ArrowRight'?1:-1);return}
     if(SP>=0||LV||!$('#packs').hidden||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
@@ -3602,7 +3698,7 @@ function bind(){
   holdBtn($('#sOff'),'Zum Trennen gedrückt halten',()=>{CFG={owner:CFG.owner,repo:CFG.repo};LS.set('pb30.cfg',CFG);$('#sTok').value='';syncUI('','Nur lokal');valCfg();toast('Getrennt – Daten bleiben auf diesem Gerät')});
   document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{SRC=r.value;LS.set('pb30.src',SRC);updStats()});
   $('#sCopy').onclick=async()=>{
-    const txt=JSON.stringify({v:2,b:S.b,ci:S.ci});
+    const txt=JSON.stringify({v:2,b:S.b,ci:S.ci,pk:S.pk});
     try{await navigator.clipboard.writeText(txt);toast('Sicherung in die Zwischenablage kopiert')}
     catch(e){$('#sImpBox').hidden=false;$('#sImp').value=txt;$('#sImp').select();toast('Text markiert – bitte kopieren')}
   };
@@ -3610,7 +3706,7 @@ function bind(){
   holdBtn($('#sImpGo'),'Zum Übernehmen gedrückt halten – ersetzt deine Häkchen',()=>{
     try{const raw=$('#sImp').value;if(raw.length>3e6){toast('Die Sicherung ist zu groß (über 3 MB) – das ist keine Sicherung dieser App.');return}
       const j=JSON.parse(raw);if(!j||typeof j!=='object'||(!j.h&&!j.b))throw 0;
-      const oldT=S.t||{};S=migrateS({h:j.h,d:j.d,b:j.b,ci:j.ci,t:j.t&&typeof j.t==='object'?j.t:oldT});migrateTrade();
+      const oldT=S.t||{},oldPk=S.pk;S=migrateS({h:j.h,d:j.d,b:j.b,ci:j.ci,pk:j.pk,t:j.t&&typeof j.t==='object'?j.t:oldT});S.pk=mergePk(S.pk,oldPk);dirty.add('pk');migrateTrade();
       for(const id in S.t)dirty.add('t:'+id);
       for(const sid in S.b){dirty.add('m:'+sid);for(const k of Object.keys(S.b[sid].h).concat(Object.keys(S.b[sid].d)))dirty.add(bk(k,sid))}saveLocal();rerenderAll();schedulePush();$('#sImpBox').hidden=true;toast('Sicherung übernommen');
     }catch(e){toast('Das ist keine gültige Sicherung – kopiere sie vollständig über „Sicherung kopieren“ und füge sie hier ein.')}
