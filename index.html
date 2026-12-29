@@ -2396,6 +2396,8 @@ ${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.
 function openPkStat(){const ov=$('#pkStat');renderPkStat();ov.hidden=false;$('#pkStBody').scrollTop=0;requestAnimationFrame(()=>ov.classList.add('on'))}
 function closePkStat(){const ov=$('#pkStat');if(ov.hidden)return;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function bindPacks(){
+  // Zweiter Tab im selben Browser nutzt denselben Zähler: dessen Stand sofort übernehmen, sonst ginge ein Pack verloren
+  addEventListener('storage',e=>{if(e.key!=='pb30.state'||!e.newValue)return;try{S.pk=mergePk(S.pk,cleanPk(JSON.parse(e.newValue).pk))}catch(x){}});
   $('#pkStB').onclick=openPkStat;$('#pkStX').onclick=closePkStat;
   $('#bPacks').onclick=()=>{if(!$('#pkStat').hidden){closePkStat();return}if(!$('#packs').hidden){const b=$('#packsBody');if($('#packsQ').value){$('#packsQ').value='';renderPacks();b.scrollTop=0}else if(b.scrollTop>40)b.scrollTo({top:0,behavior:'smooth'});else closePacks();return}closeAllLayers();openPacks()};
   $('#packsX').onclick=closePacks;$('#packsQ').addEventListener('input',()=>{renderPacks();$('#packsBody').scrollTop=0});
