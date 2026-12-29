@@ -1370,7 +1370,7 @@ async function renderSets(){
   let html=(mine.length||!q?'<div class="tr-sec">Meine Binder</div>':'')+`${mine.map(x=>setRow(x,true)).join('')||(q?'':'<p class="hlp">Noch kein Binder angelegt.</p>')}`;
   for(const s of SERIES){
     const sets=s.sets.filter(x=>x.id!==SET30).filter(match);if(!sets.length)continue;
-    html+=`<details class="serie"${q||s===SERIES[0]?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
+    html+=`<details class="serie"${q?' open':''}><summary>${esc(s.n)} <span>${sets.length}</span></summary>${sets.map(x=>setRow(x,false)).join('')}</details>`;
   }
   if(q&&!mine.length&&html.indexOf('<details')<0)html+=`<div class="empty"><b>Kein Set zu „${esc(q)}“ gefunden</b><p>Versuch den englischen oder deutschen Namen oder das Kürzel, z. B. „SSP“ oder „151“.</p></div>`;
   if(q.length>=3)html=`<section id="pkRes">${pkHTML(q)}</section>`+html;
