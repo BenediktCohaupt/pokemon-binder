@@ -58,7 +58,10 @@ Wie die App Anfragen begrenzt, Eingaben prüft und ohne Schlüssel im Code ausko
 
 ## Gestaltung
 
-- Der letzte Stilblock in `index.html` („Design 2“) legt das Aussehen fest. Flächen unterscheiden sich durch Helligkeit (`--s1` bis `--s3`) statt durch Rahmen, Gold steht nur für die Hauptaktion, die aktuelle Auswahl und den Fortschritt.
+- Der Stilblock „Design 2“ in `index.html` legt das Aussehen fest. Flächen unterscheiden sich durch Helligkeit (`--s1` bis `--s3`) statt durch Rahmen, Gold steht nur für die Hauptaktion, die aktuelle Auswahl und den Fortschritt.
+- Der letzte Stilblock („Bewegung, Druckgefühl, Gesten“) regelt alle Bewegungen: nur `transform` und `opacity`, Kommen und Gehen auf demselben Weg, Tastatur ohne Bewegung, alles Drückbare gibt sofort nach. Hover-Effekte gibt es nur mit Maus. „Bewegung reduzieren“ und „Transparenz reduzieren“ werden beachtet.
+- Wischen und Ziehen laufen über eine Feder in JS (`glide()`): Die Karte, die Ebene beim Zurückwischen vom linken Rand und der Riss am Pack hängen am Finger, nehmen Schwung mit und lassen sich mitten in der Bewegung greifen. Elemente mit Auslauf werden über `hide()` geschlossen.
+- Die App ist für den privaten Gebrauch gedacht und bittet Suchmaschinen per `noindex`, sie nicht aufzunehmen.
 - Schrift ist die Systemschrift des Geräts, es werden keine Schriften nachgeladen.
 - Oben steht der Name des geöffneten Binders (antippen öffnet die Sets), unten schwebt die Leiste mit dem Scan-Knopf in der Mitte. Inhalte laufen unter der Leiste durch.
 - Das Menü eines Binders öffnet sich über ⋯ oder langes Drücken.

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>30th Binder</title>
@@ -21,15 +22,14 @@
 html{height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-.slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;color:#8a90a0;font-size:10.5px;line-height:1.2}
+.slot .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;text-align:center;color:var(--mute);font-size:11px;line-height:1.2}
 .slot .ph b{color:#c9ccd6;font-size:11.5px;font-weight:600}
-.slot .ph i{font-style:normal;font-size:9.5px;color:#6b7180}
+.slot .ph i{font-style:normal;color:#8a90a0}
 body{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:#151820;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* ---------- Verschachtelte Ecken (konzentrischer Radius) ----------
    innen = außen − Rahmen − Abstand; nie unter außen/2; ab Abstand > außen/2 gleitend zurück zum eigenen Radius,
    ab Abstand ≥ 2 × außen unabhängig. Kreise (Haken, Schloss, Pfeile) bleiben rund. */
@@ -87,9 +87,8 @@ details.cfgd[open],details.more[open]{padding-bottom:12px}
 #bPrice{color:var(--gold);border-color:#6b5420}
 /* Optionen auf breiten Bildschirmen lesbar halten */
 #shSet .ct>*{max-width:680px;margin-left:auto;margin-right:auto}
-/* Tab Pill Glide: Markierung gleitet, die vordere Kante zuerst */
-.tabbar .tbi{position:absolute;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--gold);left:var(--l,0);right:var(--r,100%);transition:left .32s cubic-bezier(.3,.7,.2,1),right .32s cubic-bezier(.3,.7,.2,1),opacity .2s;pointer-events:none}
-.tabbar .tbi.to-r{transition-delay:.06s,0s,0s}.tabbar .tbi.to-l{transition-delay:0s,.06s,0s}
+/* Markierung gleitet zum gewählten Tab */
+.tabbar .tbi{position:absolute;top:0;left:0;width:var(--w,0);transform:translateX(var(--l,0));transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .2s;pointer-events:none}
 /* Icons mit Unschärfe überblenden beim Aktivwerden */
 .tb svg{transition:transform .25s,filter .25s,color .2s}.tb.on svg{animation:tbin .28s ease-out}
 @keyframes tbin{0%{filter:blur(2px);transform:scale(.85)}100%{filter:none;transform:none}}
@@ -116,7 +115,7 @@ details.cfgd[open],details.more[open]{padding-bottom:12px}
 .prog b{font-size:18px;color:var(--ink);font-weight:800}
 .prog .pct{margin-left:auto;color:var(--gold);font-weight:700}
 .bar{height:5px;border-radius:5px;background:#1d2029;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .4s}
+.bar i{display:block;height:100%;background:var(--gold);transform:translateX(-100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
 .money button{background:#141720;border:1px solid var(--line);border-radius:9px;padding:4px 8px;text-align:left;height:46px;overflow:hidden}
 .money button.on{border-color:var(--gold);background:#2a2412}
@@ -126,7 +125,7 @@ details.cfgd[open],details.more[open]{padding-bottom:12px}
 .top>.row[hidden],.pinfo[hidden]{display:none!important}
 header.top{position:relative}
 .daybar{position:absolute;left:12px;right:12px;top:100%;margin-top:6px;z-index:20;font-size:12px;color:var(--ink);background:#14161dee;border:1px solid var(--line);border-radius:10px;padding:7px 10px;box-shadow:0 6px 18px #0008}.daybar[hidden]{display:none}
-.daybar i{display:block;height:4px;border-radius:2px;background:#232733;margin-top:5px;overflow:hidden}.daybar b{display:block;height:100%;width:0;background:var(--gold);border-radius:2px;transition:width .25s}
+.daybar i{display:block;height:4px;border-radius:2px;background:#232733;margin-top:5px;overflow:hidden}.daybar b{display:block;height:100%;background:var(--gold);border-radius:2px;transform:translateX(-100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .pinfo #priceInfo{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;flex:none}
 .dot.ok{background:var(--ok)}.dot.busy{background:var(--gold)}.dot.err{background:var(--red)}
@@ -175,13 +174,13 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .chk::before{content:"";position:absolute;inset:-7px}
 .chk svg{width:16px;height:16px;opacity:0;filter:blur(3px);transform:scale(.5);transition:opacity .18s,filter .18s,transform .18s}
 .chk path{stroke-dasharray:24;stroke-dashoffset:0}
-.chk.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+.chk.pop{animation:pop .26s cubic-bezier(.2,.8,.2,1)}
 .chk.pop path{animation:draw .26s ease-out}
-@keyframes pop{40%{transform:scale(1.28)}100%{transform:none}}
+@keyframes pop{40%{transform:scale(1.14)}100%{transform:none}}
 @keyframes draw{from{stroke-dashoffset:24}}
 .sheet.done{animation:glow 1.1s ease-out}
 @keyframes glow{0%{box-shadow:inset 0 0 0 1px #2a2e38,0 0 0 0 #f2c14eaa}40%{box-shadow:inset 0 0 0 2px var(--gold),0 0 0 10px #f2c14e00}100%{box-shadow:inset 0 0 0 1px #2a2e38,0 8px 24px #0008}}
-.pstat.done i{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.pstat.done i{animation:pop .5s cubic-bezier(.2,.8,.2,1)}
 .dot.ok.pulse{animation:dp .7s ease-out}
 @keyframes dp{0%{box-shadow:0 0 0 0 #46c37b99}100%{box-shadow:0 0 0 9px #46c37b00}}
 .have .chk{background:var(--gold);border-color:var(--gold);color:#1a1405}
@@ -193,7 +192,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .rvsw{display:flex;gap:6px;margin:10px 0 0}.rvsw button{flex:1;min-height:44px;border:1px solid var(--line);background:#161922;border-radius:10px;font-size:13.5px;color:var(--mute)}
 .rvsw button.on{border-color:var(--gold);background:#2a2412;color:var(--gold);font-weight:600}.rvsw button.on::before{content:'✓ '}
 .rh[hidden]{display:none}
-.rh{position:absolute;left:9%;bottom:55%;z-index:2;box-shadow:0 1px 4px #0008;font-size:10px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
+.rh{position:absolute;left:9%;bottom:55%;z-index:2;box-shadow:0 1px 4px #0008;font-size:11px;font-weight:800;letter-spacing:.5px;color:#1a1405;background:linear-gradient(135deg,#9be7ff,#f5b3ff,#ffe69a);border-radius:6px;padding:2px 5px}
 .nm{position:absolute;left:0;right:0;bottom:0;padding:14px 5px 4px;font-size:10px;line-height:1.15;background:linear-gradient(transparent,#000c);color:#fff;opacity:0;transition:opacity .3s;pointer-events:none}
 .have .nm{opacity:1}
 .pnav{display:flex;align-items:center;gap:6px;padding:4px max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left))}
@@ -219,10 +218,10 @@ main.lvon .track,main.lvon .pnav{display:none}
 .lv{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 .lvh{display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
 .lvh input{flex:1;min-width:0}
-.lvh input.grow{animation:sx .32s cubic-bezier(.2,.8,.2,1)}
+.lvh input.grow{animation:sx .24s cubic-bezier(.2,.8,.2,1)}
 .lvh select,.lvtool select{width:auto;max-width:46%;flex:none;height:40px;padding:0 30px 0 10px;font-size:14px;border-radius:10px}
 
-@keyframes sx{from{width:44px;opacity:.4}to{width:100%;opacity:1}}
+@keyframes sx{from{transform:translateX(24px);opacity:0}}
 .lv.reveal{animation:rv .38s cubic-bezier(.2,.8,.2,1)}
 @keyframes rv{from{clip-path:circle(0 at var(--ox) var(--oy))}to{clip-path:circle(150% at var(--ox) var(--oy))}}
 /* Halten zum Bestätigen */
@@ -234,7 +233,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 #bPrice.prog{background:#3a3014;color:var(--gold)}
 #bPrice.prog::before{content:"";position:absolute;inset:0;background:var(--gold);transform:scaleX(var(--p,0));transform-origin:left;transition:transform .2s;opacity:.35}
 #bPrice>*{position:relative}
-#bPrice.okd{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+#bPrice.okd{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
 .lvb{flex:1;overflow:auto;padding:0 12px calc(16px + env(safe-area-inset-bottom));overscroll-behavior:contain}
 .li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1d2029}
 .li .lim{border:0;background:none;padding:0;flex:none}
@@ -253,7 +252,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 </style>
 <main>
   <section class="lv" id="lv" hidden>
-    <div class="lvh"><input id="q" type="search" maxlength="60" placeholder="Name oder Nummer" autocomplete="off"><select id="lvSort" aria-label="Sortierung"></select></div>
+    <div class="lvh"><input id="q" type="search" maxlength="60" placeholder="Name, Nummer" aria-label="Karten nach Name oder Nummer durchsuchen" autocomplete="off"><select id="lvSort" aria-label="Sortierung"></select></div>
     <div class="lvb" id="lvBody"><div class="sum" id="lSum"></div><div id="lBody"></div></div>
   </section>
   <div class="track" id="track" aria-label="Binderseiten"></div>
@@ -276,14 +275,14 @@ main.lvon .track,main.lvon .pnav{display:none}
   <button class="tb" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
   <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span></button>
   <button class="tb" id="bPacks" aria-label="Packs öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM6 7h12"/><path d="m12 10.5 1.1 2.3 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/></svg><small>Packs</small></button>
-  <button class="tb" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
+  <button class="tb" id="bSet" aria-label="Optionen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
 </nav>
 
 <style>
 .ov{position:fixed;top:0;left:0;right:0;height:var(--app-h,100dvh);z-index:50;background:#05060acc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s}
 .ov.on{opacity:1}
 .flip{position:fixed;perspective:1400px;transition:transform .45s cubic-bezier(.2,.8,.2,1);transform-origin:0 0}
-.flip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.flip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .flip.turned .in{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:14px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .front{background:#1a1d24;box-shadow:0 20px 60px #000c}
@@ -368,7 +367,7 @@ main.lvon .track,main.lvon .pnav{display:none}
 .seg label{flex:1;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px}
 .seg input{width:auto}
 h3{font-size:15px;margin:18px 0 4px}
-.toast{position:fixed;left:50%;top:calc(var(--app-h,100dvh) - 140px - env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#f4f5f7;color:#111;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:500;opacity:0;transition:.3s;z-index:90;max-width:90vw;text-align:center;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(var(--app-h,100dvh) - 140px - env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#f4f5f7;color:#111;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:500;opacity:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1),transform .2s cubic-bezier(.2,.8,.2,1);z-index:90;max-width:90vw;text-align:center;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 
@@ -423,7 +422,7 @@ h3{font-size:15px;margin:18px 0 4px}
 .tcard .lim{border:0;background:none;padding:0;flex:none}
 .tcard .noimg{width:46px}
 .tcard.gone{opacity:.45}
-.okb{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.okb{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;animation:pop .45s cubic-bezier(.2,.8,.2,1)}
 .okb svg{width:20px;height:20px}.okb path{stroke-dasharray:24;animation:draw .35s .1s ease-out both}
 .okmsg{display:flex;gap:12px;align-items:center;background:#151821;border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
 .okmsg img,.okmsg .noimg{width:70px;aspect-ratio:63/88;object-fit:cover;border-radius:6px}
@@ -454,7 +453,7 @@ h3{font-size:15px;margin:18px 0 4px}
 .opt .v{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:2px}
 .b-fair{background:#1f3d2b;color:#7ee2a6}.b-gut{background:#3a3014;color:var(--gold)}.b-ok{background:#2a2d36;color:#c6cad3}
-.tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:0 5px;background:#ffffff14;color:#d9dce3;margin-left:4px}
+.tag{display:inline-block;font-size:11px;border-radius:5px;padding:0 5px;background:#ffffff14;color:#d9dce3;margin-left:4px}
 .note{font-size:12.5px;color:var(--mute);background:#141720;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
 .note summary{cursor:pointer;color:var(--ink);font-weight:500}
 .note ul{margin:6px 0 0;padding-left:18px}
@@ -652,10 +651,9 @@ h3{font-size:15px;margin:18px 0 4px}
 </div>
 <div class="dlg" id="modeDlg" hidden>
   <div class="bx" role="dialog" aria-label="Binder anlegen">
-    <h3>Binder anlegen</h3><p class="hlp" id="modeT" style="margin:0"></p>
+    <button class="ib xb xcl" data-mode="" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><h3 style="padding-right:44px">Binder anlegen</h3><p class="hlp" id="modeT" style="margin:0"></p>
     <button class="opt2" data-mode="std"><b>Jede Karte einmal</b><span>Ein Fach pro Kartennummer, inklusive Secret Rares</span></button>
     <button class="opt2" data-mode="master"><b>Masterset<em class="rec">empfohlen</em></b><span>Zusätzlich ein Fach für die Reverse-Holo-Version, wo es eine gibt</span></button>
-    <div class="btns"><button class="ib" data-mode="">Abbrechen</button></div>
   </div>
 </div>
 <div class="dlg" id="bmDlg" hidden>
@@ -716,7 +714,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;background-rep
 .phd .ttl{height:44px;flex:0 1 auto;gap:5px}.phd .ttl h1{height:auto;font-size:20px;line-height:1.2;font-weight:700}
 .phd .cnt{margin-left:auto;flex:none;font-size:13px;color:var(--mute);white-space:nowrap}.phd .cnt b{color:var(--ink);font-weight:700;font-size:15px}.phd .cnt .pc{color:var(--gold);font-weight:700;margin-left:6px}
 .pbx{height:6px;margin:0;border-radius:3px;background:var(--s2);overflow:hidden}
-.pgf{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;background:var(--gold);transition:width .6s var(--ease)}
+.pgf{position:absolute;inset:0;border-radius:3px;background:var(--gold);transform:translateX(-100%);transition:transform .6s var(--ease)}
 .pbx.full{box-shadow:0 0 14px #f2c14e80}
 .money{margin-top:10px;gap:8px}
 .money button{border:0;border-radius:var(--r2);background:var(--s1);height:54px;padding:7px 12px;transition:transform .15s,background .2s,box-shadow .2s}
@@ -729,7 +727,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;background-rep
 :root{--tbs:64px;--tbb:max(10px,calc(env(safe-area-inset-bottom) - 8px));--tbh:calc(var(--tbs) + var(--tbb))}
 .tabbar{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:var(--tbb);max-width:440px;margin:0 auto;
   height:var(--tbs);padding:0 6px;align-items:center;border:0;border-radius:32px;background:var(--glass);backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7);box-shadow:inset 0 0 0 1px #ffffff17,0 10px 30px #0009}
-.tb{min-height:52px;gap:4px;border-radius:26px;position:relative;z-index:1}.tb svg{width:23px;height:23px}.tb small{font-size:10.5px;font-weight:600}
+.tb{min-height:52px;gap:4px;border-radius:26px;position:relative;z-index:1}.tb svg{width:23px;height:23px}.tb small{font-size:11px;font-weight:600;letter-spacing:-.015em}
 .tb.tbscan .sc{width:54px;height:54px;margin:0;box-shadow:0 4px 16px #f2c14e40}.tb.tbscan .sc svg{width:27px;height:27px}
 .tabbar .tbi{top:6px;height:52px;border-radius:26px;background:#ffffff14}
 /* Verlauf hinter der Leiste: Listen laufen weich aus */
@@ -877,9 +875,8 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-b .cut{position:absolute;left:-3%;right:-3%;top:11%;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 13px);opacity:.85;filter:drop-shadow(0 0 3px #000)}
 .bp-b .fin{position:absolute;top:11%;left:0;width:38px;height:38px;margin:-19px;border-radius:50%;background:#ffffffe6;box-shadow:0 4px 14px #0009;animation:bpfin 2.2s var(--ease) infinite;pointer-events:none}
 .bp-b.go .cut,.bp-b.go .fin,.bp-b.go .gl{opacity:0;animation:none}
-.bp-b.back .torn{transition:transform .25s var(--ease)}
-.bp-b.open .torn{transition:transform .5s cubic-bezier(.3,.1,.6,1),opacity .5s .1s;opacity:0}
-.bp-b.open .lo{transition:transform .55s .28s cubic-bezier(.5,0,.8,.6),opacity .3s .5s;transform:translateY(75%);opacity:0}
+.bp-b.open .torn{transition:transform .5s var(--ease),opacity .4s .08s;opacity:0}
+.bp-b.open .lo{transition:transform .5s .2s cubic-bezier(.6,0,.3,1),opacity .25s .42s;transform:translateY(75%);opacity:0}
 @keyframes bpin{from{transform:translateY(30px) scale(.9);opacity:0}}
 @keyframes bpgl{0%,30%{background-position:140% 0}75%,100%{background-position:-60% 0}}
 @keyframes bpfin{0%{transform:translateX(0);opacity:0}15%{opacity:1}70%{transform:translateX(var(--fw,200px));opacity:1}90%,100%{transform:translateX(var(--fw,200px));opacity:0}}
@@ -891,7 +888,8 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-c .im{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#1a1d24;box-shadow:0 14px 34px #000a}
 .bp-c .im img,.bp-gc .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .bp-c .im img.land,.bp-gc .im img.land{inset:auto;left:50%;top:50%;width:140.3%;height:72%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
-.bp-c.far{opacity:0}.bp-c.out{transform:translate(-135%,-6%) rotate(-14deg);opacity:0;transition:transform .36s cubic-bezier(.4,0,.8,.6),opacity .3s .1s}
+.bp-c.far{opacity:0}.bp-c.out{transform:translate(-135%,-6%) rotate(-14deg);opacity:0;transition:transform .36s var(--ease),opacity .26s .06s}.bp-c.out.re{transform:translate(135%,-6%) rotate(14deg)}
+.bp-s.press .bp-c.top{transform:scale(.98);transition-duration:.12s}
 .bp-c .im::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
 .bp-c.hit.top::before{content:"";position:absolute;inset:-9%;border-radius:14%;background:conic-gradient(#ffd66b,#ff8fb1,#8fb7ff,#8effc9,#ffd66b);filter:blur(26px);opacity:.75;animation:bpglow .7s var(--ease)}
 .bp-c.hit.top .im::after{background:linear-gradient(110deg,transparent 38%,#ffffff80 50%,transparent 62%) 0 0/280% 100%;animation:bpsh 1.3s .1s ease-out both}
@@ -913,6 +911,67 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-od{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px;font-variant-numeric:tabular-nums}.bp-od td{padding:7px 0;border-top:1px solid var(--line)}.bp-od tr:first-child td{border-top:0}.bp-od td+td{text-align:right;color:var(--mute);white-space:nowrap;padding-left:10px}.bp-od td:last-child{color:var(--ink);font-weight:600}
 #bpOdds .bx{max-height:78vh;overflow:auto}
 @media (max-height:640px){.bp-ft{min-height:118px;gap:7px}.bp-i strong{font-size:22px;margin-top:3px}}
+</style>
+<style>
+/* ==================== Bewegung, Druckgefühl, Gesten (Regeln Dezember 2026) ====================
+   Häufiges kaum bewegen, Kommen und Gehen auf demselben Weg, nur transform/opacity, alles Drückbare gibt sofort nach. */
+button,a,summary,label.ib{transition:transform .14s var(--ease),opacity .14s,background-color .2s}
+button:not(:where(.cardbtn,.bp-b,.setrow,.lim,.li .t,.pk,.hdb,.hold,.bp-gc)):active,.links a:active,label.ib:active,.seg label:active{transform:scale(.97)}
+.chk:active,.more3:active,.mini button:active,.stp button:active,.step button:active,.xbtn:active{transform:scale(.88)}
+.shoot:active{transform:scale(.92)}
+.hold:active{transform:scale(.985)}
+summary:active{opacity:.6}
+.slot,.li,.setwrap,.pk,.sug{transition:transform .16s var(--ease)}
+.slot:has(.cardbtn:active){transform:scale(.965)}
+.li:has(.t:active,.lim:active),.setwrap:has(.setrow:active),.serie .setrow:active,.pk:active,.sug:has(.hdb:active){transform:scale(.985)}
+.setwrap.press{background:var(--s1)}
+/* Schließen auf demselben Weg: hide() setzt hidden sofort, das Element läuft nur noch sichtbar aus */
+.dlg[hidden].bye{display:flex!important;pointer-events:none;animation:fdo .2s ease-out both}
+.dlg[hidden].bye .bx{animation:dgo .2s ease-out both}
+.dlg{animation:fd .2s ease-out}
+.lv[hidden].bye{display:flex!important;pointer-events:none;position:absolute;inset:0;z-index:6;background:var(--bg);animation:rvo .24s var(--ease) both}
+.ldov{animation:fd .2s .15s ease-out both}
+main{position:relative}
+/* Zurückwischen aus einer Liste: der Binder liegt schon darunter */
+main.lvon.lvback .track,main.lvon.lvback .pnav{display:flex}main.lvback .lv{position:absolute;inset:0;z-index:6;background:var(--bg)}
+.edge{box-shadow:-14px 0 40px #000a}
+@keyframes fd{from{opacity:0}}
+@keyframes fdo{to{opacity:0}}
+@keyframes dgo{to{transform:scale(.94);opacity:0}}
+@keyframes rvo{from{clip-path:circle(150% at var(--ox) var(--oy))}to{clip-path:circle(0 at var(--ox) var(--oy))}}
+@media (max-width:699px){.dlg[hidden].bye .bx{animation:upo .24s ease-out both}@keyframes upo{to{transform:translateY(60%);opacity:0}}}
+/* Karte ziehen: der Browser behält nur das senkrechte Scrollen */
+.ov,.ov *{touch-action:pan-y}
+/* Aufzählungen „a · b · c“: ein Punkt steht nie am Zeilenanfang oder -ende */
+.pts,.li .t .pts{display:block;max-height:2.9em;overflow:hidden;margin-left:-13px;clip-path:inset(0 0 0 13px)}
+.pts i{display:inline-block;font-style:normal;padding-left:13px;position:relative}.pts i::before{content:"·";position:absolute;left:5px}
+/* Kleinigkeiten aus der Messung */
+.lvh select,.camtop select{font-size:16px}
+.more3{position:relative}.more3::before{content:"";position:absolute;inset:0 -4px}
+.dlg .row2 b{color:var(--ink)}.dlg .row2.on b{color:var(--gold)}
+.cqty{flex-wrap:wrap;gap:4px 6px}.cqty>span{flex:1 1 84px}.stp{flex:none}.stp button{width:44px}
+.mini button{width:40px}.mini button::before{inset:-5px -2px}
+.noimg{flex:none}.cand .noimg{width:100%;border-radius:var(--r1)}.sug .hd .noimg{width:52px;border-radius:7px}.opt .noimg,.combo .noimg{width:36px;border-radius:5px}.combo .cs .noimg+*,.combo .cs img+.noimg{margin-left:-20px;box-shadow:0 0 0 2px var(--s1)}
+@media (min-width:900px){.lvh,.sets .sq{width:100%;max-width:884px!important;margin-left:auto;margin-right:auto}#lBody,#lSum,#avList,#avSum,#avProg,#setsBody>*{width:100%;max-width:860px;margin-left:auto;margin-right:auto}#packs .sq{max-width:none!important}.sets .avt{width:calc(100% - 24px);max-width:860px;margin-left:auto;margin-right:auto}}
+/* Nur mit Maus: sonst bleibt der Effekt am Handy hängen */
+@media (hover:hover) and (pointer:fine){
+  .ib:not(.gold,.xb,.danger,:disabled):hover,.money button:not(.on):hover,.dlg .opt2:not(.on):hover,.dlg .row2:not(.on):hover,.links a:hover{background-color:var(--s3)}
+  .ib.gold:not(:disabled):hover{background:#f7cf6e}.ib.danger:hover{background:#e5484d33}.ib.xb:hover,.tb:not(.on):hover,.more3:hover{color:var(--ink)}
+  .money button:not(.on):hover{background:var(--s2)}.pnav .ib:not(:disabled):hover{background:var(--s2);color:var(--ink)}
+}
+@media (prefers-reduced-transparency:reduce){
+  :root{--glass:#1d1d23}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .scan .smode,.camtop .ib,.camtop select{background-color:#1d1d23}.xbtn{background:var(--s3)}.dlg{background:#000d}
+}
+/* Weniger Bewegung: nichts wandert oder wächst, es wird nur sanft übergeblendet */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-property:opacity,color,background-color!important;transition-duration:.18s!important;transition-delay:0s!important}
+  button:active,a:active,.slot:has(.cardbtn:active),.li:has(.t:active,.lim:active){transform:none!important;opacity:.7}
+  .bp-b:active{opacity:1}
+  .dlg:not([hidden]),.lv:not([hidden]),.scan:not([hidden]){animation:fd .18s ease-out!important}.dlg[hidden].bye,.lv[hidden].bye{animation:fdo .18s ease-out both!important}
+  .spin{animation:spf 1.6s ease-in-out infinite!important}@keyframes spf{50%{opacity:.35}}
+  .bp-c.out{transform:none}.sets{transform:none}
+}
 </style>
 <div class="sets" id="packs" hidden>
   <div class="sh2"><h2>Packs</h2><button class="ib xb" id="packsX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
@@ -952,6 +1011,25 @@ window.fetch=async function(input,init){
 };
 const PRICE_V=3; // Version der Preisberechnung (3 = getrennt nach Normal/Holo, Unlimited vor 1st Edition)
 const $=s=>document.querySelector(s);
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const setBar=(el,f)=>{el.style.transform=`translateX(${(Math.max(0,Math.min(1,f))*100-100).toFixed(2)}%)`};
+// Verstecken mit Auslauf: hidden gilt sofort (Logik, Bedienung), die Klasse bye lässt das Element noch kurz sichtbar gehen
+function hide(el){if(el.hidden)return;el.hidden=true;el.classList.add('bye');clearTimeout(el.byeT);el.byeT=setTimeout(()=>el.classList.remove('bye'),260)}
+/* Bewegung per Feder statt fester CSS-Animation: startet bei der sichtbaren Stelle, nimmt das Tempo (px/ms) mit und lässt sich jederzeit anhalten. */
+function glide(from,to,v,step,done){
+  if(calm()){step(to);if(done)done();return ()=>{}}
+  let x=from-to,u=v*1000,t0=0,id=0;const w=17; // kritisch gedämpft: kein Nachschwingen, etwa 0,35 s
+  const f=t=>{const dt=t0?Math.min(.032,(t-t0)/1000):.016;t0=t;
+    const e=Math.exp(-w*dt),c=u+w*x,nx=(x+c*dt)*e;u=(u-w*c*dt)*e;x=nx;
+    if(Math.abs(x)<.5&&Math.abs(u)<20){step(to);id=0;if(done)done();return}
+    step(to+x);id=requestAnimationFrame(f)};
+  id=requestAnimationFrame(f);return ()=>{if(id)cancelAnimationFrame(id);id=0};
+}
+const fling=v=>v*499;                                     // Auslauf nach dem Loslassen: (v/1000)·d/(1−d) mit d = 0,998
+const rubber=(x,dim)=>x*dim*.55/(dim+.55*Math.abs(x));    // am Rand: je weiter gezogen, desto zäher
+function speedo(){let a=[];return {add(x){const t=performance.now();a.push([t,x]);while(a.length>2&&t-a[0][0]>90)a.shift()},
+  get(){if(a.length<2)return 0;const p=a[0],q=a[a.length-1];return performance.now()-q[0]>80?0:(q[1]-p[1])/Math.max(8,q[0]-p[0])}}}
+const pts=s=>`<span class="pts">${String(s).split(' · ').filter(Boolean).map(x=>`<i>${esc(x)}</i>`).join('')}</span>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
@@ -1142,7 +1220,7 @@ function openBM(sid){
   $('#bmDel').parentNode.hidden=is30;
   if($('#bmDlg').hidden)bmAt=Date.now();$('#bmDlg').hidden=false;
 }
-function closeBM(){$('#bmDlg').hidden=true;bmSid=null}
+function closeBM(){hide($('#bmDlg'));bmSid=null}
 function binderTot(sid,m){try{const def=LS.get('pb30.set.'+sid,null);return def?buildCards(def,m).cards.length:null}catch(e){return null}}
 async function setBinderMode(sid,m){
   const b=S.b[sid];if(!b||b.m===m)return;
@@ -1304,7 +1382,7 @@ async function openSet(sid,mode){
     if(sid===SET30){data={cards:D30.cards,pages:D30.pages}}
     else{
       ov.hidden=false;
-      const def=await loadSetDefs(sid,(m,f)=>{$('#setLoadT').textContent=m;$('#setLoadBar').style.width=Math.round((f||0)*100)+'%'});
+      const def=await loadSetDefs(sid,(m,f)=>{$('#setLoadT').textContent=m;setBar($('#setLoadBar'),f||0)});
       data=buildCards(def,S.b[sid].m);
       const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:def.name};LS.set('pb30.setmeta',meta);
     }
@@ -1514,7 +1592,7 @@ function goPage(pi,smooth=true){
   pi=Math.max(0,Math.min(PAGES.length-1,pi|0));lastPage=pi;
   const tr=$('#track'),w=tr.clientWidth;
   const left=wide()?(Math.floor((pi+1)/2)*2)*(w/2):pi*w;
-  tr.scrollTo({left,behavior:smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'auto'});
+  tr.scrollTo({left,behavior:smooth&&!calm()?'smooth':'auto'});
 }
 function pageStats(pi){if(!PAGES[pi])return [0,0];const ks=PAGES[pi].filter(i=>i>=0);return [ks.filter(i=>has(CARDS[i].k)).length,ks.length]}
 let lastNav='';
@@ -1537,7 +1615,7 @@ function updStats(){
   $('#cnt').textContent=n;$('#tot').textContent=CARDS.length;
   const pc=CARDS.length?n/CARDS.length*100:0;
   $('#pct').textContent=pc.toFixed(pc<10?1:0).replace('.',',')+' %';
-  $('#barFill').style.width=pc+'%';
+  setBar($('#barFill'),pc/100);
   {const pg=$('#pg');pg.setAttribute('aria-valuenow',Math.round(pc));pg.classList.toggle('full',pc>=100)}
   const ps=PS(),any=(ps&&ps.p&&Object.keys(ps.p).length)||(TCGP&&TCGP.s&&TCGP.s[CUR]);
   $('#vHave').textContent=any?fmt(vh):'–';$('#vMiss').textContent=any?fmt(vm):'–';$('#vDup').textContent=any?fmt(vd):'–';
@@ -1720,7 +1798,7 @@ function showCard(n,fromEl){
   Object.assign(fl.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});
   fl.classList.remove('turned');
   const r=fromEl?fromEl.getBoundingClientRect():null;
-  fl.style.transform=r?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
+  fl.style.transform=calm()?'none':r?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
   ov.hidden=false;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     ov.classList.add('on');fl.style.transition='';fl.style.transform='none';
@@ -1729,7 +1807,10 @@ function showCard(n,fromEl){
 }
 /* Wischen in der Kartenansicht: links = nächste Karte, rechts = vorherige.
    Die Nachbarkarten liegen als Vorschau daneben und gleiten mit, wie bei einem Karussell. */
-let swBusy=false,swJust=false;
+let swJust=false;
+/* swX = sichtbare Verschiebung, swGo = schon entschiedene, aber noch nicht vollzogene Richtung, swStop hält die Feder an.
+   So lässt sich eine laufende Bewegung jederzeit greifen und mehrere Wischer hintereinander gehen ohne Wartezeit. */
+let swX=0,swGo=0,swD=0,swStop=null,swRun=0;
 const SW_GAP=28;
 function fillGhost(g,e,back){
   if(!back&&tcgImg(e.c,true)){g.innerHTML='';setPic(g,e.c,loPic(e));return}
@@ -1748,62 +1829,72 @@ function prepGhosts(){
   // Nachbarkarten liegen vollständig außerhalb des Bildschirms und kommen erst beim Wischen herein
   return Math.max(T.w+SW_GAP,(innerWidth+T.w)/2+SW_GAP);
 }
-function swPos(x,D,tr){
-  const fl=$('#flip'),gp=$('#gPrev'),gn=$('#gNext');
-  [fl,gp,gn].forEach(e=>e.style.transition=tr||'none');
+function swPos(x,D){
+  const fl=$('#flip'),gp=$('#gPrev'),gn=$('#gNext');swX=x;
+  [fl,gp,gn].forEach(e=>e.style.transition='none');
   fl.style.transform=`translateX(${x}px)`;gp.style.transform=`translateX(${x-D}px)`;gn.style.transform=`translateX(${x+D}px)`;
 }
 function hideGhosts(){['#gPrev','#gNext'].forEach(id=>{const g=$(id);g.hidden=true;g.style.transition='none';g.style.transform=''})}
 let pageT=0;
 function followPage(){clearTimeout(pageT);pageT=0;if(SEQ_BINDER&&POS[openI])goPage(POS[openI].p,false)}
-function swipeCard(dir,fromX=0,v=0){
-  const n=SP+dir,e=SEQ[n],fl=$('#flip');
-  const D=prepGhosts();
-  if(!e){ // Anfang/Ende: zurückfedern
-    swPos(0,D,'transform .3s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{fl.style.transition='';fl.style.transform='none';hideGhosts()},310);return}
-  swBusy=true;haptic(8);
-  // Dauer an Restweg und Wischtempo anpassen, damit die Bewegung ohne Ruck weiterläuft
-  const rest=Math.abs(-dir*D-fromX),dur=Math.max(160,Math.min(340,v>0?rest/v:300));
-  swPos(fromX,D);fl.getBoundingClientRect();
-  swPos(-dir*D,D,`transform ${dur}ms cubic-bezier(.25,.75,.3,1)`);
-  setTimeout(async()=>{
-    const back=fl.classList.contains('turned');
-    if(SP<0){swBusy=false;return} // inzwischen geschlossen
-    fillCard(n);
-    clearTimeout(pageT);if(SEQ_BINDER)pageT=setTimeout(followPage,500); // Binder dahinter erst in einer Wischpause mitblättern
-    fl.classList.toggle('turned',back||!tcgImg(e.c,true));
-    const im=$('#fFront img');if(im&&im.decode)await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,120))]);
-    fl.style.transition='none';fl.style.transform='none';hideGhosts();
-    requestAnimationFrame(()=>{fl.style.transition='';swBusy=false});
-  },dur);
+// Nachbarkarte wird zur aktuellen Karte. Der sichtbare Stand bleibt gleich, nur die Rollen der drei Karten wechseln.
+function swTake(){
+  if(!swGo)return;const n=SP+swGo,e=SEQ[n],fl=$('#flip'),back=fl.classList.contains('turned');swGo=0;if(!e)return;
+  fillCard(n);
+  clearTimeout(pageT);if(SEQ_BINDER)pageT=setTimeout(followPage,500); // Binder dahinter erst in einer Wischpause mitblättern
+  fl.classList.toggle('turned',back||!tcgImg(e.c,true));
 }
+function swRest(){const fl=$('#flip');swX=0;fl.style.transition='none';fl.style.transform='none';hideGhosts();requestAnimationFrame(()=>{if(!swStop&&!swX&&SP>=0)fl.style.transition=''})}
+// Laufende Bewegung anhalten und an der sichtbaren Stelle übernehmen
+function swGrab(){
+  swRun++;if(swStop){swStop();swStop=null}
+  if(swGo){const d=swGo;swTake();swX+=d*swD;swD=prepGhosts();swPos(swX,swD)}
+}
+function swipeCard(dir,v=0){
+  const run=++swRun;if(dir)haptic(8);swGo=dir;
+  swStop=glide(swX,-dir*swD,v,x=>swPos(x,swD),async()=>{
+    swStop=null;if(SP<0||run!==swRun)return;
+    if(dir){swTake();swX=0;const im=$('#fFront img');if(im&&im.decode)await Promise.race([im.decode().catch(()=>{}),new Promise(r=>setTimeout(r,120))]);if(SP<0||run!==swRun)return}
+    swRest();
+  });
+}
+// Pfeiltasten: sofort, ohne Bewegung
+function jumpCard(dir){if(!SEQ[SP+dir])return;swGrab();if(!SEQ[SP+dir]){swRest();return}swGo=dir;swTake();swRest()}
 function bindCardSwipe(){
-  const ov=$('#ov'),fl=$('#flip');let sx=0,sy=0,mode=null,D=0,lx=0,lt=0,vx=0;
-  ov.addEventListener('touchstart',e=>{if(e.touches.length!==1||swBusy||SP<0){mode='x';return}const p=e.touches[0];sx=lx=p.clientX;sy=p.clientY;lt=Date.now();vx=0;mode=null},{passive:true});
-  ov.addEventListener('touchmove',e=>{
-    if(mode==='x'||mode==='v')return;const p=e.touches[0],dx=p.clientX-sx,dy=p.clientY-sy;
-    if(!mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;mode=Math.abs(dx)>Math.abs(dy)?'h':'v';if(mode==='v')return;D=prepGhosts();fl.classList.add('sw')}
-    e.preventDefault();
-    const now=Date.now();if(now>lt){vx=.7*vx+.3*((p.clientX-lx)/(now-lt));lx=p.clientX;lt=now}
-    const atEnd=(dx<0&&!SEQ[SP+1])||(dx>0&&!SEQ[SP-1]);
-    swPos(atEnd?dx*.3:dx,D);
-  },{passive:false});
-  ov.addEventListener('touchend',e=>{
-    if(mode!=='h'){mode=null;return}mode=null;fl.classList.remove('sw');swJust=true;setTimeout(()=>swJust=false,350);
-    const dx=e.changedTouches[0].clientX-sx;
-    const dir=(Math.abs(dx)>D*.25||(Math.abs(vx)>.35&&Math.sign(vx)===Math.sign(dx)))?(dx<0?1:-1):0;
-    if(dir&&SEQ[SP+dir])swipeCard(dir,dx,Math.abs(vx));
-    else{swPos(0,D,'transform .28s cubic-bezier(.2,.8,.2,1)');setTimeout(()=>{if(!swBusy){fl.style.transition='';fl.style.transform='none';hideGhosts()}},290)}
-  },{passive:true});
-  ov.addEventListener('touchcancel',()=>{if(mode==='h'){fl.classList.remove('sw');fl.style.transition='';fl.style.transform='none';hideGhosts()}mode=null},{passive:true});
+  const ov=$('#ov'),fl=$('#flip');let g=null;
+  ov.addEventListener('dragstart',e=>e.preventDefault());
+  ov.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button||SP<0||e.target.closest('#ovX'))return;
+    const run=!!swStop;g={id:e.pointerId,x:e.clientX,y:e.clientY,h:false,x0:0,sp:speedo()};
+    if(run){swGrab();g.x0=swX;g.h=true;fl.classList.add('sw');try{ov.setPointerCapture(e.pointerId)}catch(x){}} // mitten in der Bewegung gegriffen
+  });
+  ov.addEventListener('pointermove',e=>{
+    if(!g||g.id!==e.pointerId)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;
+    if(!g.h){
+      if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(Math.abs(dx)<=Math.abs(dy)){g=null;return}
+      swGrab();swD=prepGhosts();g.h=true;g.x=e.clientX;g.x0=swX;fl.classList.add('sw');try{ov.setPointerCapture(e.pointerId)}catch(x){}
+      g.sp.add(e.clientX);return}
+    g.sp.add(e.clientX);let x=g.x0+dx;
+    if((x<0&&!SEQ[SP+1])||(x>0&&!SEQ[SP-1]))x=rubber(x,innerWidth);
+    swPos(x,swD);
+  });
+  // direkt beim Loslassen: kurz nach einem Wisch liefert der Browser keinen Klick
+  $('#ovX').addEventListener('pointerup',e=>{if(e.isPrimary&&!e.button)closeCard()});
+  const up=e=>{
+    if(!g||g.id!==e.pointerId)return;const h=g.h,v=g.sp.get(),x0=g.x0;g=null;if(!h)return;
+    fl.classList.remove('sw');swJust=true;setTimeout(()=>swJust=false,350);if(SP<0)return;
+    const to=swX+(e.type==='pointerup'?fling(v):0),dir=to<-swD/2&&swX<x0?1:to>swD/2&&swX>x0?-1:0;
+    swipeCard(SEQ[SP+dir]?dir:0,v);
+  };
+  ov.addEventListener('pointerup',up);ov.addEventListener('pointercancel',up);
 }
 function closeCard(){
-  if(SP<0)return;hideGhosts();if(pageT)followPage();
+  if(SP<0)return;swRun++;if(swStop){swStop();swStop=null}if(swGo)swTake();swX=0;hideGhosts();if(pageT)followPage();
   const ov=$('#ov'),fl=$('#flip'),T=targetRect();
   const th=cardThumb(SEQ[SP]),el=SEQ_BINDER?document.querySelector(`.slot[data-i="${openI}"]`):seen(th)?th:null;
-  fl.classList.remove('turned');
+  fl.classList.remove('turned');fl.style.transition='';
   const r=el?el.getBoundingClientRect():null;
-  fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
+  if(!calm())fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
   ov.classList.remove('on');
   openI=SP=-1;leaveSet();
   setTimeout(()=>{if(SP<0)ov.hidden=true},450);
@@ -1851,7 +1942,7 @@ async function fillTradeDE(){
 }
 
 /* ---------- Listenansicht anstelle des Binders ---------- */
-const LVSC={};let LV=null,lvSort=LS.get('pb30.lvsort','p-d');
+const LVSC={};let lvFrom=false,LV=null,lvSort=LS.get('pb30.lvsort','p-d');
 const LV_TITLE={have:'Im Binder',miss:'Fehlt noch',dup:'Doppelte',all:'Alle Karten'};
 function openLV(mode,focus,from){
   if(!$('#shTrade').hidden)closeSheets();
@@ -1863,7 +1954,8 @@ function openLV(mode,focus,from){
   renderLV();$('#lvBody').scrollTop=!$('#q').value&&LVSC[mode]||0;
   // Liste wächst aus dem angetippten Kasten heraus (nur beim Öffnen, nicht beim Wechsel)
   const lv=$('#lv');
-  if(first&&from&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  if(first)lvFrom=!!from;
+  if(first&&from&&!calm()){
     const a=from.getBoundingClientRect(),b=lv.getBoundingClientRect();
     lv.style.setProperty('--ox',(a.left+a.width/2-b.left)+'px');lv.style.setProperty('--oy',(a.top+a.height/2-b.top)+'px');
     lv.classList.remove('reveal');void lv.offsetWidth;lv.classList.add('reveal');
@@ -1871,7 +1963,7 @@ function openLV(mode,focus,from){
   const q=$('#q');q.classList.toggle('grow',!!focus);
   if(focus)setTimeout(()=>q.focus(),50);
 }
-function closeLV(){if(LV)LVSC[LV]=$('#lvBody').scrollTop;LV=null;$('#lv').hidden=true;$('#bList').classList.remove('on');document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
+function closeLV(){if(LV)LVSC[LV]=$('#lvBody').scrollTop;LV=null;{const lv=$('#lv');if(lvFrom&&!calm())hide(lv);else lv.hidden=true}lvFrom=false;$('#bList').classList.remove('on');document.querySelector('main').classList.remove('lvon');document.querySelectorAll('.money [data-lv]').forEach(b=>b.classList.remove('on'));$('#q').value='';requestAnimationFrame(()=>updNav())}
 function emptyLV(q){
   if(q)return `<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach der Kartennummer, z. B. „25“.</p>${LV!=='all'?'<button class="ib" data-lvall>In allen Karten suchen</button>':''}</div>`;
   if(LV==='have')return '<div class="empty"><b>Noch keine Karte abgehakt</b><p>Tippe im Binder auf den Kreis oben rechts an einer Karte oder scanne sie mit „Scannen“.</p></div>';
@@ -1894,7 +1986,7 @@ function renderLV(){
   patchList($('#lBody'),rows.map(({c,i})=>{
     const de=deName(c);
     return [CUR+'|'+c.k,`<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
-<button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))}${isRv(c)||isAlt(c)?' · '+verMark(c,1):''} · S. ${POS[i].p+1}</span></button>
+<button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b>${pts([c.no,c.v&&c.v!=='Holo'?c.v:c.r,isRv(c)||isAlt(c)?verMark(c,1):'','S. '+(POS[i].p+1)].filter(Boolean).join(' · '))}</button>
 ${mult?`<div class="pq"><span class="p">${fmt(price(c))}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}</span>`}</div>`]}),emptyLV(q),listImg);
 }
 
@@ -1980,7 +2072,7 @@ function renderAV(){
   patchList($('#avList'),rows.map(({sid,c,d,p,set})=>{
     const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return [sid+'|'+c.k,`<div class="li"><button class="lim" data-avo aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
-<button class="t" data-avo><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b><span>${[c.no,set,kind].filter(Boolean).map(esc).join(' · ')}</span></button>
+<button class="t" data-avo><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b>${pts([c.no,set,kind].filter(Boolean).join(' · '))}</button>
 ${mult?`<div class="pq"><span class="p">${fmt(p)}</span><div class="mini"><button data-avd data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}</span>`}</div>`]}),(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
     :mult?'<div class="empty"><b>Keine Doppelten</b><p>Tippe in einem Binder eine Karte an und erhöhe „doppelt“ mit +.</p></div>'
     :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>'),listImg);
@@ -2122,7 +2214,7 @@ function openPack(id){
   bpSet=s;const tok=++bpTok,ov=$('#pack');bpMode='pack';bpList=[];bpAt=0;
   $('#bpT').textContent=s.n;ov.classList.remove('isum');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
   $('#bpS').innerHTML=`<div class="bp-s in hid" id="bpStk"></div><button class="bp-b" id="bpB" aria-label="Pack ${esc(s.n)} aufreißen">${bpArt(s,1,'lo')}${bpArt(s,1,'rest')}${bpArt(s,1,'torn')}<i class="gl"></i><i class="cut"></i><i class="fin"></i></button>`;
-  const b=$('#bpB');b.querySelector('.lo').style.clipPath=bpPoly([...bpZig(0,100),[100,100],[0,100]]);b.style.setProperty('--fw',b.clientWidth+'px');bpTear(0,1);
+  const b=$('#bpB');b.querySelector('.lo').style.clipPath=bpPoly([...bpZig(0,100),[100,100],[0,100]]);b.style.setProperty('--fw',b.clientWidth+'px');bpTear(0,1);b.focus({preventScroll:true});
   $('#bpF').innerHTML='<p>Wische oben über das Pack, um es aufzureißen.</p>';
   bpLoadAll(tok);
 }
@@ -2168,8 +2260,11 @@ function bpShow(){
 }
 function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){bpAt++;bpShow()}else bpSummary()}
 /* ---- Übersicht ---- */
+let bpZi=-1;
 function bpSummary(keep){
+  const big=keep&&$('#bpS .bp-s'),from=big&&big.getBoundingClientRect();
   bpMode='sum';bpSumAt=Date.now();$('#pack').classList.add('isum');
+  if(from){const b=$(`#bpSum [data-zoom="${bpZi}"]`),im=b&&b.querySelector('.im');if(im){b.style.cssText='position:relative;z-index:3';bpGrow(im,from,im.getBoundingClientRect());setTimeout(()=>{b.style.cssText=''},340)}}
   if(!keep){
     const l=bpList.map((e,i)=>[e,i]).reverse(),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
     $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b><small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
@@ -2178,10 +2273,12 @@ function bpSummary(keep){
   }
   $('#bpF').innerHTML='<div class="bp-row"><button class="ib" data-bp="close">Anderes Set</button><button class="ib gold" data-bp="again">Noch ein Pack</button></div>';
 }
+const bpGrow=(el,a,b)=>{if(calm()||!a.width||!b.width||!el.animate)return;
+  el.animate([{transformOrigin:'0 0',transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width},${a.height/b.height})`},{transformOrigin:'0 0',transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})};
 function bpZoom(i){
-  const e=bpList[i];if(!e)return;bpMode='zoom';$('#pack').classList.remove('isum');
+  const e=bpList[i],im=$(`#bpSum [data-zoom="${i}"] .im`);if(!e)return;const from=im&&im.getBoundingClientRect();bpMode='zoom';bpZi=i;$('#pack').classList.remove('isum');
   $('#bpS').innerHTML=`<div class="bp-s"><div class="bp-c top${e.hit?' hit':''}" style="--o:0"><div class="im"></div></div></div>`;
-  setPic($('#bpS .im'),e.c,tcgImg(e.c),true);$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
+  setPic($('#bpS .im'),e.c,tcgImg(e.c),true);if(from)bpGrow($('#bpS .bp-s'),from,$('#bpS .bp-s').getBoundingClientRect());$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
 }
 function closePack(){
   const ov=$('#pack');if(ov.hidden)return;bpTok++;bpMode='';ov.classList.remove('on');
@@ -2204,33 +2301,50 @@ function bindPacks(){
   $('#packsX').onclick=closePacks;$('#packsQ').addEventListener('input',()=>{renderPacks();$('#packsBody').scrollTop=0});
   $('#packsBody').addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b)openPack(b.dataset.pack)});
   $('#bpX').onclick=closePack;$('#bpQ').onclick=()=>{$('#bpOb').innerHTML=bpOddsHTML(bpSet);$('#bpOdds').hidden=false};
-  $('#bpOdds').addEventListener('click',e=>{if(e.target.id==='bpOdds'||e.target.closest('[data-oddsx]'))$('#bpOdds').hidden=true});
+  $('#bpOdds').addEventListener('click',e=>{if(e.target.id==='bpOdds'||e.target.closest('[data-oddsx]'))hide($('#bpOdds'))});
   $('#bpF').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b){if(bpMode==='zoom')bpSummary(1);else bpNext();return}
     if(b.dataset.bp==='sum')bpSummary();else if(b.dataset.bp==='again')openPack(bpSet.id);else closePack()});
   $('#bpSum').addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(b&&Date.now()-bpSumAt>400)bpZoom(+b.dataset.zoom)});
   // Aufreißen: Der Riss folgt dem Finger. Ab 60 % der Breite geht das Pack auf, sonst schließt sich der Streifen wieder.
-  const st=$('#bpS');let d=null;
+  const st=$('#bpS');let d=null,back=null; // back = Streifen läuft gerade zurück {t,dir,stop}
+  const topC=()=>$('#bpStk')&&$('#bpStk').children[bpAt];
   st.addEventListener('pointerdown',e=>{
-    if(e.button)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,t:0,dir:0};
-    if(bpMode==='pack'){const r=$('#bpB').getBoundingClientRect();d.r=r;d.ok=e.clientY<r.top+r.height*.42&&e.clientY>r.top-60;try{st.setPointerCapture(e.pointerId)}catch(x){}}
+    if(e.button||!e.isPrimary)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,t:0,t0:0,dir:0,sp:speedo()};
+    if(bpMode==='pack'){const r=$('#bpB').getBoundingClientRect();d.r=r;d.ok=e.clientY<r.top+r.height*.42&&e.clientY>r.top-60;
+      if(back){back.stop();if(d.ok){d.t=d.t0=back.t;d.dir=back.dir}else{bpTear(0,back.dir);$('#bpB').classList.remove('go')}back=null}}
+    else if(bpMode==='cards')$('#bpStk').classList.add('press');
+    try{st.setPointerCapture(e.pointerId)}catch(x){}
   });
   st.addEventListener('pointermove',e=>{
-    if(!d||d.id!==e.pointerId||bpMode!=='pack'||!d.ok)return;const dx=e.clientX-d.x;
+    if(!d||d.id!==e.pointerId)return;const dx=e.clientX-d.x;
+    if(bpMode==='cards'){ // oberste Karte hängt am Finger
+      const dy=e.clientY-d.y,c=topC();if(!c)return;if(!d.drag){if(Math.hypot(dx,dy)<10)return;d.drag=true;$('#bpStk').classList.remove('press')}
+      d.sp.add(e.clientX);c.style.transition='none';c.style.transform=`translate(${dx}px,${dy*.35}px) rotate(${(dx*.04).toFixed(2)}deg)`;return}
+    if(bpMode!=='pack'||!d.ok)return;
     if(!d.dir){if(Math.abs(dx)<6)return;d.dir=dx>0?1:-1;$('#bpB').classList.add('go')}
-    const t=Math.max(0,Math.min(1,dx*d.dir/(d.r.width*.85)));if(Math.floor(t*12)>Math.floor(d.t*12))haptic(4);d.t=t;bpTear(t,d.dir);
+    d.sp.add(e.clientX);
+    const t=Math.max(0,Math.min(1,d.t0+dx*d.dir/(d.r.width*.85)));if(Math.floor(t*12)>Math.floor(d.t*12))haptic(4);d.t=t;bpTear(t,d.dir);
     if(t>=1){const q=d.dir;d=null;bpOpen(q)}
   });
   const up=e=>{
-    if(!d||d.id!==e.pointerId)return;const g=d;d=null;
-    if(bpMode==='pack'){if(g.t>=.6)bpOpen(g.dir);else if(g.dir){bpTear(0,g.dir);$('#bpB').classList.remove('go')}
-      else if(e.type==='pointerup')$('#bpF').innerHTML='<p>Setz den Finger oben an die gestrichelte Linie und wisch zur anderen Seite.</p>'}
-    else if(e.type==='pointerup'&&bpMode==='cards')bpNext();
-    else if(e.type==='pointerup'&&bpMode==='zoom')bpSummary(1);
+    if(!d||d.id!==e.pointerId)return;const g=d,ok=e.type==='pointerup';d=null;if($('#bpStk'))$('#bpStk').classList.remove('press');
+    if(bpMode==='pack'){
+      if(g.dir&&(g.t>=.6||(ok&&g.t>.12&&g.t+fling(g.sp.get())*g.dir/(g.r.width*.85)>=.6)))bpOpen(g.dir);
+      else if(g.dir){const o=back={t:g.t,dir:g.dir,stop:null};
+        o.stop=glide(g.t*100,0,0,x=>{o.t=x/100;if(bpMode==='pack'&&$('#bpB'))bpTear(o.t,g.dir)},()=>{if(back===o)back=null;const b=$('#bpB');if(b&&bpMode==='pack')b.classList.remove('go')})}
+      else if(ok)$('#bpF').innerHTML='<p>Setz den Finger oben an die gestrichelte Linie und wisch zur anderen Seite.</p>'}
+    else if(bpMode==='cards'){
+      if(!g.drag){if(ok)bpNext();return}
+      const c=topC(),dx=e.clientX-g.x,to=dx+(ok?fling(g.sp.get()):0);if(!c)return;c.style.transition='';
+      if(ok&&Math.abs(to)>innerWidth*.35){c.classList.toggle('re',to>0);bpNext()}
+      c.style.transform='';
+    }
+    else if(ok&&bpMode==='zoom')bpSummary(1);
   };
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
   // Tastatur und Vorlesefunktion: Klick ohne Zeiger reißt direkt auf
   st.addEventListener('click',e=>{if(e.detail===0&&e.target.closest('#bpB'))bpOpen(1)});
-  addEventListener('keydown',e=>{if($('#pack').hidden||!$('#bpOdds').hidden||e.target.closest('button'))return;
+  addEventListener('keydown',e=>{if($('#pack').hidden||!$('#bpOdds').hidden||(e.key!=='ArrowRight'&&e.target.closest('button')))return;
     if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();if(bpMode==='pack')bpOpen(1);else if(bpMode==='zoom')bpSummary(1);else bpNext()}});
 }
 
@@ -2541,7 +2655,7 @@ let tSc=0;
 function closeSheets(){if($('#shTrade')&&!$('#shTrade').hidden)tSc=$('#tBody').scrollTop;document.querySelectorAll('.sh').forEach(s=>s.hidden=true)}
 function ghErr(st){
   if((st===403||st===429)&&Date.now()<ghLimitUntil)return 'GitHub-Limit für Anfragen erreicht – die App versucht es ab '+new Date(ghLimitUntil).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr wieder';
-  if(st===401)return 'Token ungültig oder abgelaufen – erstelle auf GitHub einen neuen und trage ihn in den Einstellungen ein';
+  if(st===401)return 'Token ungültig oder abgelaufen – erstelle auf GitHub einen neuen und trage ihn in den Optionen ein';
   if(st===403)return 'Token darf nicht schreiben – gib ihm auf GitHub „Contents: Read and write“ für dieses Repository';
   if(st===404)return 'Repository nicht gefunden – prüfe Benutzername und Repository-Namen in den Einstellungen';
   if(st===409||st===422)return 'Gleichzeitige Änderung – bitte gleich noch einmal synchronisieren';
@@ -2686,11 +2800,11 @@ function renderTrade(){
   movePill();
   if(ttab==='for'&&forI>=0){
     const c=CARDS[forI],o=offersFor(forI),de=deName(c);
-    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
-    const dRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></div><div class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</div></div>`;
+    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
+    const dRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</div></div>`;
     body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
-<div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b><span>${esc(c.no)} · ${esc((c.v&&c.v!=='Holo'?c.v:c.r))} · Seite ${POS[forI].p+1}</span></div><b>${fmt(o.v)}</b></div></div>
-${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Einstellungen die Preise neu oder schau später noch einmal.</p>':`
+<div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b>${pts([c.no,c.v&&c.v!=='Holo'?c.v:c.r,'Seite '+(POS[forI].p+1)].join(' · '))}</div><b>${fmt(o.v)}</b></div></div>
+${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Optionen die Preise neu oder schau später noch einmal.</p>':`
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
 ${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
@@ -2699,8 +2813,8 @@ ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.le
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
-    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
-    const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b><span>${esc(x.t.sub)}</span></span><span class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
+    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
+    const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
     const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span></span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
@@ -2709,11 +2823,11 @@ ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.le
 <li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li>
 <li>Bei <b>günstigen Wunschkarten</b> (unter 3 €) zeige ich zusätzlich immer deine Doppelten, die vom Wert am nächsten liegen – auch wenn es nicht genau passt.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Optionen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
-${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten haben einen Tauschvorschlag · ${count} tauschbare Karten</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
-${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b><span>${esc(x.m.c.no)} · ${esc((x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r))}</span></div><b>${fmt(x.m.v)}</b></button>
+${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten mit Vorschlag · ${count} tauschbar</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
+${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b>${pts([x.m.c.no,x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r].join(' · '))}</div><b>${fmt(x.m.v)}</b></button>
 ${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
   }
-  body.querySelectorAll('img[data-fb]').forEach(im=>im.addEventListener('error',()=>{if(im.dataset.fb&&im.src!==im.dataset.fb){im.src=im.dataset.fb;im.dataset.fb=''}}));
+  body.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.outerHTML='<span class="noimg"></span>'}));
 }
 function setTradeQty(id,q){
   if(!S.t[id])return;
@@ -2767,7 +2881,7 @@ async function gotoCard(sid,k){
   goPage(POS[i].p,false);updNav();
   setTimeout(()=>{const el=document.querySelector(`.slot[data-i="${i}"] .cardbtn`);openCard(i,el)},350);
 }
-function closeScanner(){stopCam();if(window.PBLive)PBLive.stop();$('#scan').hidden=true;scanSession=[];LTR=null;resetList()}
+function closeScanner(){stopCam();if(window.PBLive)PBLive.stop();$('#scan').hidden=true;document.querySelectorAll('.campre').forEach(x=>x.remove());scanSession=[];LTR=null;resetList()}
 function frameCrop(srcW,srcH,dispW,dispH,rect,camRect){
 
   // object-fit:cover -> sichtbaren Bereich auf Quellpixel abbilden
@@ -3118,7 +3232,7 @@ function candVars(j){
 function candLab(sid,k,q){
   const bb=S.b[sid],got=bb&&bb.h[k];
   if(got)return q>1?`+${q} Doppelte`:'+1 Doppelte';
-  const base=bb?'Abhaken':'Masterset anlegen + abhaken';
+  const base=bb?'Abhaken':'Anlegen + abhaken';
   return q>1?`${base} + ${q-1} doppelt`:(bb?'Im Binder abhaken':base);
 }
 // Wert der gewählten Version und Anzahl im Binder
@@ -3129,7 +3243,7 @@ function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
       const cv=vs[sel.v],v=candVal(j,cv),have=candHave(cv);
-      return `<div class="cand"><img alt="" src="${esc(jImg(j))}"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
+      return `<div class="cand"><img alt="" src="${esc(jImg(j))}" onerror="this.outerHTML='<span class=&quot;noimg&quot;></span>'"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
 ${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
 <div class="cqty"><span>${have?`Hast du: ${have}×`:'Noch nicht im Binder'}</span><div class="stp"><button data-cq="${ix}:-1" aria-label="Weniger"${sel.q<=1?' disabled':''}>−</button><b>${sel.q}</b><button data-cq="${ix}:1" aria-label="Mehr">+</button></div></div>
 ${cv.rhv?'<span class="cwarn">Dieser Binder zeigt jede Karte einmal – das Reverse Holo zählt als normale Karte.</span>':''}
@@ -3204,6 +3318,7 @@ function topLayer(){
   if(!$('#ov').hidden)return 'card';
   if(!$('#scan').hidden)return 'scan';
   if(!$('#bmDlg').hidden)return 'bm';
+  if(!$('#modeDlg').hidden)return 'mode';
   if(!$('#bpOdds').hidden)return 'odds';
   if(!$('#pack').hidden)return 'pack';
   if([...document.querySelectorAll('.sh')].some(x=>!x.hidden))return 'sheet';
@@ -3244,10 +3359,10 @@ async function dailyPrices(){
     const all=staleSets().length;
     for(let sid;(sid=dailyNext(skip));){
       skip[sid]=1;const show=sid===CUR;
-      if(show){$('#dayFill').style.width='0';bar.hidden=false}
+      if(show){setBar($('#dayFill'),0);bar.hidden=false}
       if(sid===SET30)await resolveIds(true);
       const full=setKnown(sid),cards=priceCards(sid),ids=[...new Set(cards.filter(c=>c.x).map(c=>c.x))];
-      const {res,fail}=await fetchPrices(ids,f=>{if(show)$('#dayFill').style.width=Math.round(f*100)+'%';
+      const {res,fail}=await fetchPrices(ids,f=>{if(show)setBar($('#dayFill'),f);
         prog.hidden=false;prog.textContent=`Preise werden aktualisiert … Binder ${Math.min(n+1,all)} von ${all}`});
       if(show)setTimeout(()=>{bar.hidden=true},600);
       if(fail){const t=LS.get('pb30.dailyTry',{});t[sid]=Date.now();LS.set('pb30.dailyTry',t)}
@@ -3263,15 +3378,12 @@ async function dailyPrices(){
 }
 function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
-  $('#bpOdds').hidden=true;closePack();closeSheets();if(!$('#sets').hidden)closeSets();if(!$('#packs').hidden)closePacks();if(LV)closeLV();tabState();
+  hide($('#bpOdds'));closePack();closeSheets();if(!$('#sets').hidden)closeSets();if(!$('#packs').hidden)closePacks();if(LV)closeLV();tabState();
 }
-let tbLast=null;
 function tabGlide(){
   const on=document.querySelector('.tabbar .tb.on:not(.tbscan)'),ind=document.querySelector('.tabbar .tbi');if(!ind)return;
   if(!on){ind.style.opacity='0';return}
-  const bar=on.parentNode.getBoundingClientRect(),r=on.getBoundingClientRect(),l=r.left-bar.left+4,rr=bar.right-r.right+4;
-  ind.classList.toggle('to-r',tbLast!=null&&l>tbLast);ind.classList.toggle('to-l',tbLast!=null&&l<tbLast);
-  ind.style.opacity='1';ind.style.setProperty('--l',l+'px');ind.style.setProperty('--r',rr+'px');tbLast=l;
+  ind.style.opacity='1';ind.style.setProperty('--l',on.offsetLeft+4+'px');ind.style.setProperty('--w',on.offsetWidth-8+'px');
 }
 function tabState(){const t=topLayer();
   $('#bHome').classList.toggle('on',!t||t==='sets');$('#bList').classList.toggle('on',LV==='all');$('#bPacks').classList.toggle('on',!$('#packs').hidden);
@@ -3282,18 +3394,48 @@ function goBack(){
   if(t==='card'){if($('#flip').classList.contains('turned'))$('#flip').classList.remove('turned');else closeCard()}
   else if(t==='scan')closeScanner();
   else if(t==='bm')closeBM();
+  else if(t==='mode')hide($('#modeDlg'));
   else if(t==='sheet'){if(typeof ttab!=='undefined'&&ttab==='for'&&!$('#shTrade').hidden){ttab='sug';forI=-1;renderTrade()}else closeSheets()}
   else if(t==='sets'){if(AV)closeAV();else closeSets()}
-  else if(t==='odds')$('#bpOdds').hidden=true;
+  else if(t==='odds')hide($('#bpOdds'));
   else if(t==='pack')closePack();
   else if(t==='packs')closePacks();
   else if(t==='lv')closeLV();
   if(t)haptic(8);
 }
 function bindGestures(){
-  let sx=0,sy=0,edge=false;
-  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()&&!['card','pack','odds'].includes(topLayer())},{passive:true});
-  document.addEventListener('touchend',e=>{if(!edge)return;edge=false;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(dx>80&&Math.abs(dy)<60)goBack()},{passive:true});
+  /* Vom linken Rand nach rechts: die Ebene hängt am Finger, nimmt Schwung mit und lässt sich wieder greifen.
+     Touch- statt Pointer-Events, weil hier erst beim Ziehen feststeht, ob gescrollt oder gewischt wird. */
+  let g=null,run=null; // run = Ebene, die gerade ausläuft
+  const layer=()=>{const t=topLayer();return t==='lv'?$('#lv'):t==='sets'?(AV?$('#av'):$('#sets')):t==='packs'?$('#packs'):t==='scan'?$('#scan')
+    :t==='sheet'?(ttab==='for'&&!$('#shTrade').hidden?$('#tBody'):document.querySelector('.sh:not([hidden])')):null};
+  const put=(el,x)=>{el.style.transition='none';el.style.transform=`translateX(${x}px)`};
+  const clean=el=>{el.style.transform='';el.classList.remove('edge');$('main').classList.remove('lvback');void el.offsetWidth;el.style.transition=''};
+  const move=e=>{
+    if(!g||e.touches.length!==1)return;const p=e.touches[0],dx=p.clientX-g.sx,dy=p.clientY-g.sy;
+    if(!g.on){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx<=Math.abs(dy)){end();return}
+      g.on=true;g.sx=p.clientX;if(g.el){g.el.classList.add('edge');if(g.el.id==='lv')$('main').classList.add('lvback')}g.sp.add(p.clientX);if(e.cancelable)e.preventDefault();return}
+    if(e.cancelable)e.preventDefault();g.sp.add(p.clientX);g.x=Math.max(0,g.x0+dx);if(g.el)put(g.el,g.x);
+  };
+  const end=()=>{document.removeEventListener('touchmove',move);const o=g;g=null;return o};
+  const out=(el,x,v,back)=>{
+    const o=run={el,x,back,stop:null},w=innerWidth;
+    o.stop=glide(x,back?w:0,v,y=>{o.x=y;put(el,y)},()=>{
+      if(run===o)run=null;if(!back){clean(el);return}
+      // Ebene ist schon draußen: ohne zweite Bewegung schließen
+      lvFrom=false;const own=el.id==='sets'||el.id==='packs';if(own)el.style.visibility='hidden';goBack();
+      if(own)setTimeout(()=>{el.style.visibility='';clean(el)},260);else clean(el)});
+  };
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1){if(g&&g.on&&g.el)out(g.el,g.x,0,false);end();return}
+    const p=e.touches[0];
+    if(run){const o=run;run=null;o.stop();g={el:o.el,sx:p.clientX,sy:p.clientY,x0:o.x,x:o.x,on:true,sp:speedo()}}
+    else{const t=topLayer();if(p.clientX>=22||!t||['card','pack','odds'].includes(t))return;g={el:layer(),sx:p.clientX,sy:p.clientY,x0:0,x:0,on:false,sp:speedo()}}
+    document.addEventListener('touchmove',move,{passive:false});
+  },{passive:true});
+  const up=e=>{const o=end();if(!o||!o.on)return;const v=e.type==='touchend'?o.sp.get():0,back=e.type==='touchend'&&o.x+fling(v)>innerWidth/2;
+    if(o.el)out(o.el,o.x,v,back);else if(back)goBack()};
+  document.addEventListener('touchend',up,{passive:true});document.addEventListener('touchcancel',up,{passive:true});
   // Leistenzustand aktuell halten
   new MutationObserver(()=>tabState()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 }
@@ -3310,7 +3452,7 @@ function bind(){
     openCard(i,slot);
   });
   let st,raf=0;tr.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;updNav()});clearTimeout(st);st=setTimeout(()=>{if(!away())LS.set('pb30.page.'+CUR,curPage())},200)},{passive:true});
-  const step=d=>goPage(Math.max(0,Math.min(PAGES.length-1,curPage()+d)),Math.abs(d)<3);
+  const step=(d,still)=>goPage(Math.max(0,Math.min(PAGES.length-1,curPage()+d)),!still&&Math.abs(d)<3);
   $('#prev').onclick=()=>step(wide()?-2:-1);
   $('#next').onclick=()=>step(wide()?2:1);
   $('#prev10').onclick=()=>step(-10);
@@ -3321,13 +3463,13 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(['odds','pack','packs'].includes(topLayer()))goBack();else if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
-    if(SP>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
+    if(e.key==='Escape'){if(['odds','pack','packs'].includes(topLayer()))goBack();else if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)hide($('#modeDlg'));else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(SP>=0&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){jumpCard(e.key==='ArrowRight'?1:-1);return}
     if(SP>=0||LV||!$('#packs').hidden||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
-    if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
+    if(e.key==='ArrowRight')step(wide()?2:1,true);if(e.key==='ArrowLeft')step(wide()?-2:-1,true);
   });
-  $('#ov').addEventListener('click',e=>{if(swJust&&e.target.id!=='ovX')return;if(e.target.id==='ov'||e.target.id==='ovX')closeCard()});
+  $('#ov').addEventListener('click',e=>{const x=e.target.closest('#ovX');if(swJust&&!x)return;if(e.target.id==='ov'||x)closeCard()});
   $('#fFront').onclick=()=>{if(!swJust)$('#flip').classList.add('turned')};
   bindCardSwipe();
   $('#fTurn').onclick=()=>$('#flip').classList.remove('turned');
@@ -3361,7 +3503,7 @@ function bind(){
     if(e.target.closest('#bmLock')&&bmSid){setKeepAll(bmSid,!S.b[bmSid].ka);renderSets();openBM(bmSid)}});
   holdBtn($('#bmDel'),'Zum Löschen gedrückt halten',()=>{const sid=bmSid;closeBM();deleteBinder(sid)});
   $('#modeDlg').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b&&e.target.id!=='modeDlg')return;
-    const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';$('#modeDlg').hidden=true;if(m)openSet(sid,m)});
+    const sid=$('#modeDlg').dataset.sid,m=b?b.dataset.mode:'';hide($('#modeDlg'));if(m)openSet(sid,m)});
   addTopBtn($('#setsBody'),$('#sets'));
   addTopBtn($('#avBody'),$('#av'));
   document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{if(AV===b.dataset.av){const ab=$('#avBody');if(ab.scrollTop>40)ab.scrollTo({top:0,behavior:'smooth'});else closeAV()}else openAV(b.dataset.av)});
