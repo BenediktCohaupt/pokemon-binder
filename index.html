@@ -135,6 +135,7 @@ header.top{position:relative}
   <div class="phd">
     <button class="ttl" id="bSets" aria-label="Set wechseln"><h1 id="setTitle">30th Celebration</h1><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <span class="cnt"><b id="cnt">0</b> / <span id="tot">199</span><span class="pc" id="pct">0 %</span></span>
+    <button class="ib xb" id="bList" aria-label="Alle Karten durchsuchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg></button>
   </div>
   <div class="pbx" id="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt im Binder"><i class="pgf" id="barFill"></i></div>
   <div class="money">
@@ -274,7 +275,7 @@ main.lvon .track,main.lvon .pnav{display:none}
   <button class="tb" id="bHome" aria-label="Binder – zur Binderansicht oder Set wählen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v18M4 9h5M4 15h5"/></svg><small>Binder</small></button>
   <button class="tb" id="bTrade" aria-label="Tauschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg><small>Tauschen</small></button>
   <button class="tb tbscan" id="bScan" aria-label="Karte scannen"><span class="sc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/></svg></span></button>
-  <button class="tb" id="bList" aria-label="Alle Karten durchsuchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg><small>Suche</small></button>
+  <button class="tb" id="bPacks" aria-label="Packs öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM6 7h12"/><path d="m12 10.5 1.1 2.3 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z"/></svg><small>Packs</small></button>
   <button class="tb" id="bSet" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><small>Optionen</small></button>
 </nav>
 
@@ -844,6 +845,87 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 @media (min-width:900px){.top .phd{grid-column:1}.top .pbx{grid-column:1}.top .money{margin-top:0;grid-row:1/3}.pg{padding-left:22px;padding-right:14px}.fade{display:none}
   #tBody>*,.sets .ct>*,#scRes>*{max-width:860px;margin-left:auto;margin-right:auto}.setwrap .t span{white-space:normal}}
 </style>
+<style>
+/* ==================== Packs öffnen ==================== */
+.phd .cnt+#bList{margin:0 -5px 0 -4px}#bList.on{color:var(--gold)}
+#packs .sb{flex:1;overflow:auto;padding:0 12px calc(var(--tbh,84px) + 24px);overscroll-behavior:contain}
+.bp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 12px;margin-bottom:10px}
+.bp-set{border:0;background:none;padding:0;text-align:center;color:var(--ink);min-width:0;transition:transform .15s}.bp-set:active{transform:scale(.96)}
+.bp-set b{display:block;margin-top:8px;font-size:13px;line-height:1.25;font-weight:600;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.bp-set small{display:block;margin-top:1px;font-size:11.5px;color:var(--mute)}
+/* Packung: echtes Bild, weißer Rand abgeschnitten; ohne Bild eine schlichte Folie mit Set-Logo */
+.bp-art{position:relative;display:block;aspect-ratio:55/100;overflow:hidden;border-radius:5px;background:linear-gradient(160deg,#3b3b4a,#1c1c24 45%,#34343f)}
+.bp-art img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;max-width:none}
+.bp-art.gen::before,.bp-art.gen::after{content:"";position:absolute;left:0;right:0;height:7%;background:repeating-linear-gradient(90deg,#ffffff24 0 2px,#ffffff08 2px 5px)}.bp-art.gen::before{top:0}.bp-art.gen::after{bottom:0}
+.bp-art.gen img{left:10%;top:30%;width:80%;height:30%;object-fit:contain}
+.bp-art.gen span{position:absolute;left:8%;right:8%;top:64%;font-size:clamp(11px,1em,20px);line-height:1.2;font-weight:700;text-align:center;color:#fff}
+/* Bühne */
+.bp{position:fixed;left:0;right:0;top:0;height:var(--app-h,100dvh);z-index:55;background:radial-gradient(90% 55% at 50% 42%,#26262f,var(--bg) 78%);display:flex;flex-direction:column;opacity:0;transition:opacity .22s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bp.on{opacity:1}
+.bp-top{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 4px 16px}
+.bp-top .t{flex:1;min-width:0}.bp-top h2{margin:0;font-size:20px;line-height:1.2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-top .xb{margin-right:-5px}
+.bp-st{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;container-type:size;touch-action:none}
+.bp-ft{flex:none;min-height:148px;padding:10px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center}
+.bp-ft p{margin:0;font-size:15px;line-height:1.4;color:var(--mute)}
+.bp-ft .ib{min-width:160px}
+/* Booster: Körper, Rest des Streifens, abgerissener Streifen */
+.bp-b{position:relative;z-index:2;height:min(88cqh,128cqw);aspect-ratio:55/100;border:0;background:none;padding:0;color:inherit;touch-action:none;filter:drop-shadow(0 24px 34px #000a);font-size:20px;animation:bpin .45s var(--ease)}
+.bp-b .bp-art{position:absolute;inset:0;border-radius:4px;aspect-ratio:auto;pointer-events:none}
+.bp-b .torn{will-change:transform}
+.bp-b .gl{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff38 48%,transparent 60%);background-size:260% 100%;animation:bpgl 4.5s ease-in-out infinite;pointer-events:none}
+.bp-b .cut{position:absolute;left:-3%;right:-3%;top:11%;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 13px);opacity:.85;filter:drop-shadow(0 0 3px #000)}
+.bp-b .fin{position:absolute;top:11%;left:0;width:38px;height:38px;margin:-19px;border-radius:50%;background:#ffffffe6;box-shadow:0 4px 14px #0009;animation:bpfin 2.2s var(--ease) infinite;pointer-events:none}
+.bp-b.go .cut,.bp-b.go .fin,.bp-b.go .gl{opacity:0;animation:none}
+.bp-b.back .torn{transition:transform .25s var(--ease)}
+.bp-b.open .torn{transition:transform .5s cubic-bezier(.3,.1,.6,1),opacity .5s .1s;opacity:0}
+.bp-b.open .lo{transition:transform .55s .28s cubic-bezier(.5,0,.8,.6),opacity .3s .5s;transform:translateY(75%);opacity:0}
+@keyframes bpin{from{transform:translateY(30px) scale(.9);opacity:0}}
+@keyframes bpgl{0%,30%{background-position:140% 0}75%,100%{background-position:-60% 0}}
+@keyframes bpfin{0%{transform:translateX(0);opacity:0}15%{opacity:1}70%{transform:translateX(var(--fw,200px));opacity:1}90%,100%{transform:translateX(var(--fw,200px));opacity:0}}
+/* Stapel */
+.bp-s{position:absolute;height:min(94cqh,118cqw,560px);aspect-ratio:63/88;isolation:isolate;transition:transform .5s var(--ease)}
+/* Solange die Packung zu ist, steckt der Stapel verkleinert und unsichtbar darin */
+.bp-s.in{transform:scale(.76)}.bp-s.in.hid{visibility:hidden}
+.bp-c{position:absolute;inset:0;border-radius:4.6%/3.3%;overflow:visible;transform:translateY(calc(var(--o)*-9px)) scale(calc(1 - var(--o)*.035));transition:transform .32s var(--ease),opacity .32s}
+.bp-c .im{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#1a1d24;box-shadow:0 14px 34px #000a}
+.bp-c .im img,.bp-gc .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.bp-c .im img.land,.bp-gc .im img.land{inset:auto;left:50%;top:50%;width:140.3%;height:72%;max-width:none;transform:translate(-50%,-50%) rotate(-90deg)}
+.bp-c.far{opacity:0}.bp-c.out{transform:translate(-135%,-6%) rotate(-14deg);opacity:0;transition:transform .36s cubic-bezier(.4,0,.8,.6),opacity .3s .1s}
+.bp-c .im::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
+.bp-c.hit.top::before{content:"";position:absolute;inset:-9%;border-radius:14%;background:conic-gradient(#ffd66b,#ff8fb1,#8fb7ff,#8effc9,#ffd66b);filter:blur(26px);opacity:.75;animation:bpglow .7s var(--ease)}
+.bp-c.hit.top .im::after{background:linear-gradient(110deg,transparent 38%,#ffffff80 50%,transparent 62%) 0 0/280% 100%;animation:bpsh 1.3s .1s ease-out both}
+@keyframes bpglow{from{opacity:0;transform:scale(.7)}}
+@keyframes bpsh{from{background-position:130% 0}to{background-position:-60% 0}}
+.bp-i b{display:block;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em}.bp-i span{display:block;margin-top:2px;font-size:13.5px;color:var(--mute)}
+.bp-i strong{display:block;margin-top:6px;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bp-dots{display:flex;gap:5px}.bp-dots i{width:16px;height:4px;border-radius:2px;background:var(--s3)}.bp-dots i.d{background:var(--gold)}
+.bp-row{display:flex;gap:10px;align-items:center;width:100%;max-width:420px}.bp-row .ib{flex:1;min-width:0;height:50px}.bp-row .n{flex:1;text-align:left;font-size:13.5px;color:var(--mute)}.bp-row .skip{flex:none;height:44px;padding:0 18px}
+/* Übersicht */
+.bp-sum{flex:1;min-height:0;overflow:auto;padding:4px 16px 16px;overscroll-behavior:contain}
+.bp-tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;max-width:640px;margin:4px auto 12px}.bp-tot span{color:var(--mute);font-size:14px}.bp-tot b{font-size:28px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bp-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px 10px;max-width:640px;margin:0 auto}
+.bp-gc{border:0;background:none;padding:0;color:var(--ink);text-align:center;min-width:0}.bp-gc .im{position:relative;display:block;aspect-ratio:63/88;border-radius:4.6%/3.3%;overflow:hidden;background:var(--pocket)}
+.bp-gc.hit .im{box-shadow:0 0 0 2px var(--bg),0 0 18px 3px #ffd98a99}
+.bp-gc b{display:block;margin-top:7px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.bp-gc small{display:block;font-size:11.5px;line-height:1.25;color:var(--mute)}
+.bp-nt{max-width:640px;margin:16px auto 0;font-size:12.5px;line-height:1.45;color:var(--mute)}
+.bp.isum .bp-st{display:none}.bp:not(.isum) .bp-sum{display:none}.bp.isum .bp-ft{min-height:0;padding-top:10px}
+.bp-od{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px;font-variant-numeric:tabular-nums}.bp-od td{padding:7px 0;border-top:1px solid var(--line)}.bp-od tr:first-child td{border-top:0}.bp-od td+td{text-align:right;color:var(--mute);white-space:nowrap;padding-left:10px}.bp-od td:last-child{color:var(--ink);font-weight:600}
+#bpOdds .bx{max-height:78vh;overflow:auto}
+@media (max-height:640px){.bp-ft{min-height:118px;gap:7px}.bp-i strong{font-size:22px;margin-top:3px}}
+</style>
+<div class="sets" id="packs" hidden>
+  <div class="sh2"><h2>Packs</h2><button class="ib xb" id="packsX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="sq"><input id="packsQ" type="search" maxlength="60" placeholder="Set oder Kürzel" aria-label="Set suchen" autocomplete="off"></div>
+  <div class="sb" id="packsBody"></div>
+</div>
+<div class="bp" id="pack" role="dialog" aria-modal="true" aria-labelledby="bpT" hidden>
+  <div class="bp-top"><div class="t"><h2 id="bpT"></h2></div><button class="ib sm" id="bpQ">Ziehraten</button><button class="ib xb" id="bpX" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="bp-st" id="bpS"></div>
+  <div class="bp-sum" id="bpSum"></div>
+  <div class="bp-ft" id="bpF" aria-live="polite"></div>
+</div>
+<div class="dlg" id="bpOdds" hidden><div class="bx" role="dialog" aria-label="Ziehraten"><button class="ib xb xcl" data-oddsx aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><h3 style="padding-right:44px">Ziehraten</h3><div id="bpOb"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1924,6 +2006,234 @@ function addTopBtn(scroller,host){
   b.sync=()=>b.classList.toggle('on',scroller.scrollTop>300);
 }
 
+/* ---------- Packs öffnen ----------
+   packs.json (gebaut mit scripts/packs.py) sagt je Set, welche Karten zu welcher Klasse gehören (c) und wie eine Packung
+   aufgebaut ist (k): je Platz [Klasse, Anzahl, [[Klasse, Wahrscheinlichkeit], …], gemeinsamer Wurf]. „~“ davor = Reverse Holo.
+   Gezogene Karten sind nur zum Spaß und ändern nichts am Binder. */
+// Klassen von gewöhnlich nach selten: [Kürzel, Name, Treffer]. Die Reihenfolge bestimmt, was im Pack zuletzt kommt.
+const BPC=[['E','Basis-Energie'],['C','Common'],['U','Uncommon'],['RCC','Radiant Collection Common'],['RCU','Radiant Collection Uncommon'],['~','Reverse Holo'],['~E','Reverse-Holo-Energie'],['~t','Energie-Muster Reverse Holo'],['~p','Ball-Muster Reverse Holo'],
+ ['R','Rare'],['PIK','Pikachu Rare'],['H','Rare Holo'],['UNO','Unown Collection',1],['DIT','Ditto',1],['TGH','Trainer Gallery',1],['GGH','Galarian Gallery',1],['ROT','Rotom',1],['ARC','Arceus',1],['BRK','Pokémon BREAK',1],['PRS','Prisma-Stern',1],['ACE','ACE SPEC',1],['~m','Meisterball-Muster Reverse Holo',1],
+ ['SR','Shiny Rare',1],['SVS','Shiny Rare',1],['AMZ','Amazing Rare',1],['RAD','Radiant Rare',1],['PRM','Prime',1],['EX','Pokémon-ex',1],['DR','Double Rare',1],['GX','Pokémon-GX',1],['V','Pokémon-V',1],['RCE','Radiant Collection EX',1],['EX2','Glurak-EX',1],['LVX','Pokémon LV.X',1],['LEG','LEGENDE',1],
+ ['VST','VSTAR',1],['VMX','VMAX',1],['TGV','Trainer Gallery V',1],['GGV','Galarian Gallery V',1],['TGX','Trainer Gallery VMAX und Unterstützer',1],['TGS','Trainer Gallery Unterstützer',1],['GGX','Galarian Gallery VMAX',1],['GGT','Galarian Gallery VSTAR',1],['GGS','Galarian Gallery Unterstützer',1],
+ ['CHR','Character Rare',1],['CCL','Classic Collection',1],['CC1','Classic Collection, Gruppe 1',1],['CC2','Classic Collection, Gruppe 2',1],['CC4','Classic Collection, Gruppe 3',1],['CC5','Classic Collection, Gruppe 4',1],['CC3','Classic Collection, Knakrack C LV.X',1],
+ ['SVX','Shiny GX / VMAX',1],['SVV','Shiny V',1],['IR','Illustration Rare',1],['RCF','Radiant Collection Full Art',1],['RCG','Radiant Collection Pikachu Full Art',1],['FA','Full Art',1],['FAP','Full Art Pokémon',1],['FAT','Full Art Unterstützer',1],['SVT','Shiny Vault Unterstützer',1],['UR','Ultra Rare',1],['URP','Ultra Rare Pokémon',1],['URT','Ultra Rare Unterstützer',1],['SUR','Shiny Ultra Rare',1],['MAR','Mega Attack Rare',1],
+ ['STR','Gold Star',1],['SHI','Shiny Pokémon',1],['CRY','Crystal-Pokémon',1],['RAD2','Strahlendes Glurak',1],['RBW','Rainbow Rare',1],['RBW2','Rainbow Rare (Evoli-Entwicklungen)',1],['TGG','Trainer Gallery Secret Rare',1],['GGG','Galarian Gallery Secret Rare',1],['SVG','Shiny Vault Gold',1],['GLD','Gold Secret Rare',1],['SEC','Secret Rare',1],
+ ['AAV','Alternate Art V',1],['HR','Hyper Rare',1],['SIR','Special Illustration Rare',1],['GP1','Gott-Pack',1],['GP2','Gott-Pack',1],['GP3','Gott-Pack',1],['~GP2','Gott-Pack',1],['AAX','Alternate Art VMAX',1],['FUT','Futuristic Rare',1],['MHR','Mega Hyper Rare',1],['BWR','Black White Rare',1],['RGB','RGB Rare',1]];
+const BPR={};BPC.forEach((x,i)=>BPR[x[0]]={i,n:x[1],hit:!!x[2]});
+let BPD=null,bpSet=null,bpList=[],bpAt=0,bpTok=0,bpMode='',bpSumAt=0,packsSc=0; // bpSumAt: der Tipp auf die letzte Karte soll nicht gleich eine Karte der Übersicht öffnen
+async function loadPacks(){
+  if(BPD)return BPD;
+  const j=await fetch('packs.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+  // Neue Sets der jüngsten Serie, die noch nicht eingetragen sind: Durchschnittsquoten, Karten kommen beim Öffnen von TCGdex
+  try{await loadSeries()}catch(e){}
+  const known=new Set(j.sets.map(x=>x.id)),last=(SERIES||[]).findIndex(s=>s.id==='me');
+  for(const s of (SERIES||[]).slice(0,last+1).reverse())for(const x of s.sets.slice().reverse())
+    if(!known.has(x.id)&&/^[a-z]+\d+(\.\d+)?$/.test(x.id)&&x.off>40)j.sets.push({id:x.id,n:x.n,s:s.id,d:'9999',neu:1,k:j.def.k});
+  return BPD=j;
+}
+// „1-3 7 swsh9tg:TG01 TG02“ → ['1','2','3','7'] mit Set davor
+function bpIds(set,code){
+  const m=set._c||(set._c={});if(m[code])return m[code];
+  let sid=set.id;const out=[];
+  for(let t of String(set.c[code]||'').split(' ')){if(!t)continue;
+    const d=t.indexOf(':');if(d>0){sid=t.slice(0,d);t=t.slice(d+1)}
+    const r=/^(\d+)-(\d+)$/.exec(t);
+    if(r)for(let i=+r[1];i<=+r[2];i++)out.push(sid+'-'+String(i).padStart(r[1].length,'0'));else out.push(sid+'-'+t)}
+  return m[code]=out;
+}
+const bpPool=(set,code)=>code==='~'?['C','U','R','H'].flatMap(x=>bpIds(set,x)):code[0]==='~'?bpIds(set,code.slice(1)):bpIds(set,code);
+const bpVar=code=>code[0]!=='~'?'':code==='~GP2'?'m':/^~[pmt]$/.test(code)?code[1]:'r';
+function bpRoll(set,rnd=Math.random){
+  let slots=set.k,g=rnd();for(const [p,k] of set.g||[]){if(g<p){slots=k;break}g-=p}
+  let joint=rnd();const used=new Set(),out=[];
+  for(const [rest,n,odds,ex] of slots)for(let i=0;i<n;i++){
+    let code=rest,u=ex?joint:rnd();
+    for(const [c,p] of odds||[]){if(u<p){code=c;u=-1;break}u-=p}
+    if(ex)joint=u<0?2:u; // Treffer verbraucht den gemeinsamen Wurf
+    const v=bpVar(code),free=bpPool(set,code).filter(x=>!used.has(x+v));if(!free.length)continue;
+    const id=free[Math.floor(rnd()*free.length)];used.add(id+v);out.push({id,code,v});
+  }
+  return out.map((x,i)=>[x,i]).sort((a,b)=>BPR[a[0].code].i-BPR[b[0].code].i||a[1]-b[1]).map(x=>x[0]);
+}
+// Karten eines noch nicht eingetragenen Sets nach Seltenheit holen
+async function bpNew(set){
+  if(set.c)return;const c={};
+  await Promise.all(Object.entries(BPD.def.r).filter(([,k])=>['C','U','R','DR','UR','IR','SIR','MHR'].includes(k)).map(async([r,k])=>{
+    const R=r.replace(/\b\w/g,x=>x.toUpperCase());let l=[];
+    for(const q of [R,R[0]+r.slice(1)]){l=await fetch(TDB+'en/cards?set.id=eq:'+encodeURIComponent(set.id)+'&rarity=eq:'+encodeURIComponent(q)).then(x=>x.ok?x.json():Promise.reject());if(l.length)break}
+    c[k]=l.map(x=>x.localId).filter(x=>KR.test(x)).join(' ')}));
+  if(['C','U','R'].some(k=>!c[k]||c[k].split(' ').length<5))throw Object.assign(new Error('leer'),{leer:1});
+  set.c=c;
+}
+// Preis der gezogenen Version: normal, Reverse Holo oder Muster mit eigenem Produkt
+function bpPrice(e,j){
+  const fx=ensureP().usdEur,r=pricingOf(j);let u=r.u,c=r.c;
+  if(e.v){
+    const vd=(j.variants_detailed||[]).filter(x=>x&&x.type==='reverse'),fo=x=>x.foil||'';
+    const m=e.v==='m'?vd.find(x=>fo(x)==='masterball'):e.v==='p'?vd.find(x=>fo(x)&&!['masterball','energy','cosmos'].includes(fo(x))):e.v==='t'?vd.find(x=>fo(x)==='energy')||vd.find(x=>!fo(x)):null;
+    if(m){
+      const tp=(m.pricing&&m.pricing.tcgplayer)||{},cm=(m.pricing&&m.pricing.cardmarket)||{},own=m.thirdParty&&m.thirdParty.tcgplayer;
+      const q=tp['reverse-holofoil']||tp.holofoil||tp.normal;
+      e.t=own||e.t;u=q?q.marketPrice??q.midPrice??null:null;c=cm.trend||cm['trend-holo']||cm.avg30||null;
+    }else{u=r.ur??null;c=r.cr??null;if(u==null&&c==null){u=r.u;c=r.c}}
+  }
+  const t=u!=null&&fx?u*fx:null,m=c??null;return SRC==='cm'?(m??t):(t??m);
+}
+async function bpLoad(e){
+  let j=null;
+  for(let a=0;a<3&&!j;a++){try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(e.id));if(r.ok)j=await r.json();else if(r.status===404)break}catch(x){}if(!j)await new Promise(r=>setTimeout(r,500*(a+1)))}
+  if(!j)throw new Error('Karte '+e.id);
+  e.t=tpid(j);e.p=bpPrice(e,j);const img=okImg(j.image)?j.image:'';
+  e.c={n:txt(j.name,80),x:e.id,t:e.t,img:tdImg(img),hi:tdImg(img,'high')};
+  e.r=/GP/.test(e.code)?txt(j.rarity,40):BPR[e.code].n;e.hit=BPR[e.code].hit;
+  e.no=txt(String(j.localId),12).replace('%3F','?')+(/^\d+$/.test(j.localId)&&j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+int(j.set.cardCount.official,0,9999):'');
+}
+function bpArt(s,big,cls){
+  const x=s.x,st=x?`style="width:${(1e4/(100-x[0]-x[2])).toFixed(1)}%;height:${(1e4/(100-x[1]-x[3])).toFixed(1)}%;left:${(-100*x[0]/(100-x[0]-x[2])).toFixed(1)}%;top:${(-100*x[1]/(100-x[1]-x[3])).toFixed(1)}%"`:'';
+  if(okId(s.p))return `<span class="bp-art ${cls||''}"><img ${big?'':'loading="lazy" '}decoding="async" alt="" draggable="false" src="${tpImg(s.p,big)}" ${st}></span>`;
+  let l='';for(const q of SERIES||[]){const f=q.sets.find(y=>y.id===s.id);if(f)l=f.logo||''}
+  return `<span class="bp-art gen ${cls||''}">${okImg(l)?`<img alt="" draggable="false" src="${esc(l)}.webp" onerror="this.remove()">`:''}<span>${esc(s.n)}</span></span>`;
+}
+/* ---- Auswahl ---- */
+async function openPacks(){
+  const ov=$('#packs');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
+  if(!BPD){$('#packsBody').innerHTML='<div class="busy"><i class="spin"></i>Lade Packs …</div>';
+    try{await loadPacks()}catch(e){$('#packsBody').innerHTML='<p class="note">Die Packs konnten nicht geladen werden. Prüfe die Internetverbindung.</p>';return}}
+  if(ov.hidden)return;renderPacks();if(!$('#packsQ').value)$('#packsBody').scrollTop=packsSc;
+}
+function closePacks(){const ov=$('#packs');if(ov.hidden)return;packsSc=$('#packsBody').scrollTop;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
+function renderPacks(){
+  if(!BPD)return;const q=$('#packsQ').value.trim().toLowerCase(),meta=SETMETA(),by=[];
+  for(const s of BPD.sets.slice().reverse()){
+    const de=(meta[s.id]&&meta[s.id].de)||'';if(q&&!fuzzy(s.n+' '+de+' '+s.id+' '+(Object.keys(CODE_MAP).find(k=>CODE_MAP[k]===s.id)||''),q))continue;
+    let g=by.find(x=>x.id===s.s);if(!g)by.push(g={id:s.s,l:[]});g.l.push(s)}
+  const nm=id=>((SERIES||[]).find(x=>x.id===id)||{n:id}).n;
+  $('#packsBody').innerHTML=by.map(g=>`<div class="tr-sec">${esc(nm(g.id))}</div><div class="bp-grid">${g.l.map(s=>`<button class="bp-set" data-pack="${esc(s.id)}">${bpArt(s)}<b>${esc(s.n)}</b><small>${s.neu?'Neu':esc(s.d.slice(0,4))}</small></button>`).join('')}</div>`).join('')
+    ||`<div class="empty"><b>Kein Pack zu „${esc(q)}“ gefunden</b><p>Versuch den englischen Namen oder das Kürzel, z. B. „151“ oder „OBF“.</p></div>`;
+}
+/* ---- Packung ---- */
+const BPY=11; // Höhe der Risslinie in Prozent
+// Zackenkante zwischen x=a und x=b (Prozent); oben = Streifen, unten = Körper
+const bpZig=(a,b)=>{const o=[];for(let x=a;x<b;x+=3)o.push([x,BPY+(Math.round(x/3)%2?.45:-.45)]);o.push([b,BPY]);return o};
+const bpPoly=p=>'polygon('+p.map(q=>q[0].toFixed(1)+'% '+q[1].toFixed(2)+'%').join(',')+')';
+const bpStrip=(a,b)=>bpPoly([[a,0],[b,0],...bpZig(a,b).reverse()]);
+function openPack(id){
+  const s=BPD&&BPD.sets.find(x=>x.id===id);if(!s)return;
+  bpSet=s;const tok=++bpTok,ov=$('#pack');bpMode='pack';bpList=[];bpAt=0;
+  $('#bpT').textContent=s.n;ov.classList.remove('isum');ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
+  $('#bpS').innerHTML=`<div class="bp-s in hid" id="bpStk"></div><button class="bp-b" id="bpB" aria-label="Pack ${esc(s.n)} aufreißen">${bpArt(s,1,'lo')}${bpArt(s,1,'rest')}${bpArt(s,1,'torn')}<i class="gl"></i><i class="cut"></i><i class="fin"></i></button>`;
+  const b=$('#bpB');b.querySelector('.lo').style.clipPath=bpPoly([...bpZig(0,100),[100,100],[0,100]]);b.style.setProperty('--fw',b.clientWidth+'px');bpTear(0,1);
+  $('#bpF').innerHTML='<p>Wische oben über das Pack, um es aufzureißen.</p>';
+  bpLoadAll(tok);
+}
+function bpLoadAll(tok){
+  const s=bpSet;
+  bpSet.job=(async()=>{
+    if(!ensureP().usdEur)P.usdEur=await loadRate().catch(()=>null);
+    if(s.neu)await bpNew(s);
+    const l=bpRoll(s);await Promise.all(l.map(bpLoad));
+    if(tok!==bpTok)return;bpList=l;bpStack();
+  })();
+  bpSet.job.catch(()=>{});
+}
+// Riss zeichnen: t = Fortschritt 0–1, dir = 1 von links, -1 von rechts
+function bpTear(t,dir){
+  const b=$('#bpB');if(!b)return;const x=t*100,T=b.querySelector('.torn'),R=b.querySelector('.rest');
+  T.style.visibility=t>0?'':'hidden';
+  if(dir>0){T.style.clipPath=bpStrip(0,x);R.style.clipPath=bpStrip(x,100)}else{T.style.clipPath=bpStrip(100-x,100);R.style.clipPath=bpStrip(0,100-x)}
+  R.style.visibility=t>=1?'hidden':'';
+  T.style.transformOrigin=(dir>0?x:100-x)+'% '+BPY+'%';T.style.transform=`rotate(${(dir*(4+t*14)*Math.min(1,t*4)).toFixed(1)}deg)`;
+}
+async function bpOpen(dir){
+  if(bpMode!=='pack')return;bpMode='tear';const tok=bpTok,b=$('#bpB');b.classList.add('go');bpTear(1,dir);haptic(25);
+  $('#bpF').innerHTML='';void b.offsetWidth;b.classList.add('open');$('#bpStk').classList.remove('hid');b.querySelector('.torn').style.transform=`translate(${dir*70}%,-45%) rotate(${dir*50}deg)`;
+  const slow=setTimeout(()=>{if(tok===bpTok&&bpMode==='tear')$('#bpF').innerHTML='<div class="busy"><i class="spin"></i>Karten werden geladen …</div>'},900);
+  const t0=Date.now();let err=null;try{await bpSet.job}catch(e){err=e}
+  await new Promise(r=>setTimeout(r,Math.max(0,620-(Date.now()-t0))));clearTimeout(slow);if(tok!==bpTok)return;
+  b.remove();
+  if(err){bpMode='err';$('#bpF').innerHTML=err.leer?'<p>Zu diesem neuen Set gibt es noch keine vollständige Kartenliste. Versuch es in ein paar Tagen noch einmal.</p>':'<p>Die Karten konnten nicht geladen werden. Prüfe die Internetverbindung.</p><button class="ib gold" data-bp="again">Noch einmal</button>';return}
+  bpMode='cards';$('#bpStk').classList.remove('in');bpShow();
+}
+/* ---- Karten durchklicken ---- */
+function bpStack(){
+  $('#bpStk').innerHTML=bpList.map((e,i)=>`<div class="bp-c${e.hit?' hit':''}${i>2?' far':''}" style="--o:${Math.min(i,3)};z-index:${bpList.length-i}"><div class="im"></div></div>`).join('');
+  bpList.forEach((e,i)=>setPic($('#bpStk').children[i].firstChild,e.c,tcgImg(e.c),true));
+}
+const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong></div>`;
+function bpShow(){
+  const k=[...$('#bpStk').children],e=bpList[bpAt];
+  k.forEach((x,i)=>{const o=i-bpAt;x.classList.toggle('out',o<0);x.classList.toggle('top',o===0);x.classList.toggle('far',o>2);x.style.setProperty('--o',Math.max(0,Math.min(o,3)))});
+  if(e.hit)haptic(30);
+  $('#bpF').innerHTML=bpInfo(e)+`<div class="bp-row"><span class="n">Karte ${bpAt+1} von ${bpList.length}<br>${bpAt+1<bpList.length?'Tippen für die nächste':'Tippen für die Übersicht'}</span><button class="ib skip" data-bp="sum">${bpAt+1<bpList.length?'Überspringen':'Übersicht'}</button></div>`;
+}
+function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){bpAt++;bpShow()}else bpSummary()}
+/* ---- Übersicht ---- */
+function bpSummary(keep){
+  bpMode='sum';bpSumAt=Date.now();$('#pack').classList.add('isum');
+  if(!keep){
+    const l=bpList.map((e,i)=>[e,i]).reverse(),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
+    $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b><small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
+<p class="bp-nt">${no?no+(no===1?' Karte hat':' Karten haben')+' noch keinen Preis. ':''}Aktuelle Preise von ${SRC==='cm'?'Cardmarket':'TCGPlayer, in Euro umgerechnet'}. Das Pack ist virtuell, dein Binder bleibt unverändert.</p>`;
+    $('#bpSum').scrollTop=0;
+  }
+  $('#bpF').innerHTML='<div class="bp-row"><button class="ib" data-bp="close">Anderes Set</button><button class="ib gold" data-bp="again">Noch ein Pack</button></div>';
+}
+function bpZoom(i){
+  const e=bpList[i];if(!e)return;bpMode='zoom';$('#pack').classList.remove('isum');
+  $('#bpS').innerHTML=`<div class="bp-s"><div class="bp-c top${e.hit?' hit':''}" style="--o:0"><div class="im"></div></div></div>`;
+  setPic($('#bpS .im'),e.c,tcgImg(e.c),true);$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
+}
+function closePack(){
+  const ov=$('#pack');if(ov.hidden)return;bpTok++;bpMode='';ov.classList.remove('on');
+  setTimeout(()=>{if(!ov.classList.contains('on')){ov.hidden=true;$('#bpS').innerHTML='';$('#bpSum').innerHTML=''}},230);
+}
+/* ---- Ziehraten ---- */
+function bpOddsHTML(s){
+  const q={},base=[],one=p=>1/p<9.95?(1/p).toLocaleString('de-DE',{maximumFractionDigits:1}):Math.round(1/p).toLocaleString('de-DE');
+  for(const [r,n,o] of s.k){base.push([r,n]);for(const [c,p] of o||[])q[c]=1-(1-(q[c]||0))*(1-p)}
+  const g=(s.g||[]).reduce((a,x)=>a+x[0],0),rows=Object.entries(q).sort((a,b)=>b[1]-a[1]);
+  if(g)rows.push(['GP1',g]);
+  const b={};for(const [r,n] of base)b[r]=(b[r]||0)+n;
+  const num=c=>c==='GP1'||!s.c?'':bpPool(s,c).length+(bpPool(s,c).length===1?' Karte':' Karten');
+  return `<p class="hlp">${esc(s.n)}: ${s.k.reduce((a,x)=>a+x[1],0)} Karten. Ohne Treffer stecken darin ${Object.entries(b).map(([c,n])=>n+' × '+esc(BPR[c].n)).join(', ')}. Diese Karten ersetzen einen der Plätze:</p>
+<table class="bp-od">${rows.map(([c,p])=>`<tr><td>${esc(BPR[c].n)}</td><td>${num(c)}</td><td>1 von ${one(p)}</td></tr>`).join('')}</table>
+<p class="hlp">${s.neu?'Neues Set: Hier gelten vorerst die Durchschnittswerte der letzten Sets.':s.q>1?`Gezählt an bis zu ${s.q.toLocaleString('de-DE')} geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).`:s.q?'Gezählt an geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).':'Schätzung aus Packungsangaben und Foren. Für dieses alte Set gibt es keine größere Zählung.'}</p>`;
+}
+function bindPacks(){
+  $('#bPacks').onclick=()=>{if(!$('#packs').hidden){const b=$('#packsBody');if($('#packsQ').value){$('#packsQ').value='';renderPacks();b.scrollTop=0}else if(b.scrollTop>40)b.scrollTo({top:0,behavior:'smooth'});else closePacks();return}closeAllLayers();openPacks()};
+  $('#packsX').onclick=closePacks;$('#packsQ').addEventListener('input',()=>{renderPacks();$('#packsBody').scrollTop=0});
+  $('#packsBody').addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b)openPack(b.dataset.pack)});
+  $('#bpX').onclick=closePack;$('#bpQ').onclick=()=>{$('#bpOb').innerHTML=bpOddsHTML(bpSet);$('#bpOdds').hidden=false};
+  $('#bpOdds').addEventListener('click',e=>{if(e.target.id==='bpOdds'||e.target.closest('[data-oddsx]'))$('#bpOdds').hidden=true});
+  $('#bpF').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b){if(bpMode==='zoom')bpSummary(1);else bpNext();return}
+    if(b.dataset.bp==='sum')bpSummary();else if(b.dataset.bp==='again')openPack(bpSet.id);else closePack()});
+  $('#bpSum').addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(b&&Date.now()-bpSumAt>400)bpZoom(+b.dataset.zoom)});
+  // Aufreißen: Der Riss folgt dem Finger. Ab 60 % der Breite geht das Pack auf, sonst schließt sich der Streifen wieder.
+  const st=$('#bpS');let d=null;
+  st.addEventListener('pointerdown',e=>{
+    if(e.button)return;d={id:e.pointerId,x:e.clientX,y:e.clientY,t:0,dir:0};
+    if(bpMode==='pack'){const r=$('#bpB').getBoundingClientRect();d.r=r;d.ok=e.clientY<r.top+r.height*.42&&e.clientY>r.top-60;try{st.setPointerCapture(e.pointerId)}catch(x){}}
+  });
+  st.addEventListener('pointermove',e=>{
+    if(!d||d.id!==e.pointerId||bpMode!=='pack'||!d.ok)return;const dx=e.clientX-d.x;
+    if(!d.dir){if(Math.abs(dx)<6)return;d.dir=dx>0?1:-1;$('#bpB').classList.add('go')}
+    const t=Math.max(0,Math.min(1,dx*d.dir/(d.r.width*.85)));if(Math.floor(t*12)>Math.floor(d.t*12))haptic(4);d.t=t;bpTear(t,d.dir);
+    if(t>=1){const q=d.dir;d=null;bpOpen(q)}
+  });
+  const up=e=>{
+    if(!d||d.id!==e.pointerId)return;const g=d;d=null;
+    if(bpMode==='pack'){if(g.t>=.6)bpOpen(g.dir);else if(g.dir){bpTear(0,g.dir);$('#bpB').classList.remove('go')}
+      else if(e.type==='pointerup')$('#bpF').innerHTML='<p>Setz den Finger oben an die gestrichelte Linie und wisch zur anderen Seite.</p>'}
+    else if(e.type==='pointerup'&&bpMode==='cards')bpNext();
+    else if(e.type==='pointerup'&&bpMode==='zoom')bpSummary(1);
+  };
+  st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  // Tastatur und Vorlesefunktion: Klick ohne Zeiger reißt direkt auf
+  st.addEventListener('click',e=>{if(e.detail===0&&e.target.closest('#bpB'))bpOpen(1)});
+  addEventListener('keydown',e=>{if($('#pack').hidden||!$('#bpOdds').hidden||e.target.closest('button'))return;
+    if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();if(bpMode==='pack')bpOpen(1);else if(bpMode==='zoom')bpSummary(1);else bpNext()}});
+}
+
 /* ---------- Toast ---------- */
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 function toastAct(m,label,fn,ms){const t=$('#toast');t.textContent=m;const b=document.createElement('button');b.className='ta';b.textContent=label;
@@ -2894,8 +3204,11 @@ function topLayer(){
   if(!$('#ov').hidden)return 'card';
   if(!$('#scan').hidden)return 'scan';
   if(!$('#bmDlg').hidden)return 'bm';
+  if(!$('#bpOdds').hidden)return 'odds';
+  if(!$('#pack').hidden)return 'pack';
   if([...document.querySelectorAll('.sh')].some(x=>!x.hidden))return 'sheet';
   if(!$('#sets').hidden)return 'sets';
+  if(!$('#packs').hidden)return 'packs';
   if(LV)return 'lv';
   return null;
 }
@@ -2950,7 +3263,7 @@ async function dailyPrices(){
 }
 function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
-  closeSheets();if(!$('#sets').hidden)closeSets();if(LV)closeLV();tabState();
+  $('#bpOdds').hidden=true;closePack();closeSheets();if(!$('#sets').hidden)closeSets();if(!$('#packs').hidden)closePacks();if(LV)closeLV();tabState();
 }
 let tbLast=null;
 function tabGlide(){
@@ -2961,7 +3274,7 @@ function tabGlide(){
   ind.style.opacity='1';ind.style.setProperty('--l',l+'px');ind.style.setProperty('--r',rr+'px');tbLast=l;
 }
 function tabState(){const t=topLayer();
-  $('#bHome').classList.toggle('on',!t||t==='sets');$('#bList').classList.toggle('on',LV==='all');
+  $('#bHome').classList.toggle('on',!t||t==='sets');$('#bList').classList.toggle('on',LV==='all');$('#bPacks').classList.toggle('on',!$('#packs').hidden);
   $('#bTrade').classList.toggle('on',!$('#shTrade').hidden);$('#bSet').classList.toggle('on',!$('#shSet').hidden);
   if(!$('#shTrade').hidden||!$('#shSet').hidden)$('#bHome').classList.remove('on');tabGlide()}
 function goBack(){
@@ -2971,12 +3284,15 @@ function goBack(){
   else if(t==='bm')closeBM();
   else if(t==='sheet'){if(typeof ttab!=='undefined'&&ttab==='for'&&!$('#shTrade').hidden){ttab='sug';forI=-1;renderTrade()}else closeSheets()}
   else if(t==='sets'){if(AV)closeAV();else closeSets()}
+  else if(t==='odds')$('#bpOdds').hidden=true;
+  else if(t==='pack')closePack();
+  else if(t==='packs')closePacks();
   else if(t==='lv')closeLV();
   if(t)haptic(8);
 }
 function bindGestures(){
   let sx=0,sy=0,edge=false;
-  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()&&topLayer()!=='card'},{passive:true});
+  document.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const p=e.touches[0];sx=p.clientX;sy=p.clientY;edge=sx<22&&!!topLayer()&&!['card','pack','odds'].includes(topLayer())},{passive:true});
   document.addEventListener('touchend',e=>{if(!edge)return;edge=false;const p=e.changedTouches[0],dx=p.clientX-sx,dy=p.clientY-sy;if(dx>80&&Math.abs(dy)<60)goBack()},{passive:true});
   // Leistenzustand aktuell halten
   new MutationObserver(()=>tabState()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
@@ -3005,9 +3321,9 @@ function bind(){
   pin.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();pin.blur()}if(e.key==='Escape'){pin.value='';commit()}});
   pin.addEventListener('blur',commit);
   addEventListener('keydown',e=>{
-    if(e.key==='Escape'){if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
+    if(e.key==='Escape'){if(['odds','pack','packs'].includes(topLayer()))goBack();else if(AV&&!$('#sets').hidden){if(SP>=0)closeCard();else closeAV()}else if(!$('#bmDlg').hidden)closeBM();else if(!$('#modeDlg').hidden)$('#modeDlg').hidden=true;else if(!$('#sets').hidden)closeSets();else if(!$('#scan').hidden)closeScanner();else if(SP>=0)closeCard();else if(document.querySelector('.sh:not([hidden])'))closeSheets();else if(LV)closeLV();return}
     if(SP>=0&&!swBusy&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){swipeCard(e.key==='ArrowRight'?1:-1);return}
-    if(SP>=0||LV||document.querySelector('.sh:not([hidden])'))return;
+    if(SP>=0||LV||!$('#packs').hidden||document.querySelector('.sh:not([hidden])'))return;
     if(e.target.matches('input,textarea'))return;
     if(e.key==='ArrowRight')$('#next').click();if(e.key==='ArrowLeft')$('#prev').click();
   });
@@ -3020,6 +3336,7 @@ function bind(){
   $('#bPrice').onclick=()=>refreshPrices();
   $('#bScan').onclick=()=>openScanner(false);
   $('#bList').onclick=e=>{closeSheets();if(!$('#sets').hidden)closeSets();if(LV==='all'){const lb=$('#lvBody');if(lb.scrollTop>40)lb.scrollTo({top:0,behavior:'smooth'});else closeLV()}else openLV('all',true,e.currentTarget)};
+  bindPacks();
   $('#bSets').onclick=openSets;$('#setsX').onclick=closeSets;
   // Scrollstand der Set-Übersicht merken, wenn eine Suche beginnt (für den Reset über „Binder“)
   let sqWas='';$('#setsQ').addEventListener('input',e=>{if(!sqWas&&e.target.value)setsSc=$('#setsBody').scrollTop;sqWas=e.target.value;pkMore=false;renderSets()});
@@ -3206,7 +3523,7 @@ async function start(){
     }).catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(!hadCtl||reloading)return;reloading=true;
-      const go=()=>{if(SP<0&&!document.querySelector('.sh:not([hidden])')&&$('#scan').hidden)location.reload();else setTimeout(go,1500)};go();
+      const go=()=>{if(SP<0&&$('#pack').hidden&&!document.querySelector('.sh:not([hidden])')&&$('#scan').hidden)location.reload();else setTimeout(go,1500)};go();
     });
   }
 }
