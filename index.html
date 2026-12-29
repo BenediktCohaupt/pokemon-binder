@@ -877,9 +877,10 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-ft p{margin:0;font-size:15px;line-height:1.4;color:var(--mute)}
 .bp-ft .ib{min-width:160px}
 /* Booster: Körper, Rest des Streifens, abgerissener Streifen */
-.bp-b{position:relative;z-index:2;height:min(88cqh,128cqw);aspect-ratio:55/100;border:0;background:none;padding:0;color:inherit;touch-action:none;filter:drop-shadow(0 24px 34px #000a);font-size:20px;animation:bpin .45s var(--ease)}
+.bp-b{position:relative;z-index:2;height:min(88cqh,128cqw);aspect-ratio:55/100;border:0;background:none;padding:0;color:inherit;touch-action:none;font-size:20px;animation:bpin .45s var(--ease)}
 .bp-b .bp-art{position:absolute;inset:0;border-radius:4px;aspect-ratio:auto;pointer-events:none}
-.bp-b .torn{will-change:transform}
+.bp-b::before{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:0 24px 34px #000a;transition:opacity .3s}.bp-b.open::before{opacity:0}.bp-b.open{outline:0}
+.bp-b .torn,.bp-b .lo{will-change:transform,opacity}
 .bp-b .gl{position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff38 48%,transparent 60%);background-size:260% 100%;animation:bpgl 4.5s ease-in-out infinite;pointer-events:none}
 .bp-b .cut{position:absolute;left:-3%;right:-3%;top:11%;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 13px);opacity:.85;filter:drop-shadow(0 0 3px #000)}
 .bp-b .fin{position:absolute;top:11%;left:0;width:38px;height:38px;margin:-19px;border-radius:50%;background:#ffffffe6;box-shadow:0 4px 14px #0009;animation:bpfin 2.2s var(--ease) infinite;pointer-events:none}
@@ -892,7 +893,7 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 /* Stapel */
 .bp-s{position:absolute;height:min(94cqh,118cqw,560px);aspect-ratio:63/88;isolation:isolate;transition:transform .5s var(--ease)}
 /* Solange die Packung zu ist, steckt der Stapel verkleinert und unsichtbar darin */
-.bp-s.in{transform:scale(.76)}.bp-s.in.hid{visibility:hidden}
+.bp-s.in{transform:scale(.76);will-change:transform}.bp-s.in.hid{visibility:hidden}
 .bp-c{position:absolute;inset:0;border-radius:4.6%/3.3%;overflow:visible;transform:translateY(calc(var(--o)*-9px)) scale(calc(1 - var(--o)*.035));transition:transform .32s var(--ease),opacity .32s}
 .bp-c .im{position:absolute;inset:0;border-radius:inherit;overflow:hidden;background:#1a1d24;box-shadow:0 14px 34px #000a}
 .bp-c .im img,.bp-gc .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -900,8 +901,8 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .bp-c.far{opacity:0}.bp-c.out{transform:translate(-135%,-6%) rotate(-14deg);opacity:0;transition:transform .36s var(--ease),opacity .26s .06s}.bp-c.out.re{transform:translate(135%,-6%) rotate(14deg)}
 .bp-s.press .bp-c.top{transform:scale(.98);transition-duration:.12s}
 .bp-c .im::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1a}
-.bp-c.hit.top .im::after{background:linear-gradient(110deg,transparent 38%,#ffffff80 50%,transparent 62%) 0 0/280% 100%;animation:bpsh 1.3s .1s ease-out both}
-@keyframes bpsh{from{background-position:130% 0}to{background-position:-60% 0}}
+.bp-c.hit.top .im::before{content:"";position:absolute;z-index:1;top:0;bottom:0;left:0;width:100%;background:linear-gradient(110deg,transparent 20%,#ffffff80 50%,transparent 80%);animation:bpsh 1.1s .15s ease-out both}
+@keyframes bpsh{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
 .bp-i b{display:block;font-size:19px;line-height:1.25;font-weight:700;letter-spacing:-.02em}.bp-i span{display:block;margin-top:2px;font-size:13.5px;color:var(--mute)}
 .bp-i strong{display:block;margin-top:6px;font-size:26px;line-height:1.1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .bp-dots{display:flex;gap:5px}.bp-dots i{width:16px;height:4px;border-radius:2px;background:var(--s3)}.bp-dots i.d{background:var(--gold)}
@@ -2145,9 +2146,9 @@ function addTopBtn(scroller,host){
 
 /* ---------- Packs öffnen ----------
    packs.json (gebaut mit scripts/packs.py) sagt je Set, welche Karten zu welcher Klasse gehören (c) und wie eine Packung
-   aufgebaut ist (k): je Platz [Klasse, Anzahl, [[Klasse, Wahrscheinlichkeit], …], gemeinsamer Wurf]. „~“ davor = Reverse Holo.
+   aufgebaut ist (k): je Platz, in der Reihenfolge der echten Packung, [Klasse, Anzahl, [[Klasse, Wahrscheinlichkeit], …], gemeinsamer Wurf]. „~“ davor = Reverse Holo.
    Gezogene Karten sind nur zum Spaß und ändern nichts am Binder, sie zählen nur in der Statistik (S.pk). */
-// Klassen von gewöhnlich nach selten: [Kürzel, Name, Treffer]. Die Reihenfolge bestimmt, was im Pack zuletzt kommt.
+// Klassen von gewöhnlich nach selten: [Kürzel, Name, Treffer]. Danach sortieren Übersicht und Statistik, im Pack gilt die Reihenfolge der Plätze.
 const BPC=[['E','Basis-Energie'],['C','Common'],['U','Uncommon'],['RCC','Radiant Collection Common'],['RCU','Radiant Collection Uncommon'],['~','Reverse Holo'],['~E','Reverse-Holo-Energie'],['~t','Energie-Muster Reverse Holo'],['~p','Ball-Muster Reverse Holo'],
  ['R','Rare'],['PIK','Pikachu Rare'],['H','Rare Holo'],['UNO','Unown Collection',1],['DIT','Ditto',1],['TGH','Trainer Gallery',1],['GGH','Galarian Gallery',1],['ROT','Rotom',1],['ARC','Arceus',1],['BRK','Pokémon BREAK',1],['PRS','Prisma-Stern',1],['ACE','ACE SPEC',1],['~m','Meisterball-Muster Reverse Holo',1],
  ['SR','Shiny Rare',1],['SVS','Shiny Rare',1],['AMZ','Amazing Rare',1],['RAD','Radiant Rare',1],['PRM','Prime',1],['EX','Pokémon-ex',1],['DR','Double Rare',1],['GX','Pokémon-GX',1],['V','Pokémon-V',1],['RCE','Radiant Collection EX',1],['EX2','Glurak-EX',1],['LVX','Pokémon LV.X',1],['LEG','LEGENDE',1],
@@ -2190,7 +2191,7 @@ function bpRoll(set,rnd=Math.random){
     const v=bpVar(code),free=bpPool(set,code).filter(x=>!used.has(x+v));if(!free.length)continue;
     const id=free[Math.floor(rnd()*free.length)];used.add(id+v);out.push({id,code,v});
   }
-  return out.map((x,i)=>[x,i]).sort((a,b)=>BPR[a[0].code].i-BPR[b[0].code].i||a[1]-b[1]).map(x=>x[0]);
+  return out;
 }
 // Karten eines noch nicht eingetragenen Sets nach Seltenheit holen
 async function bpNew(set){
@@ -2256,7 +2257,7 @@ const bpPoly=p=>'polygon('+p.map(q=>q[0].toFixed(1)+'% '+q[1].toFixed(2)+'%').jo
 const bpStrip=(a,b)=>bpPoly([[a,0],[b,0],...bpZig(a,b).reverse()]);
 function openPack(id){
   const s=BPD&&BPD.sets.find(x=>x.id===id);if(!s)return;
-  bpSet=s;const tok=++bpTok,ov=$('#pack');bpMode='pack';bpList=[];bpAt=0;
+  bpFlush();bpSet=s;const tok=++bpTok,ov=$('#pack');bpMode='pack';bpList=[];bpAt=0;
   $('#bpT').textContent=s.n;ov.classList.remove('isum');bpGlow(0);ov.hidden=false;requestAnimationFrame(()=>ov.classList.add('on'));
   $('#bpS').innerHTML=`<div class="bp-s in hid" id="bpStk"></div><button class="bp-b" id="bpB" aria-label="Pack ${esc(s.n)} aufreißen">${bpArt(s,1,'lo')}${bpArt(s,1,'rest')}${bpArt(s,1,'torn')}<i class="gl"></i><i class="cut"></i><i class="fin"></i></button>`;
   const b=$('#bpB');b.querySelector('.lo').style.clipPath=bpPoly([...bpZig(0,100),[100,100],[0,100]]);b.style.setProperty('--fw',b.clientWidth+'px');bpTear(0,1);b.focus({preventScroll:true});
@@ -2269,7 +2270,7 @@ function bpLoadAll(tok){
     if(!ensureP().usdEur)P.usdEur=await loadRate().catch(()=>null);
     if(s.neu)await bpNew(s);
     const l=bpRoll(s);await Promise.all(l.map(bpLoad));
-    if(tok!==bpTok)return;bpList=l;bpStack();
+    if(tok!==bpTok)return;bpList=l;bpStack();await bpReady();
   })();
   bpSet.job.catch(()=>{});
 }
@@ -2289,19 +2290,44 @@ async function bpOpen(dir){
   await new Promise(r=>setTimeout(r,Math.max(0,620-(Date.now()-t0))));clearTimeout(slow);if(tok!==bpTok)return;
   b.remove();
   if(err){bpMode='err';$('#bpF').innerHTML=err.leer?'<p>Zu diesem neuen Set gibt es noch keine vollständige Kartenliste. Versuch es in ein paar Tagen noch einmal.</p>':'<p>Die Karten konnten nicht geladen werden. Prüfe die Internetverbindung.</p><button class="ib gold" data-bp="again">Noch einmal</button>';return}
-  bpMode='cards';$('#bpStk').classList.remove('in');pkCount(bpSet,bpList);bpShow();
+  // Erst alles aufbauen, dann im nächsten Bild die Karten wachsen lassen. Zählen (schreibt den ganzen Stand) und weitere Bilder kommen danach.
+  bpMode='cards';const set=bpSet,list=bpList;bpDue=()=>pkCount(set,list);bpShow();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tok===bpTok)$('#bpStk').classList.remove('in')}));
+  setTimeout(()=>{bpFlush();if(tok===bpTok){bpCalm=true;bpFill()}},650);
 }
+// Gezähltes Pack nachtragen, spätestens beim Verlassen
+let bpDue=null;
+function bpFlush(){const f=bpDue;bpDue=null;if(f)f()}
 /* ---- Karten durchklicken ---- */
 function bpStack(){
   $('#bpStk').innerHTML=bpList.map((e,i)=>`<div class="bp-c${e.hit?' hit':''}${i>2?' far':''}" style="--o:${Math.min(i,3)};z-index:${bpList.length-i}"><div class="im"></div></div>`).join('');
-  bpList.forEach((e,i)=>setPic($('#bpStk').children[i].firstChild,e.c,tcgImg(e.c),true));
+  bpCalm=false;bpPics=bpList.map(()=>null);for(let i=0;i<Math.min(3,bpList.length);i++)bpPic(i);
 }
+/* Bilder im Stapel: Jedes wird fertig dekodiert, bevor es in die Karte kommt, und nie während der Öffnung getauscht. Sonst stockt sie.
+   Vor dem Öffnen die obersten drei, danach nacheinander der Rest. */
+let bpPics=[],bpCalm=false;
+function bpPic(i){
+  if(bpPics[i])return bpPics[i];const e=bpList[i],box=$('#bpStk')&&$('#bpStk').children[i]&&$('#bpStk').children[i].firstChild;if(!box)return Promise.resolve();
+  const put=async u=>{const im=new Image();im.decoding='async';im.alt=e.c.n;im.draggable=false;im.src=u;await im.decode();im.classList.toggle('land',im.naturalWidth>im.naturalHeight*1.05);box.replaceChildren(im);return Math.max(im.naturalWidth,im.naturalHeight)};
+  return bpPics[i]=(async()=>{const a=picSrcs(e.c),b=picBest(e.c);let d=0;
+    for(const u of [...new Set([b,...a,tcgImg(e.c)].filter(Boolean))]){try{d=await put(u);break}catch(x){}}
+    // Manche neuen Karten gibt es dort nur klein: dann in Ruhe nach einem schärferen Bild sehen
+    if(d&&d<700&&a.length>1)bpSharp.push([box,e]);
+    if(bpCalm)bpBetter();
+  })();
+}
+let bpSharp=[];
+function bpBetter(){for(const [box,e] of bpSharp.splice(0))if(box.isConnected)setPic(box,e.c,box.firstChild?box.firstChild.src:'',true)}
+// Höchstens 2,5 s auf die obersten Bilder warten, dann geht es auch ohne
+const bpReady=()=>Promise.race([Promise.all(bpPics.filter(Boolean)),new Promise(r=>setTimeout(r,2500))]);
+async function bpFill(){const tok=bpTok;bpBetter();for(let i=0;i<bpList.length&&tok===bpTok;i++)await bpPic(i)}
 const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong></div>`;
 const bpGlow=on=>$('#pack').classList.toggle('glow',!!on);
 function bpShow(){
   const k=[...$('#bpStk').children],e=bpList[bpAt];
   k.forEach((x,i)=>{const o=i-bpAt;x.classList.toggle('out',o<0);x.classList.toggle('top',o===0);x.classList.toggle('far',o>2);x.style.setProperty('--o',Math.max(0,Math.min(o,3)))});
   bpGlow(e.hit);if(e.hit)haptic(30);
+  if(bpCalm)for(let i=bpAt;i<Math.min(bpAt+3,bpList.length);i++)bpPic(i);
   $('#bpF').innerHTML=bpInfo(e)+`<div class="bp-row"><span class="n">Karte ${bpAt+1} von ${bpList.length}<br>${bpAt+1<bpList.length?'Tippen für die nächste':'Tippen für die Übersicht'}</span><button class="ib skip" data-bp="sum">${bpAt+1<bpList.length?'Überspringen':'Übersicht'}</button></div>`;
 }
 function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){bpAt++;bpShow()}else bpSummary()}
@@ -2309,10 +2335,10 @@ function bpNext(){if(bpMode!=='cards')return;haptic(6);if(bpAt+1<bpList.length){
 let bpZi=-1;
 function bpSummary(keep){
   const big=keep&&$('#bpS .bp-s'),from=big&&big.getBoundingClientRect();
-  bpMode='sum';bpSumAt=Date.now();bpGlow(0);$('#pack').classList.add('isum');
+  bpFlush();bpMode='sum';bpSumAt=Date.now();bpGlow(0);$('#pack').classList.add('isum');
   if(from){const b=$(`#bpSum [data-zoom="${bpZi}"]`),im=b&&b.querySelector('.im');if(im){b.style.cssText='position:relative;z-index:3';bpGrow(im,from,im.getBoundingClientRect());setTimeout(()=>{b.style.cssText=''},340)}}
   if(!keep){
-    const l=bpList.map((e,i)=>[e,i]).reverse(),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
+    const l=bpList.map((e,i)=>[e,i]).sort((a,b)=>BPR[b[0].code].i-BPR[a[0].code].i||b[1]-a[1]),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
     $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b><small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
 <p class="bp-nt">${no?no+(no===1?' Karte hat':' Karten haben')+' noch keinen Preis. ':''}Aktuelle Preise von ${SRC==='cm'?'Cardmarket':'TCGPlayer, in Euro umgerechnet'}. Das Pack ist virtuell, dein Binder bleibt unverändert.</p>`;
     $('#bpSum').scrollTop=0;
@@ -2327,7 +2353,7 @@ function bpZoom(i){
   setPic($('#bpS .im'),e.c,tcgImg(e.c),true);if(from)bpGrow($('#bpS .bp-s'),from,$('#bpS .bp-s').getBoundingClientRect());$('#bpF').innerHTML=bpInfo(e)+'<p>Tippen, um zur Übersicht zurückzukehren</p>';
 }
 function closePack(){
-  const ov=$('#pack');if(ov.hidden)return;bpTok++;bpMode='';ov.classList.remove('on');if(dirty.has('pk'))schedulePush();
+  const ov=$('#pack');if(ov.hidden)return;bpFlush();bpTok++;bpMode='';ov.classList.remove('on');if(dirty.has('pk'))schedulePush();
   setTimeout(()=>{if(!ov.classList.contains('on')){ov.hidden=true;$('#bpS').innerHTML='';$('#bpSum').innerHTML=''}},230);
 }
 /* ---- Ziehraten ---- */
@@ -2338,7 +2364,7 @@ function bpOddsHTML(s){
   if(g)rows.push(['GP1',g]);
   const b={};for(const [r,n] of base)b[r]=(b[r]||0)+n;
   const num=c=>c==='GP1'||!s.c?'':bpPool(s,c).length+(bpPool(s,c).length===1?' Karte':' Karten');
-  return `<p class="hlp">${esc(s.n)}: ${s.k.reduce((a,x)=>a+x[1],0)} Karten. Ohne Treffer stecken darin ${Object.entries(b).map(([c,n])=>n+' × '+esc(BPR[c].n)).join(', ')}. Diese Karten ersetzen einen der Plätze:</p>
+  return `<p class="hlp">${esc(s.n)}: ${s.k.reduce((a,x)=>a+x[1],0)} Karten. Ohne Treffer stecken darin ${Object.entries(b).sort((x,y)=>BPR[x[0]].i-BPR[y[0]].i).map(([c,n])=>n+' × '+esc(BPR[c].n)).join(', ')}. Diese Karten ersetzen einen der Plätze:</p>
 <table class="bp-od">${rows.map(([c,p])=>`<tr><td>${esc(BPR[c].n)}</td><td>${num(c)}</td><td>1 von ${one(p)}</td></tr>`).join('')}</table>
 <p class="hlp">${s.neu?'Neues Set: Hier gelten vorerst die Durchschnittswerte der letzten Sets.':s.q>1?`Gezählt an bis zu ${s.q.toLocaleString('de-DE')} geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).`:s.q?'Gezählt an geöffneten Packs (Auswertung der Community, der Hersteller veröffentlicht keine Quoten).':'Schätzung aus Packungsangaben und Foren. Für dieses alte Set gibt es keine größere Zählung.'}</p>`;
 }
@@ -2396,6 +2422,7 @@ ${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.
 function openPkStat(){const ov=$('#pkStat');renderPkStat();ov.hidden=false;$('#pkStBody').scrollTop=0;requestAnimationFrame(()=>ov.classList.add('on'))}
 function closePkStat(){const ov=$('#pkStat');if(ov.hidden)return;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function bindPacks(){
+  addEventListener('pagehide',bpFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)bpFlush()});
   // Zweiter Tab im selben Browser nutzt denselben Zähler: dessen Stand sofort übernehmen, sonst ginge ein Pack verloren
   addEventListener('storage',e=>{if(e.key!=='pb30.state'||!e.newValue)return;try{S.pk=mergePk(S.pk,cleanPk(JSON.parse(e.newValue).pk))}catch(x){}});
   $('#pkStB').onclick=openPkStat;$('#pkStX').onclick=closePkStat;
