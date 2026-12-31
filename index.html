@@ -163,6 +163,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .slot.ld img{opacity:1}
 /* Skeleton: Schimmer, bis das Kartenbild da ist; das Bild blendet darüber ein */
 .slot:not(.ld):not(.empty)::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff12 50%,transparent 70%);transform:translateX(-100%);animation:shim 1.4s ease-in-out infinite}
+/* Großansicht offen: Ladeschimmer der verdeckten Fächer (hunderte) aus, er bremst sonst jedes Bild beim Wischen */
+#track.still .slot::before{animation:none!important}
 @keyframes shim{to{transform:translateX(100%)}}
 .slot:not(.have).ld img{filter:grayscale(1) brightness(.62);opacity:.5}
 .slot.have.ld img{opacity:1;filter:none}
@@ -1774,7 +1776,7 @@ function verOpts(c){
 function backHTML(i){
   const c=CARDS[i],rv=isRv(c)?1:isAlt(c)?2:0,vs=verOpts(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
   const tE=p&&p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null;
-  psaView(c);const g=g10(CUR,gKey(CUR,c.k)),q=encodeURIComponent(c.n);
+  const g=g10(CUR,gKey(CUR,c.k)),q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
 <div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?`<span>${verMark(c,1)}</span>`:c.vb==='h'&&!c.rh?'<span>Holo</span>':''}</div>
@@ -1854,7 +1856,9 @@ function stubHTML(e,msg){return `<h2>${esc(e.c.n)}</h2><div class="sub">${esc([e
 // Rückseite füllen. Ist das Set auf diesem Gerät noch nie geladen worden, kommen die Details nach.
 function fillBack(n){
   const e=SEQ[n],ok=enterSet(e.sid),i=ok?CARDS.findIndex(c=>c.k===e.k):-1;openI=i;
-  if(i>=0){e.c=CARDS[i];$('#fBack').innerHTML=backHTML(i);bindBack(i)}
+  lateBack=false;clearTimeout(psaViewT);
+  if(i>=0){e.c=CARDS[i];$('#fBack').innerHTML=backHTML(i);bindBack(i);
+    psaViewT=setTimeout(()=>{if(SP===n&&SEQ[n]===e&&openI===i)psaView(CARDS[i])},1200)} // erst wenn die Karte liegen bleibt, nicht beim Durchwischen
   else $('#fBack').innerHTML=stubHTML(e,ok?'Diese Karte gibt es in der Binderansicht des Sets nicht.':'Details werden geladen …');
   const vm=i>=0?verMark(e.c,1):e.c.rh?'Reverse Holo':'';$('#fRh').textContent=vm;$('#fRh').hidden=!vm;
   if(ok)return;
@@ -1884,7 +1888,7 @@ function openCard(i,fromEl){
 }
 function showCard(n,fromEl){
   const ov=$('#ov'),fl=$('#flip'),e=SEQ[n];
-  SP=n;fillCard(n);
+  SP=n;fillCard(n);$('#track').classList.add('still');
   const T=targetRect();
   Object.assign(fl.style,{left:T.x+'px',top:T.y+'px',width:T.w+'px',height:T.h+'px',transition:'none'});
   fl.classList.remove('turned');
@@ -1935,7 +1939,7 @@ function swTake(){
   clearTimeout(pageT);if(SEQ_BINDER)pageT=setTimeout(followPage,500); // Binder dahinter erst in einer Wischpause mitblättern
   fl.classList.toggle('turned',back||!tcgImg(e.c,true));
 }
-function swRest(){const fl=$('#flip');swX=0;fl.style.transition='none';fl.style.transform='none';hideGhosts();requestAnimationFrame(()=>{if(!swStop&&!swX&&SP>=0)fl.style.transition=''})}
+function swRest(){const fl=$('#flip');swX=0;fl.style.transition='none';fl.style.transform='none';hideGhosts();if(lateBack)showBack();requestAnimationFrame(()=>{if(!swStop&&!swX&&SP>=0)fl.style.transition=''})}
 // Laufende Bewegung anhalten und an der sichtbaren Stelle übernehmen
 function swGrab(){
   swRun++;if(swStop){swStop();swStop=null}
@@ -1988,7 +1992,7 @@ function closeCard(){
   if(!calm())fl.style.transform=r&&r.width?`translate(${r.left-T.x}px,${r.top-T.y}px) scale(${r.width/T.w},${r.height/T.h})`:'scale(.6)';
   ov.classList.remove('on');
   openI=SP=-1;leaveSet();
-  setTimeout(()=>{if(SP<0)ov.hidden=true},450);
+  setTimeout(()=>{if(SP<0){ov.hidden=true;$('#track').classList.remove('still');if(lateAll)rerenderAll()}},450);
 }
 
 /* ---------- Seltenheit ---------- */
@@ -2945,7 +2949,13 @@ async function pushPrices(){
     catch(e){if(e.status===409||e.status===422){await take();sha.prices=await writeFile('prices.json',P,sha.prices,'Preise aktualisiert')}else throw e}
   }catch(e){syncUI('err','Preise nicht synchronisiert')}
 }
-function rerenderAll(){CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(openI>=0){$('#fBack').innerHTML=backHTML(openI);bindBack(openI)}if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade()}
+/* Neue Daten (Preise, Abgleich) bei offener Großansicht: Binder und Listen dahinter sind verdeckt und werden erst nach dem Schließen
+   erneuert, die Rückseite der offenen Karte erst, wenn sie ruht. Alles auf einmal neu zu zeichnen ließ das Wischen stocken. */
+let lateAll=false,lateBack=false,psaViewT=0;
+function showBack(){lateBack=false;if(openI>=0){$('#fBack').innerHTML=backHTML(openI);bindBack(openI)}}
+function rerenderAll(){
+  if(SP>=0){lateAll=true;if(swStop||swX||swGo)lateBack=true;else showBack();return}
+  lateAll=false;CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade()}
 
 /* ---------- Sheets ---------- */
 function openSheet(id){$(id).hidden=false}
