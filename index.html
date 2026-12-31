@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'none'; img-src 'self' data: blob: https://assets.tcgdex.net https://tcgplayer-cdn.tcgplayer.com https://pokecottagecdn.com https://*.pokecottagecdn.com https://images.pokemontcg.io; connect-src 'self' https://www.pokeinvest.io https://api.tcgdex.net https://api.github.com https://raw.githubusercontent.com https://open.er-api.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://tcgplayer-cdn.tcgplayer.com">
@@ -397,6 +397,13 @@ h3{font-size:15px;margin:18px 0 4px}
       <p class="hlp" id="sPriceInfo">TCGPlayer- und Cardmarket-Preise für alle Binder- und Tauschkarten neu laden.</p>
       <div class="btns"><button class="ib" id="bPrice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg><span id="bPriceTxt">Preise aktualisieren</span></button></div>
       </section>
+      <h3>PSA-10-Preise</h3>
+      <section class="grp">
+      <p class="hlp" id="sPsaInfo"></p>
+      <div class="fld"><label for="sPsa">Schlüssel von PokeInvest</label><input id="sPsa" type="password" maxlength="200" spellcheck="false" autocomplete="off" autocapitalize="off"><p class="fhint" id="hPsa"></p></div>
+      <div class="btns"><button class="ib" id="sPsaGo">Speichern und laden</button></div>
+      <p class="hlp">Den Schlüssel gibt es kostenlos auf <a href="https://www.pokeinvest.io/data-api/free" target="_blank" rel="noopener">pokeinvest.io</a> gegen eine E-Mail-Adresse. Er bleibt auf diesem Gerät; andere verbundene Geräte bekommen die Preise über den Abgleich. „ca.“ heißt, dass es nur einzelne Verkäufe gab.</p>
+      </section>
       <h3>Preisquelle für die Summen</h3>
       <section class="grp">
       <div class="seg"><label><input type="radio" name="src" value="tcg"> TCGPlayer</label><label><input type="radio" name="src" value="cm"> Cardmarket</label></div>
@@ -406,7 +413,7 @@ h3{font-size:15px;margin:18px 0 4px}
       <div class="btns"><button class="ib" id="sCopy">Sicherung kopieren</button><button class="ib" id="sImpBtn">Sicherung einfügen</button></div>
       <div id="sImpBox" hidden><textarea id="sImp" rows="4" placeholder="Sicherung hier einfügen"></textarea><div class="btns"><button class="ib gold hold" id="sImpGo">Halten: Übernehmen</button></div></div>
       <h3>Quellen</h3>
-      <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
+      <p class="hlp">Bilder: TCGPlayer (Ersatzbilder pokecottage.com). Binderreihenfolge nach dem 3×3-Layout von pokecottage.com. Preise: TCGPlayer-Marktpreis und Cardmarket-Trendpreis über die TCGdex-API, Dollarkurs über open.er-api.com. PSA 10: mittlerer Verkaufspreis von PokeInvest. Stempel-, Spiegel- und Deck-Varianten haben dort meist keinen eigenen Preis.</p>
       <p class="hlp" id="vdbg"></p>
       </details></section>
     </div>
@@ -823,6 +830,8 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .tags span{background:var(--s3);border-radius:8px;padding:3px 9px;font-weight:500}
 .prices div{border:0;background:var(--s2);border-radius:var(--r2);padding:9px 12px}
 .prices .gr{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;padding:7px 12px}.prices .gr b{font-size:14px}
+/* Quellenangabe */
+.gc{color:var(--mute);font-size:11px;font-weight:500;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;margin-left:8px}.bp-i .gc{display:inline-block;margin:2px 0 0}
 /* PSA-10-Preis: klein unter jedem Kartenpreis */
 .sug .hd>b{text-align:right}small.g10,.sug .hd b small.g10{display:block;font-size:11px;line-height:1.3;font-weight:500;letter-spacing:0;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.bp-i small.g10{font-size:13px;margin-top:2px}
 .own .tg{border:0;background:var(--s3);border-radius:var(--r2)}.own .step{border-radius:var(--r2)}
@@ -1018,7 +1027,7 @@ main.lvon.lvback .track,main.lvon.lvback .pnav{display:flex}main.lvback .lv{posi
 {
 /* ---------- Anfragen begrenzen (Rate Limiting) ----------
    Höchstens N Anfragen pro Sekunde je Dienst, bei 429/503 oder GitHub-Limit mit Pause erneut versuchen (max. 3×). */
-const RL={'api.tcgdex.net':{max:20,per:1000},'api.github.com':{max:5,per:1000},'raw.githubusercontent.com':{max:5,per:1000},'open.er-api.com':{max:2,per:10000}};
+const RL={'www.pokeinvest.io':{max:2,per:1000},'api.tcgdex.net':{max:20,per:1000},'api.github.com':{max:5,per:1000},'raw.githubusercontent.com':{max:5,per:1000},'open.er-api.com':{max:2,per:10000}};
 const _fetch=window.fetch.bind(window),rlQ={};let ghLimitUntil=0;
 async function rlWait(h){const r=RL[h],q=rlQ[h]||(rlQ[h]=[]);
   for(;;){const now=Date.now();while(q.length&&now-q[0]>=r.per)q.shift();if(q.length<r.max){q.push(now);return}
@@ -1137,22 +1146,29 @@ function price(c,sid=CUR){
 }
 const fmt=v=>v==null?'–':eur.format(v);
 /* ---------- PSA 10: Preis derselben Karte mit Bestnote ----------
-   G = {s:{setId:{at:Zeit, p:{key: USD}}}}. Schlüssel wie bei den Preisen; Reverse Holo und zweite Version haben eigene
+   G = {s:{setId:{at:Zeit, n:Setname bei PokeInvest, p:{key: USD}}}, x:{'setId|key':{at,v}}}; x sind einzeln geladene Karten aus Sets
+   ohne Binder (v 0 = kein Preis). Minus heißt: nur einzelne Verkäufe, der letzte zählt (Anzeige mit „ca.“). Schlüssel wie bei den Preisen; Reverse Holo und zweite Version haben eigene
    Schlüssel (-rh, -ho, -nh) und zeigen „–“, solange es dafür keinen eigenen PSA-10-Preis gibt, statt einen falschen. */
 const eur0=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-let G={s:{}};
-function cleanG(g){const o={s:{}};
+let G={s:{},x:{}};
+function cleanG(g){const o={s:{},x:{}},usd=v=>{v=+v;return Number.isFinite(v)&&Math.abs(v)<1e7?Math.round(v*100)/100:0};
   for(const sid of Object.keys(g&&g.s||{}).slice(0,400)){const a=g.s[sid];if(!SIDR.test(sid)||!a||typeof a!=='object')continue;
-    const q={at:int(a.at,0,1e14),p:{}};for(const k of Object.keys(a.p||{}).slice(0,6000)){const v=+a.p[k];if(KR.test(k)&&Number.isFinite(v)&&v>0&&v<1e7)q.p[k]=Math.round(v*100)/100}
+    const q={at:int(a.at,0,1e14),p:{}};if(SLUG.test(a.n||''))q.n=a.n;for(const k of Object.keys(a.p||{}).slice(0,6000)){const v=usd(a.p[k]);if(KR.test(k)&&v)q.p[k]=v}
     o.s[sid]=q}
+  for(const id of Object.keys(g&&g.x||{}).slice(-2000)){const a=g.x[id],[sid,k]=id.split('|');if(a&&SIDR.test(sid)&&KR.test(k||''))o.x[id]={at:int(a.at,0,1e14),v:usd(a.v)}}
   return o}
 // Stand eines anderen Geräts übernehmen: je Set gilt der neuere
-function mergeG(r){r=cleanG(r);let ch=false;for(const sid in r.s)if(!G.s[sid]||r.s[sid].at>G.s[sid].at){G.s[sid]=r.s[sid];ch=true}if(ch)LS.set('pb30.psa',G);return ch}
-const gOn=()=>Object.keys(G.s).length>0;
+function mergeG(r){r=cleanG(r);let ch=false;for(const sid in r.s)if(!G.s[sid]||r.s[sid].at>G.s[sid].at){G.s[sid]=r.s[sid];ch=true}
+  for(const id in r.x)if(!G.x[id]||r.x[id].at>G.x[id].at){G.x[id]=r.x[id];ch=true}
+  if(ch)LS.set('pb30.psa',G);return ch}
+const gOn=()=>Object.keys(G.s).length>0||Object.keys(G.x).length>0;
 // Schlüssel der Version, die im Binder steckt
 function gKey(sid,k){const b=S.b[sid],r=b&&b.rv&&b.rv[k];return r===2?(/-(ho|nh)$/.test(priceKey(sid,k))?priceKey(sid,k):k+'-ho'):r===1&&b.m==='std'?k+'-rh':k}
-const g10=(sid,k)=>{const a=G.s[sid],v=a&&a.p[k];return v!=null&&P&&P.usdEur?v*P.usdEur:null};
-const g10T=v=>'PSA 10 '+(v==null?'–':eur0.format(v));
+const g10=(sid,k)=>{const a=G.s[sid],x=G.x[sid+'|'+k],v=a&&a.p[k]||x&&x.v;return v&&P&&P.usdEur?v*P.usdEur:null};
+const g10N=v=>v==null?'–':(v<0?'ca. ':'')+eur0.format(Math.abs(v));
+const g10T=v=>'PSA 10 '+g10N(v);
+// Nennung der Quelle, verlangt PokeInvest überall, wo die Preise stehen
+const g10C=()=>gOn()?'<a class="gc" href="https://www.pokeinvest.io" target="_blank" rel="noopener">Prices by PokeInvest</a>':'';
 const g10S=v=>gOn()?`<small class="g10">${g10T(v)}</small>`:'';
 const g10H=(sid,k)=>g10S(g10(sid,gKey(sid,k)));
 // Karte aus dem Scanner: gewählte Version statt der im Binder
@@ -1168,6 +1184,7 @@ let D30=null;
 const SET30='30th';
 /* ---------- Eingabeprüfung für gespeicherte, synchronisierte und eingefügte Daten ----------
    Nur bekannte Felder, sichere Schlüssel, ganze Zahlen in festen Grenzen, kurze Texte, erlaubte Bildadressen. */
+const SLUG=/^[a-z0-9][a-z0-9-]{0,80}$/;
 const SIDR=/^[A-Za-z0-9._-]{1,24}$/,KR=/^[A-Za-z0-9._-]{1,80}$/;
 const txt=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const int=(v,lo,hi)=>{v=Math.floor(+v);return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo};
@@ -1765,7 +1782,7 @@ ${vs.length>1?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder
 <div class="prices">
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
- ${gOn()?`<div class="gr"><span>PSA 10</span><b>${g==null?'–':eur0.format(g)}</b></div>`:''}
+ ${gOn()?`<div class="gr"><span>PSA 10${g10C()}</span><b>${g10N(g)}</b></div>`:''}
 </div>
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${vs.length<2&&c.vb&&!c.rh?`<dt>Version</dt><dd>${c.vb==='h'&&!c.crv?'Gibt es nur als Holo':VLAB[c.vb]}</dd>`:''}${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 ${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> <span>Letzte behalten – gilt für das ganze Set</span></label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> <span>Letzte behalten – diese Karte nicht komplett wegtauschen</span></label>`):''}
@@ -2056,7 +2073,7 @@ function renderLV(){
   sortRows(rows,lvSort,r=>price(r.c),r=>r.c.r);
   const mult=LV==='dup';
   const tot=rows.reduce((s,r)=>s+(price(r.c)||0)*(mult?dups(r.c.k):1),0);
-  $('#lSum').textContent=`${rows.length} Karten`+(PS()?` · ${fmt(tot)}`:'');
+  $('#lSum').innerHTML=`${rows.length} Karten`+(PS()?` · ${fmt(tot)}`:'')+g10C();
   patchList($('#lBody'),rows.map(({c,i})=>{
     const de=deName(c);
     return [CUR+'|'+c.k,`<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
@@ -2141,8 +2158,8 @@ function renderAV(){
   // Preisstand: alle Binder gleich, sonst (z. B. ohne Verbindung) den ältesten nennen
   const old=[...new Set(rows.map(r=>r.sid))].map(sid=>P&&P.s[sid]&&P.s[sid].updated).filter(Boolean).sort();
   const dm=x=>new Date(x).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
-  $('#avSum').textContent=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
-    +(old.length?` · ${dm(old[0])===dm(old[old.length-1])?'Preise vom':'ältester Preisstand'} ${dm(old[0])}`:'');
+  $('#avSum').innerHTML=`${rows.length} Karten`+(mult&&num!==rows.length?` · ${num} Stück`:'')+(rows.some(r=>r.p!=null)?` · ${fmt(tot)}`:'')
+    +(old.length?` · ${dm(old[0])===dm(old[old.length-1])?'Preise vom':'ältester Preisstand'} ${dm(old[0])}`:'')+g10C();
   patchList($('#avList'),rows.map(({sid,c,d,p,set})=>{
     const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return [sid+'|'+c.k,`<div class="li"><button class="lim" data-avo aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
@@ -2251,7 +2268,7 @@ async function bpLoad(e){
   if(!j)throw new Error('Karte '+e.id);
   e.t=tpid(j);e.p=bpPrice(e,j);const img=okImg(j.image)?j.image:'';
   e.c={n:txt(j.name,80),x:e.id,t:e.t,img:tdImg(img),hi:tdImg(img,'high')};
-  e.r=/GP/.test(e.code)?txt(j.rarity,40):BPR[e.code].n;e.hit=BPR[e.code].hit;
+  e.r=/GP/.test(e.code)?txt(j.rarity,40):BPR[e.code].n;e.hit=BPR[e.code].hit;if(e.hit&&!e.v)psaOne(j);
   e.no=txt(String(j.localId),12).replace('%3F','?')+(/^\d+$/.test(j.localId)&&j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+int(j.set.cardCount.official,0,9999):'');
 }
 function bpArt(s,big,cls){
@@ -2349,7 +2366,7 @@ function bpBetter(){for(const [box,e] of bpSharp.splice(0))if(box.isConnected)se
 // Höchstens 2,5 s auf die obersten Bilder warten, dann geht es auch ohne
 const bpReady=()=>Promise.race([Promise.all(bpPics.filter(Boolean)),new Promise(r=>setTimeout(r,2500))]);
 async function bpFill(){const tok=bpTok;bpBetter();for(let i=0;i<bpList.length&&tok===bpTok;i++)await bpPic(i)}
-const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong>${g10S(g10X(e.id,e.v))}</div>`;
+const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong>${g10S(g10X(e.id,e.v))}${g10C()}</div>`;
 const bpGlow=on=>$('#pack').classList.toggle('glow',!!on);
 function bpShow(){
   const k=[...$('#bpStk').children],e=bpList[bpAt];
@@ -2368,7 +2385,7 @@ function bpSummary(keep){
   if(!keep){
     const l=bpList.map((e,i)=>[e,i]).sort((a,b)=>BPR[b[0].code].i-BPR[a[0].code].i||b[1]-a[1]),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
     $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b>${g10S(g10X(e.id,e.v))}<small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
-<p class="bp-nt">${no?no+(no===1?' Karte hat':' Karten haben')+' noch keinen Preis. ':''}Aktuelle Preise von ${SRC==='cm'?'Cardmarket':'TCGPlayer, in Euro umgerechnet'}. Das Pack ist virtuell, dein Binder bleibt unverändert.</p>`;
+<p class="bp-nt">${no?no+(no===1?' Karte hat':' Karten haben')+' noch keinen Preis. ':''}Aktuelle Preise von ${SRC==='cm'?'Cardmarket':'TCGPlayer, in Euro umgerechnet'}. Das Pack ist virtuell, dein Binder bleibt unverändert. ${g10C()}</p>`;
     $('#bpSum').scrollTop=0;
   }
   $('#bpF').innerHTML='<div class="bp-row"><button class="ib" data-bp="close">Anderes Set</button><button class="ib gold" data-bp="again">Noch ein Pack</button></div>';
@@ -2445,7 +2462,7 @@ function renderPkStat(){
 <div class="tr-sec">Seltenheiten</div><ul class="ps-l">${Object.entries(rr).sort((p,q)=>q[1].i-p[1].i).map(([n,q])=>li(n,N(q.n),rate(q.n))).join('')}</ul>
 ${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.t.map(c=>`<div class="ps-c"><span class="im"><img loading="lazy" alt="" src="${esc(tcgImg(c))}" data-alt="${esc(c.img||'')}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${fmt(c.p)}</b>${g10S(c.y?null:g10X(c.x))}<small>${esc(c.n)}</small><small>${esc(BPR[c.c]?BPR[c.c].n:'')}</small></div>`).join('')}</div>`:''}
 <div class="tr-sec">Sets</div><ul class="ps-l">${sets.map(([id,s])=>li(sn(id),fmt(s[1]),pl(s[0],'Pack','Packs')+', '+fmt(s[1]/s[0])+' je Pack')).join('')}</ul>
-<p class="bp-nt">${a.f?'Gezählt seit '+day(a.f)+'. ':''}Es gelten die Preise vom Moment des Öffnens.${a.o?' '+pl(a.o,'Karte hatte','Karten hatten')+' keinen Preis und '+(a.o===1?'fehlt':'fehlen')+' im Wert.':''} Als selten zählen alle Karten, bei denen der bunte Schein erscheint. Die Packs sind virtuell, dein Binder bleibt unverändert.</p>`;
+<p class="bp-nt">${a.f?'Gezählt seit '+day(a.f)+'. ':''}${g10C()} Es gelten die Preise vom Moment des Öffnens.${a.o?' '+pl(a.o,'Karte hatte','Karten hatten')+' keinen Preis und '+(a.o===1?'fehlt':'fehlen')+' im Wert.':''} Als selten zählen alle Karten, bei denen der bunte Schein erscheint. Die Packs sind virtuell, dein Binder bleibt unverändert.</p>`;
 }
 function openPkStat(){const ov=$('#pkStat');renderPkStat();ov.hidden=false;$('#pkStBody').scrollTop=0;requestAnimationFrame(()=>ov.classList.add('on'))}
 function closePkStat(){const ov=$('#pkStat');if(ov.hidden)return;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
@@ -2459,7 +2476,7 @@ function bindPacks(){
   $('#packsBody').addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b)openPack(b.dataset.pack)});
   $('#bpX').onclick=closePack;$('#bpQ').onclick=()=>{$('#bpOb').innerHTML=bpOddsHTML(bpSet);$('#bpOdds').hidden=false};
   $('#bpOdds').addEventListener('click',e=>{if(e.target.id==='bpOdds'||e.target.closest('[data-oddsx]'))hide($('#bpOdds'))});
-  $('#bpF').addEventListener('click',e=>{const b=e.target.closest('[data-bp]');if(!b){if(bpMode==='zoom')bpSummary(1);else bpNext();return}
+  $('#bpF').addEventListener('click',e=>{if(e.target.closest('a'))return;const b=e.target.closest('[data-bp]');if(!b){if(bpMode==='zoom')bpSummary(1);else bpNext();return}
     if(b.dataset.bp==='sum')bpSummary();else if(b.dataset.bp==='again')openPack(bpSet.id);else closePack()});
   $('#bpSum').addEventListener('click',e=>{const b=e.target.closest('[data-zoom]');if(b&&Date.now()-bpSumAt>400)bpZoom(+b.dataset.zoom)});
   // Aufreißen: Der Riss folgt dem Finger. Ab 60 % der Breite geht das Pack auf, sonst schließt sich der Streifen wieder.
@@ -2682,6 +2699,99 @@ async function refreshPrices(){
     if(ok){bt.textContent='Aktualisiert ✓';b.classList.remove('okd');void b.offsetWidth;b.classList.add('okd');setTimeout(()=>{if(!busyPrice)bt.textContent='Preise aktualisieren'},1800)}else bt.textContent='Preise aktualisieren'}
 }
 
+/* ---------- PSA-10-Preise von PokeInvest ----------
+   Kostenloser Schlüssel: 500 Abrufe im Monat, ein ganzes Set zählt einen Abruf je 10 Karten. Deshalb lädt die App ein Set
+   höchstens alle 14 Tage, das offene zuerst, dann das älteste, und teilt den Stand über den Abgleich (psa.json). */
+const PI='https://www.pokeinvest.io/api/',PSA_AGE=14*864e5,PSA_WAIT=12*3600e3;
+let PSAK=(k=>typeof k==='string'?k:'')(LS.get('pb30.psakey','')),psaBusy=false,psaErr='';
+const psaTried={};
+async function piGet(path){
+  const r=await fetch(PI+path,{headers:{'X-API-Key':PSAK}});
+  const lim=+r.headers.get('X-Calls-Limit'),use=+r.headers.get('X-Calls-Used');if(lim)LS.set('pb30.psause',[use,lim]);
+  if(r.status===404)return null;
+  if(!r.ok){
+    if(r.status===429)LS.set('pb30.psastop',Date.now()+PSA_WAIT);
+    throw Object.assign(new Error(r.status===401?'Der Schlüssel wird nicht angenommen. Prüfe, ob er vollständig kopiert ist.':r.status===429?'Die Abrufe für diesen Monat reichen nicht für weitere Karten. Die vorhandenen Preise bleiben stehen.':'PokeInvest antwortet nicht ('+r.status+').'),{status:r.status})}
+  return r.json();
+}
+// PSA-10-Eintrag einer Karte; unter drei Verkäufen liefert PokeInvest den letzten Verkauf (negativ gemerkt)
+function psa10(l){const g=(Array.isArray(l)?l:[]).find(x=>x&&/^(PSA )?10$/.test(((x.grader&&!/^PSA/.test(x.grade)?x.grader+' ':'')+x.grade).trim())&&(x.grader||'PSA')==='PSA'),v=g?+g.median_usd:0;
+  return v>0?(g.basis==='last'?-v:v):0}
+const noKey=x=>String(x||'').split('/')[0].replace(/^0+(?=\d)/,'').toUpperCase();
+const word1=x=>normS(x).split(' ')[0];
+// Antwort zu einem Set den Fächern zuordnen: erst über die TCGPlayer-Nummer, sonst Kartennummer und Name. cs = [{k,t,l,n,at}]
+function psaMap(cards,cs){
+  const p={},byT={},byN={};
+  for(const c of cs){if(okId(c.t))byT[c.t]=c.k;if(okId(c.at))byT[c.at]=c.k+c.as;if(c.l!=null)(byN[noKey(c.l)]=byN[noKey(c.l)]||[]).push(c)}
+  for(const x of Array.isArray(cards)?cards:[]){
+    if(!x||x.sealed)continue;const v=psa10(x.graded);if(!v)continue;
+    const tag=(/\[([^\]]+)\]/.exec(x.name||'')||[])[1]||'',rh=/^reverse holo$/i.test(tag);if(tag&&!rh)continue; // Stempel, 1st Edition usw. haben kein eigenes Fach
+    const n=(byN[noKey(x.number)]||[]).find(c=>word1(c.n)===word1(x.name)),k=byT[x.tcgplayer_id]||(x.number!=null&&n?n.k:'');
+    if(k&&!p[k+(rh?'-rh':'')])p[k+(rh?'-rh':'')]=v;
+  }
+  return p;
+}
+async function psaSet(sid){
+  let cs;
+  if(sid===SET30)cs=CARDS30().map(c=>({k:c.k,t:c.t}));
+  else{const r=await fetch(TDB+'en/sets/'+encodeURIComponent(sid));if(!r.ok)throw new Error('TCGdex antwortet nicht');
+    cs=((await r.json()).cards||[]).map(c=>{const a=altE(c.id),e=tpE(sid,c.localId);return {id:c.id,k:c.localId,l:c.localId,n:c.name,t:e&&e.t,at:a&&a.t,as:a?VSFX[a.v]:''}})}
+  // Name des Sets bei PokeInvest einmal über eine Karte herausfinden (steht in der Adresse der Kartenseite)
+  let n=G.s[sid]&&G.s[sid].n;
+  for(let i=0;!n&&i<Math.min(3,cs.length);i++){const c=cs[i];let t=c.t;
+    if(!t){const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)t=tpid(await r.json())}
+    if(!okId(t))continue;const j=await piGet('prices/'+t),m=/\/card\/([a-z0-9-]+)\//.exec(j&&j.page_url||'');if(m&&SLUG.test(m[1]))n=m[1]}
+  const j=n?await piGet('set-prices/'+n+'?grade=PSA+10'):null,p=j?psaMap(j.cards,cs):{};
+  // nichts bekommen: vorhandene Preise behalten, in 14 Tagen neu versuchen
+  G.s[sid]={at:Date.now(),...(n?{n}:{}),p:Object.keys(p).length?p:G.s[sid]&&G.s[sid].p||{}};LS.set('pb30.psa',G);
+}
+const CARDS30=()=>D30?D30.cards:[];
+const psaReady=()=>PSAK&&navigator.onLine&&!(LS.get('pb30.psastop',0)>Date.now());
+function psaNext(){
+  const due=Object.keys(S.b).filter(sid=>!psaTried[sid]&&Date.now()-(G.s[sid]?G.s[sid].at:0)>PSA_AGE&&(sid===CUR||Object.keys(S.b[sid].h).length||Object.keys(S.b[sid].d).length));
+  return due.includes(CUR)?CUR:due.sort((a,b)=>(G.s[a]?G.s[a].at:0)-(G.s[b]?G.s[b].at:0))[0];
+}
+async function loadPSA(){
+  if(psaBusy||!psaReady())return;
+  psaBusy=true;psaErr='';let n=0;
+  try{
+    if(pulling)await Promise.race([pulling,new Promise(r=>setTimeout(r,8000))]);
+    if(!P||!P.usdEur){const r=await loadRate();ensureP();P.usdEur=r;LS.set('pb30.prices',P)}
+    for(let sid;(sid=psaNext());){
+      psaTried[sid]=1;psaInfo('Lädt '+setName(sid)+' …');
+      try{await psaSet(sid);n++;psaShow()}catch(e){if(e.status===401||e.status===429)throw e;psaErr=e.message}
+    }
+  }catch(e){psaErr=e.message||'Keine Verbindung'}
+  finally{psaBusy=false;psaInfo();if(n)pushPSA()}
+}
+function psaShow(){rerenderAll();if(!$('#scDone').hidden)liveListSoon()}
+// Einzelne Karte aus einem Set ohne Binder (Scanner, seltene Karte aus einem Pack): ein Abruf, dann 14 Tage gemerkt
+function psaOne(j,done){
+  const sid=(j.set&&j.set.id)||'',k=String(j.localId),id=sid+'|'+k,t=tpid(j);
+  if(G.s[sid]||!okId(t)||!SIDR.test(sid)||!KR.test(k)||psaTried[id]||!psaReady()||(G.x[id]&&Date.now()-G.x[id].at<PSA_AGE))return;
+  psaTried[id]=1;piGet('prices/'+t).then(r=>{G.x[id]={at:Date.now(),v:r?psa10(r.graded):0};LS.set('pb30.psa',G);LJ.forEach(e=>{delete e.i});if(done)done()}).catch(e=>{psaErr=e.message});
+}
+function psaInfo(t){
+  const e=$('#sPsaInfo'),u=LS.get('pb30.psause',null),sets=Object.values(G.s),n=sets.reduce((a,x)=>a+Object.keys(x.p).length,0),at=Math.max(0,...sets.map(x=>x.at));
+  e.textContent=t||[psaErr,n?`${n} Karten mit PSA-10-Preis, zuletzt geladen am ${new Date(at).toLocaleDateString('de-DE')}.`:PSAK?'Noch keine PSA-10-Preise geladen.':'Für die PSA-10-Preise fehlt noch der Schlüssel.',
+    Array.isArray(u)&&PSAK?`${int(u[0],0,1e9)} von ${int(u[1],0,1e9)} Abrufen in diesem Monat verbraucht.`:''].filter(Boolean).join(' ');
+}
+function savePSA(){
+  const k=$('#sPsa').value.trim();
+  if(k&&!/^[\x21-\x7e]{8,200}$/.test(k)){$('#hPsa').textContent='Der Schlüssel wirkt unvollständig. Kopiere ihn noch einmal ohne Leerzeichen.';return}
+  $('#hPsa').textContent='';PSAK=k;LS.set('pb30.psakey',k);LS.set('pb30.psastop',0);LS.set('pb30.psause',null);psaErr='';for(const x in psaTried)delete psaTried[x];psaInfo();
+  if(k)loadPSA();else toast('Schlüssel entfernt. Geladene PSA-10-Preise bleiben.');
+}
+async function pushPSA(){
+  if(!connected()||oldRepo())return;
+  try{await ensureBranch();
+    const take=async()=>{const f=await readFile('psa.json');sha.psa=f?f.sha:null;if(f)mergeG(f.data)};
+    if(!sha.psa)await take();
+    try{sha.psa=await writeFile('psa.json',G,sha.psa,'PSA-10-Preise aktualisiert')}
+    catch(e){if(e.status!==409&&e.status!==422)throw e;await take();sha.psa=await writeFile('psa.json',G,sha.psa,'PSA-10-Preise aktualisiert')}
+  }catch(e){syncUI('err','PSA-10-Preise nicht synchronisiert')}
+}
+
 /* ---------- GitHub sync ---------- */
 const connected=()=>!!(CFG.owner&&CFG.repo&&CFG.token);
 const BR='sync';
@@ -2767,6 +2877,8 @@ async function pullState(){
     const pf=await readFile('prices.json').catch(()=>null);
     if(pf){sha.prices=pf.sha;
       if(mergePrices(migrateP(pf.data))){LS.set('pb30.prices',P);updStats()}}
+    const gf=await readFile('psa.json').catch(()=>null);
+    if(gf){sha.psa=gf.sha;if(mergeG(gf.data))psaShow()}
     if(oldRepo())return oldHint();
     // Ein leeres Gerät legt keinen leeren Stand an, sonst würde er die Sammlung der anderen Geräte ersetzen
     const empty=!f&&!Object.keys(S.t).length&&!Object.keys(S.pk).length&&!Object.values(S.b).some(b=>Object.keys(b.h).length||Object.keys(b.d).length);
@@ -2833,6 +2945,7 @@ function valCfg(){
   $('#sWhy').textContent=!ok?('Zum Verbinden fehlt noch: '+[!o||ho?'Benutzername':'',!r||hr?'Repository':'',!t||ht?'Token':''].filter(Boolean).join(', ')+'.')+(con?'':' „Synchronisieren“ geht erst nach dem Verbinden.'):(con?'':'„Synchronisieren“ geht erst nach dem Verbinden.');
 }
 function fillSettings(){
+  $('#sPsa').value=PSAK;$('#hPsa').textContent='';psaInfo();
   {const ps=PS();$('#sPriceInfo').textContent=ps&&ps.updated?`Zuletzt aktualisiert: ${new Date(ps.updated).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr · ${setName(CUR)}. Die App lädt die Preise jeden Tag beim ersten Öffnen eines Sets automatisch neu.`:'Für dieses Set sind noch keine Preise geladen.'}
   $('#sKa').checked=!!B().ka;$('#sKaN').textContent=setName(CUR);
   const gp=location.hostname.endsWith('.github.io');
@@ -2967,14 +3080,14 @@ ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
 ${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
-${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return v==null?'–':eur0.format(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
+${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return g10N(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
 ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.length})</div><p class="hlp" style="margin-top:0">Bei günstigen Karten oft Verhandlungssache – sortiert nach dem Wert, der am nächsten liegt.</p>${o.dupes.map(dRow).join('')}`:''}
-<p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
+<p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen. ${g10C()}</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
     const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)||'<br>'}<span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
     const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)}${x.e!=null?`${gOn()?'':'<br>'}<span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
-    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return v==null?'–':eur0.format(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
+    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return g10N(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
 <li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
@@ -2982,7 +3095,7 @@ ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.le
 <li>Gibt es keine einzelne passende Karte, schlage ich 2–3 Karten zusammen vor (bis 15 % oder 0,25 €). Einzeln biete ich Karten ab 1 € an, für günstige Wunschkarten auch billigere (ab 0,15 €); fehlende Karten unter 0,30 € gar nicht.</li>
 <li>Bei <b>günstigen Wunschkarten</b> (unter 3 €) zeige ich zusätzlich immer deine Doppelten, die vom Wert am nächsten liegen – auch wenn es nicht genau passt.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Optionen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
-${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten mit Vorschlag · ${count} tauschbar</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
+${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten mit Vorschlag · ${count} tauschbar${g10C()}</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
 ${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b>${pts([x.m.c.no,x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r].join(' · '))}</div><b>${fmt(x.m.v)}${g10H(CUR,x.m.c.k)}</b></button>
 ${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
   }
@@ -3231,7 +3344,7 @@ let lsT=0;function liveListSoon(){if(!lsT)lsT=setTimeout(()=>{lsT=0;if(!$('#scDo
 // Kartendaten mit Preis holen, jede Karte nur einmal; nach einem Fehler frühestens nach 4 s erneut
 function liveNeed(id){
   const e=LJ.get(id);if(e&&(e.j||e.p||Date.now()-e.at<4000))return e&&e.p||null;if(!KR.test(id))return null;
-  const p=fetch(TD+'cards/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.id||!j.name)throw 0;LJ.set(id,{j})}).catch(()=>{LJ.set(id,{err:1,at:Date.now()})}).then(liveListSoon);
+  const p=fetch(TD+'cards/'+encodeURIComponent(id)).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.id||!j.name)throw 0;LJ.set(id,{j});psaOne(j,liveListSoon)}).catch(()=>{LJ.set(id,{err:1,at:Date.now()})}).then(liveListSoon);
   LJ.set(id,{p});return p;
 }
 function liveInfo(id){
@@ -3251,7 +3364,7 @@ async function liveMatch(lines,w,h,cands){
 }
 function liveChanged(found){
   let sum=0,n=0,open=0;for(const f of found){n+=f.q;const i=liveInfo(f.id);if(!i)open++;else if(i.v!=null)sum+=i.v*f.q}
-  $('#lvSum').innerHTML=n?`<b>${fmt(sum)}</b>${n} Karte${n>1?'n':''} erkannt${open?' …':''}`:'';$('#lvFin').disabled=!n;
+  $('#lvSum').innerHTML=n?`<b>${fmt(sum)}</b>${n} Karte${n>1?'n':''} erkannt${open?' …':''}${g10C()}`:'';$('#lvFin').disabled=!n;
   liveStatus(n?'':'Lege die Karten nebeneinander und halte das Handy gerade darüber');
 }
 function liveStatus(t){const e=$('#lvStat');if(e.textContent!==t)e.textContent=t;e.hidden=!t}
@@ -3279,7 +3392,7 @@ function renderLiveList(keep){
   const rows=LI.map((x,ix)=>{
     const j=liveJ(x),e=LJ.get(x.id);
     if(!j)return `<div class="lrow off"><div class="tcard"><span class="noimg"></span><div class="t"><b>${esc(x.id)}</b><span>${e&&e.err?'Karte konnte nicht geladen werden':'wird geladen …'}</span></div>${e&&e.err?`<button class="ib sm" data-lr="${ix}">Nochmal</button>`:'<i class="spin"></i>'}</div></div>`;
-    const vs=candVars(j);if(x.v>=vs.length)x.v=0;const cv=vs[x.v],v=candVal(j,cv),have=candHave(cv);
+    psaOne(j,liveListSoon);const vs=candVars(j);if(x.v>=vs.length)x.v=0;const cv=vs[x.v],v=candVal(j,cv),have=candHave(cv);
     all+=x.on?x.q:0;if(x.on&&v!=null)sum+=v*x.q;
     // gleiches Motiv in mehreren Sets, Nummer nicht gelesen: Auswahl anbieten
     const alts=!x.sure&&x.cands.length>1?`<select data-la="${ix}" aria-label="Set wählen">${x.cands.map(id=>{const aj=LJ.get(id)&&LJ.get(id).j;if(!aj)liveNeed(id);return `<option value="${esc(id)}"${id===x.id?' selected':''}>${esc(aj?`${(aj.set&&aj.set.name)||''} · ${aj.localId}${aj.set&&aj.set.cardCount&&aj.set.cardCount.official?'/'+aj.set.cardCount.official:''}`:id)}</option>`}).join('')}</select>`:'';
@@ -3289,7 +3402,7 @@ ${x.on?`<div class="ed">${alts?`<span class="cwarn" style="flex:1 1 100%;margin:
   const note=[none?`Auf ${none===1?'einem Foto':none+' Fotos'} wurde keine Karte erkannt. Fotografiere gerade von oben und ohne Spiegelung.`:'',phBad?`${phBad===1?'Ein Bild konnte':phBad+' Bilder konnten'} nicht geöffnet werden.`:''].filter(Boolean).join(' ');
   $('#scDoneT').textContent='Erkannte Karten';
   $('#scDoneBody').innerHTML=(PHT.length?`<div class="phs">${PHT.map((x,i)=>`<button data-ph="${i}" class="${x.big?'big':''}" aria-label="Foto ${i+1} vergrößern"><img alt="" src="${x.url}"><span>${x.n===1?'1 Karte':x.n+' Karten'}</span></button>`).join('')}</div>`:'')+(note?`<p class="note">${note}</p>`:'')+
-  (LI.length?`<p class="hlp">Ausgewählt: ${all} Karte${all===1?'':'n'} · ${fmt(sum)}. Tippe auf den Kreis, wenn eine Karte nicht in den Binder soll.</p>${rows}`:'')+
+  (LI.length?`<p class="hlp">Ausgewählt: ${all} Karte${all===1?'':'n'} · ${fmt(sum)}. Tippe auf den Kreis, wenn eine Karte nicht in den Binder soll. ${g10C()}</p>${rows}`:'')+
   `<div class="btns">${LI.length?`<button class="ib gold" data-ladd${all?'':' disabled'}>${all===1?'1 Karte':all+' Karten'} hinzufügen</button>`:''}${foto?'<label class="ib" for="scFile">Nächstes Bild</label><button class="ib" data-lnone>Schließen</button>':'<button class="ib" data-lmore>Weiter scannen</button><button class="ib" data-lnone>Nichts hinzufügen</button>'}</div>`;
   if(pl&&$('.phs'))$('.phs').scrollLeft=pl;
   scFoot();if(keep)$('#scDoneBody').scrollTop=st;
@@ -3400,6 +3513,7 @@ function candVal(j,cv){const pr=pricingOf(j);
 function candHave(cv){const bb=S.b[cv.sid];return bb&&bb.h[cv.k]?1+(bb.d[cv.k]||0):0}
 function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
+      psaOne(j,renderCands);
       const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
       const cv=vs[sel.v],v=candVal(j,cv),have=candHave(cv);
       return `<div class="cand"><img alt="" src="${esc(jImg(j))}" onerror="this.outerHTML='<span class=&quot;noimg&quot;></span>'"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>${gOn()?`<span class="g10">${g10T(g10V(cv))}</span>`:''}
@@ -3534,7 +3648,7 @@ async function dailyPrices(){
     if(n){updStats();if(!$('#shTrade').hidden)renderTrade();pushPrices();
       if(!staleSets().length)toast('Preise aller Binder sind auf dem Stand von heute')}
   }catch(e){}
-  finally{busyPrice=false;bar.hidden=true;prog.hidden=true}
+  finally{busyPrice=false;bar.hidden=true;prog.hidden=true;loadPSA()}
 }
 function closeAllLayers(){
   if(!$('#ov').hidden)closeCard();if(!$('#scan').hidden)closeScanner();if(!$('#bmDlg').hidden)closeBM();
@@ -3738,6 +3852,7 @@ function bind(){
   $('#bSet').onclick=()=>{if(!$('#shSet').hidden){closeSheets();return}closeAllLayers();fillSettings();fixH();openSheet('#shSet')};
   $('#sKa').onchange=e=>{setKeepAll(CUR,e.target.checked)};
   document.querySelectorAll('.sh').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeSheets()}));
+  $('#sPsaGo').onclick=savePSA;
   $('#sSave').onclick=async()=>{
     const moved=String(CFG.repo||'').toLowerCase()===APPREPO;
     CFG={owner:$('#sOwner').value.trim(),repo:$('#sRepo').value.trim(),token:$('#sTok').value.trim()};
