@@ -1774,7 +1774,7 @@ function verOpts(c){
 function backHTML(i){
   const c=CARDS[i],rv=isRv(c)?1:isAlt(c)?2:0,vs=verOpts(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
   const tE=p&&p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null;
-  const g=g10(CUR,gKey(CUR,c.k)),q=encodeURIComponent(c.n);
+  psaView(c);const g=g10(CUR,gKey(CUR,c.k)),q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
 <div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?`<span>${verMark(c,1)}</span>`:c.vb==='h'&&!c.rh?'<span>Holo</span>':''}</div>
@@ -2710,7 +2710,10 @@ async function piGet(path){
   const lim=+r.headers.get('X-Calls-Limit'),use=+r.headers.get('X-Calls-Used');if(lim)LS.set('pb30.psause',[use,lim]);
   if(r.status===404)return null;
   if(!r.ok){
-    if(r.status===429)LS.set('pb30.psastop',Date.now()+PSA_WAIT);
+    // 429 bei einem ganzen Set heißt nur: der Rest reicht nicht für dieses Set (nichts gezählt); kleinere können noch passen
+    const big=r.status===429&&path.startsWith('set-prices/')&&(!lim||lim>use);
+    if(r.status===429&&!big)LS.set('pb30.psahalt',Date.now()+PSA_WAIT);
+    if(big)throw Object.assign(new Error('Für einige Sets reichen die Abrufe in diesem Monat nicht mehr. Sie kommen im nächsten Monat an die Reihe.'),{big:1});
     throw Object.assign(new Error(r.status===401?'Der Schlüssel wird nicht angenommen. Prüfe, ob er vollständig kopiert ist.':r.status===429?'Die Abrufe für diesen Monat reichen nicht für weitere Karten. Die vorhandenen Preise bleiben stehen.':'PokeInvest antwortet nicht ('+r.status+').'),{status:r.status})}
   return r.json();
 }
@@ -2731,22 +2734,46 @@ function psaMap(cards,cs){
   }
   return p;
 }
+/* PokeInvest führt alle Promos aller Jahre in einem einzigen Set „promo“, das ganz zu laden fast das Monatskontingent kostet.
+   Promo-Sets werden deshalb Karte für Karte geladen: eigene Karten, dann fehlende ab 5 €; der Rest beim Öffnen der Karte. */
+const PSA_SLUG={'30th':'30th-celebration',mep:'promo'},PROMO='promo';
+const psaFresh=id=>G.x[id]&&Date.now()-G.x[id].at<PSA_AGE-864e5;
+async function psaCard(sid,k,t){const r=await piGet('prices/'+t);G.x[sid+'|'+k]={at:Date.now(),v:r?psa10(r.graded):0};LS.set('pb30.psa',G)}
+async function psaPromo(sid,cs){
+  const b=S.b[sid],own=c=>b.h[c.k]||b.d[c.k],val=c=>eurOf(pEntry(sid,c.k))||0;
+  const l=cs.filter(own).concat(cs.filter(c=>!own(c)&&val(c)>=5).sort((x,y)=>val(y)-val(x)).slice(0,40));let i=0;
+  for(const c of l){
+    if(psaFresh(sid+'|'+c.k))continue;let t=c.t;
+    if(!okId(t)){const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)t=tpid(await r.json())}
+    if(!okId(t))continue;await psaCard(sid,c.k,t);if(++i%8===0)psaShow();
+  }
+  const p={...(G.s[sid]&&G.s[sid].p)};for(const k in p)if(G.x[sid+'|'+k])delete p[k];
+  G.s[sid]={at:Date.now(),n:PROMO,p};LS.set('pb30.psa',G);
+}
+// Großansicht einer Promo ohne geladenen Preis: einzeln nachladen
+function psaView(c){
+  const k=c.k,sid=CUR,a=G.s[sid],id=sid+'|'+k,e=tpE(sid,k),t=c.t||e&&e.t;
+  if(c.rh||!((a&&a.n||PSA_SLUG[sid])===PROMO)||g10(sid,k)!=null||psaTried[id]||psaFresh(id)||!okId(t)||!psaReady())return;
+  psaTried[id]=1;psaCard(sid,k,t).then(()=>{psaPushSoon();psaShow()}).catch(e=>{psaErr=e.message});
+}
+function psaPushSoon(){clearTimeout(psaPushT);psaPushT=setTimeout(pushPSA,5000)}
 async function psaSet(sid){
   let cs;
   if(sid===SET30)cs=CARDS30().map(c=>({k:c.k,t:c.t}));
   else{const r=await fetch(TDB+'en/sets/'+encodeURIComponent(sid));if(!r.ok)throw new Error('TCGdex antwortet nicht');
     cs=((await r.json()).cards||[]).map(c=>{const a=altE(c.id),e=tpE(sid,c.localId);return {id:c.id,k:c.localId,l:c.localId,n:c.name,t:e&&e.t,at:a&&a.t,as:a?VSFX[a.v]:''}})}
   // Name des Sets bei PokeInvest einmal über eine Karte herausfinden (steht in der Adresse der Kartenseite)
-  let n=G.s[sid]&&G.s[sid].n;
+  let n=G.s[sid]&&G.s[sid].n||PSA_SLUG[sid];
   for(let i=0;!n&&i<Math.min(3,cs.length);i++){const c=cs[i];let t=c.t;
     if(!t){const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)t=tpid(await r.json())}
-    if(!okId(t))continue;const j=await piGet('prices/'+t),m=/\/card\/([a-z0-9-]+)\//.exec(j&&j.page_url||'');if(m&&SLUG.test(m[1]))n=m[1]}
+    if(!okId(t))continue;const j=await piGet('prices/'+t),m=/\/card\/([a-z0-9-]+)\//.exec(j&&j.page_url||'');if(m&&SLUG.test(m[1])){n=m[1];G.s[sid]={at:0,p:{},...G.s[sid],n};LS.set('pb30.psa',G)}}
+  if(n===PROMO)return psaPromo(sid,cs);
   const j=n?await piGet('set-prices/'+n+'?grade=PSA+10'):null,p=j?psaMap(j.cards,cs):{};
   // nichts bekommen: vorhandene Preise behalten, in 14 Tagen neu versuchen
   G.s[sid]={at:Date.now(),...(n?{n}:{}),p:Object.keys(p).length?p:G.s[sid]&&G.s[sid].p||{}};LS.set('pb30.psa',G);
 }
 const CARDS30=()=>D30?D30.cards:[];
-const psaReady=()=>PSAK&&navigator.onLine&&!(LS.get('pb30.psastop',0)>Date.now());
+const psaReady=()=>PSAK&&navigator.onLine&&!(LS.get('pb30.psahalt',0)>Date.now());
 function psaNext(){
   const due=Object.keys(S.b).filter(sid=>!psaTried[sid]&&Date.now()-(G.s[sid]?G.s[sid].at:0)>PSA_AGE&&(sid===CUR||Object.keys(S.b[sid].h).length||Object.keys(S.b[sid].d).length));
   return due.includes(CUR)?CUR:due.sort((a,b)=>(G.s[a]?G.s[a].at:0)-(G.s[b]?G.s[b].at:0))[0];
@@ -2759,7 +2786,7 @@ async function loadPSA(){
     if(!P||!P.usdEur){const r=await loadRate();ensureP();P.usdEur=r;LS.set('pb30.prices',P)}
     for(let sid;(sid=psaNext());){
       psaTried[sid]=1;psaInfo('Lädt '+setName(sid)+' …');
-      try{await psaSet(sid);n++;psaShow()}catch(e){if(e.status===401||e.status===429)throw e;psaErr=e.message}
+      try{await psaSet(sid);n++;psaShow()}catch(e){if(G.s[sid])n++;psaShow();if(e.status===401||e.status===429)throw e;psaErr=e.message}
     }
   }catch(e){psaErr=e.message||'Keine Verbindung'}
   finally{psaBusy=false;psaInfo();if(n)pushPSA()}
@@ -2768,18 +2795,18 @@ function psaShow(){rerenderAll();if(!$('#scDone').hidden)liveListSoon()}
 // Einzelne Karte aus einem Set ohne Binder (Scanner, seltene Karte aus einem Pack): ein Abruf, dann 14 Tage gemerkt
 function psaOne(j,done){
   const sid=(j.set&&j.set.id)||'',k=String(j.localId),id=sid+'|'+k,t=tpid(j);
-  if(G.s[sid]||!okId(t)||!SIDR.test(sid)||!KR.test(k)||psaTried[id]||!psaReady()||(G.x[id]&&Date.now()-G.x[id].at<PSA_AGE))return;
-  psaTried[id]=1;piGet('prices/'+t).then(r=>{G.x[id]={at:Date.now(),v:r?psa10(r.graded):0};LS.set('pb30.psa',G);LJ.forEach(e=>{delete e.i});clearTimeout(psaPushT);psaPushT=setTimeout(pushPSA,5000);if(done)done()}).catch(e=>{psaErr=e.message});
+  if((G.s[sid]&&G.s[sid].n!==PROMO)||!okId(t)||!SIDR.test(sid)||!KR.test(k)||psaTried[id]||!psaReady()||psaFresh(id))return;
+  psaTried[id]=1;psaCard(sid,k,t).then(()=>{LJ.forEach(e=>{delete e.i});psaPushSoon();if(done)done()}).catch(e=>{psaErr=e.message});
 }
 function psaInfo(t){
-  const e=$('#sPsaInfo'),u=LS.get('pb30.psause',null),sets=Object.values(G.s),n=sets.reduce((a,x)=>a+Object.keys(x.p).length,0),at=Math.max(0,...sets.map(x=>x.at));
+  const e=$('#sPsaInfo'),u=LS.get('pb30.psause',null),sets=Object.values(G.s),xs=Object.values(G.x),n=sets.reduce((a,x)=>a+Object.keys(x.p).length,0)+xs.filter(x=>x.v).length,at=Math.max(0,...sets.concat(xs).map(x=>x.at));
   e.textContent=t||[psaErr,n?`${n} Karten mit PSA-10-Preis, zuletzt geladen am ${new Date(at).toLocaleDateString('de-DE')}.`:PSAK?'Noch keine PSA-10-Preise geladen.':'Für die PSA-10-Preise fehlt noch der Schlüssel.',
     Array.isArray(u)&&PSAK?`${int(u[0],0,1e9)} von ${int(u[1],0,1e9)} Abrufen in diesem Monat verbraucht.`:''].filter(Boolean).join(' ');
 }
 function savePSA(){
   const k=$('#sPsa').value.trim();
   if(k&&!/^[\x21-\x7e]{8,200}$/.test(k)){$('#hPsa').textContent='Der Schlüssel wirkt unvollständig. Kopiere ihn noch einmal ohne Leerzeichen.';return}
-  $('#hPsa').textContent='';PSAK=k;LS.set('pb30.psakey',k);LS.set('pb30.psastop',0);LS.set('pb30.psause',null);psaErr='';for(const x in psaTried)delete psaTried[x];psaInfo();
+  $('#hPsa').textContent='';PSAK=k;LS.set('pb30.psakey',k);LS.set('pb30.psahalt',0);LS.set('pb30.psause',null);psaErr='';for(const x in psaTried)delete psaTried[x];psaInfo();
   if(k)loadPSA();else toast('Schlüssel entfernt. Geladene PSA-10-Preise bleiben.');
 }
 async function pushPSA(){
