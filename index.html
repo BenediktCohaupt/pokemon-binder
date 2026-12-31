@@ -822,6 +822,9 @@ details.cfgd>summary,details.more>summary{justify-content:space-between}
 .back h2{font-weight:700;letter-spacing:-.02em}.back .sub{font-weight:600}
 .tags span{background:var(--s3);border-radius:8px;padding:3px 9px;font-weight:500}
 .prices div{border:0;background:var(--s2);border-radius:var(--r2);padding:9px 12px}
+.prices .gr{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;padding:7px 12px}.prices .gr b{font-size:14px}
+/* PSA-10-Preis: klein unter jedem Kartenpreis */
+.sug .hd>b{text-align:right}small.g10,.sug .hd b small.g10{display:block;font-size:11px;line-height:1.3;font-weight:500;letter-spacing:0;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.bp-i small.g10{font-size:13px;margin-top:2px}
 .own .tg{border:0;background:var(--s3);border-radius:var(--r2)}.own .step{border-radius:var(--r2)}
 .links a{border:0;background:var(--s2);border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-weight:600}
 .back .ft button{font-weight:600;min-height:44px}.flip .hint{border:0;background:#ffffff1f;padding:7px 14px;font-weight:500}
@@ -1133,6 +1136,30 @@ function price(c,sid=CUR){
   return SRC==='cm'?(m??t):(t??m);
 }
 const fmt=v=>v==null?'–':eur.format(v);
+/* ---------- PSA 10: Preis derselben Karte mit Bestnote ----------
+   G = {s:{setId:{at:Zeit, p:{key: USD}}}}. Schlüssel wie bei den Preisen; Reverse Holo und zweite Version haben eigene
+   Schlüssel (-rh, -ho, -nh) und zeigen „–“, solange es dafür keinen eigenen PSA-10-Preis gibt, statt einen falschen. */
+const eur0=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+let G={s:{}};
+function cleanG(g){const o={s:{}};
+  for(const sid of Object.keys(g&&g.s||{}).slice(0,400)){const a=g.s[sid];if(!SIDR.test(sid)||!a||typeof a!=='object')continue;
+    const q={at:int(a.at,0,1e14),p:{}};for(const k of Object.keys(a.p||{}).slice(0,6000)){const v=+a.p[k];if(KR.test(k)&&Number.isFinite(v)&&v>0&&v<1e7)q.p[k]=Math.round(v*100)/100}
+    o.s[sid]=q}
+  return o}
+// Stand eines anderen Geräts übernehmen: je Set gilt der neuere
+function mergeG(r){r=cleanG(r);let ch=false;for(const sid in r.s)if(!G.s[sid]||r.s[sid].at>G.s[sid].at){G.s[sid]=r.s[sid];ch=true}if(ch)LS.set('pb30.psa',G);return ch}
+const gOn=()=>Object.keys(G.s).length>0;
+// Schlüssel der Version, die im Binder steckt
+function gKey(sid,k){const b=S.b[sid],r=b&&b.rv&&b.rv[k];return r===2?(/-(ho|nh)$/.test(priceKey(sid,k))?priceKey(sid,k):k+'-ho'):r===1&&b.m==='std'?k+'-rh':k}
+const g10=(sid,k)=>{const a=G.s[sid],v=a&&a.p[k];return v!=null&&P&&P.usdEur?v*P.usdEur:null};
+const g10T=v=>'PSA 10 '+(v==null?'–':eur0.format(v));
+const g10S=v=>gOn()?`<small class="g10">${g10T(v)}</small>`:'';
+const g10H=(sid,k)=>g10S(g10(sid,gKey(sid,k)));
+// Karte aus dem Scanner: gewählte Version statt der im Binder
+const g10V=cv=>g10(cv.sid,cv.rhv?cv.k+'-rh':cv.alt?cv.k+VSFX[cv.alt]:cv.k);
+// Karte aus einem Pack: TCGdex-Kennung und Version (e.v = Reverse Holo oder Muster)
+function g10X(id,v){const c=D30&&D30.cards.find(c=>c.x===id&&(!c.v||c.v==='Holo')),i=String(id).lastIndexOf('-');
+  return c?g10(SET30,c.k):g10(id.slice(0,i),id.slice(i+1)+(v?v==='m'||v==='p'?'-rh-'+v:'-rh':''))}
 /* ---------- Mehrere Sets: Datenmodell ---------- */
 // S.b[setId] = {m:'pc'|'std'|'master', h:{}, d:{}, tot}
 // P.s[setId] = {updated, p:{key:{u,c}}}
@@ -1177,7 +1204,7 @@ function cleanPk(o){
     for(const k of Object.keys(a.r||{}).slice(0,200))if(/^~?[A-Za-z0-9]{0,4}$/.test(k)&&k)q.r[k]=int(a.r[k],0,1e8);
     for(const k of Object.keys(a.s||{}).slice(0,400))if(SIDR.test(k)&&Array.isArray(a.s[k]))q.s[k]=[int(a.s[k][0],0,1e8),dec(a.s[k][1],1e9)];
     for(const c of (Array.isArray(a.t)?a.t:[]).slice(0,PKTOP)){if(!c||!KR.test(c.x||''))continue;
-      const e={x:c.x,n:txt(c.n,80),c:txt(c.c,4),p:dec(c.p,1e6)};if(okId(c.t))e.t=String(c.t);if(okImg(c.img))e.img=c.img;q.t.push(e)}
+      const e={x:c.x,n:txt(c.n,80),c:txt(c.c,4),p:dec(c.p,1e6)};if(c.y)e.y=1;if(okId(c.t))e.t=String(c.t);if(okImg(c.img))e.img=c.img;q.t.push(e)}
     if(a.b&&SIDR.test(a.b.s||''))q.b={s:a.b.s,v:dec(a.b.v,1e6),d:pkDay(a.b.d)};
     out[id]=q}
   return out;
@@ -1211,7 +1238,7 @@ function migrateP(p){
   if(!p.x)p.x={};
   return cleanP(p);
 }
-S=migrateS(S);P=migrateP(P);
+S=migrateS(S);P=migrateP(P);G=cleanG(LS.get('pb30.psa',null));
 // alte Sync-Schlüssel (nur Kartenschlüssel) auf das 30th-Set umstellen
 dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.startsWith('m:')||k==='pk')?k:'b:'+SET30+'|'+k));
 const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
@@ -1730,7 +1757,7 @@ function verOpts(c){
 function backHTML(i){
   const c=CARDS[i],rv=isRv(c)?1:isAlt(c)?2:0,vs=verOpts(c),p=pEntry(CUR,c.rh?c.k:priceKey(CUR,c.k)),pg=POS[i];
   const tE=p&&p.u!=null&&P&&P.usdEur?p.u*P.usdEur:null;
-  const q=encodeURIComponent(c.n);
+  const g=g10(CUR,gKey(CUR,c.k)),q=encodeURIComponent(c.n);
   const de=deName(c);
   return `<h2>${esc(c.n)}</h2>${de?`<div class="sub" style="color:var(--mute)">${esc(de)}</div>`:''}<div class="sub">${esc(c.no)} · ${esc(c.r)}</div>
 <div class="tags"><span>${esc(c.c)}</span>${c.v&&c.v!=='Holo'?`<span>${esc(c.v)}</span>`:(CUR===SET30?'<span>Holo</span>':'')}${rv?`<span>${verMark(c,1)}</span>`:c.vb==='h'&&!c.rh?'<span>Holo</span>':''}</div>
@@ -1738,6 +1765,7 @@ ${vs.length>1?`<div class="rvsw" role="radiogroup" aria-label="Version im Binder
 <div class="prices">
  <div><span>TCGPlayer</span><b>${fmt(tE)}</b><small>${p&&p.u!=null?usd.format(p.u):'kein Preis'}</small></div>
  <div><span>Cardmarket</span><b>${fmt(p&&p.c!=null?p.c:null)}</b><small>${p&&p.c!=null?'Trendpreis':p&&p.cx?'unplausibel, ausgeblendet':'kein Preis'}</small></div>
+ ${gOn()?`<div class="gr"><span>PSA 10</span><b>${g==null?'–':eur0.format(g)}</b></div>`:''}
 </div>
 <dl class="kv"><dt>Im Binder</dt><dd>Seite ${pg.p+1}, Fach ${pg.s+1} (Reihe ${Math.floor(pg.s/3)+1})</dd>${vs.length<2&&c.vb&&!c.rh?`<dt>Version</dt><dd>${c.vb==='h'&&!c.crv?'Gibt es nur als Holo':VLAB[c.vb]}</dd>`:''}${c.src&&c.src.length?`<dt>Herkunft</dt><dd>${c.src.map(esc).join('<br>')}</dd>`:''}${c.a?`<dt>Illustration</dt><dd>${esc(c.a)}</dd>`:''}</dl>
 ${has(c.k)?(B().ka?`<label class="keep"><input type="checkbox" checked disabled> <span>Letzte behalten – gilt für das ganze Set</span></label>`:`<label class="keep"><input type="checkbox" id="dKeep"${B().keep&&B().keep[c.k]?' checked':''}> <span>Letzte behalten – diese Karte nicht komplett wegtauschen</span></label>`):''}
@@ -2033,7 +2061,7 @@ function renderLV(){
     const de=deName(c);
     return [CUR+'|'+c.k,`<div class="li${has(c.k)&&LV==='all'?' have':''}"><button class="lim" data-open="${i}" aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(c.t?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-open="${i}"><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b>${pts([c.no,c.v&&c.v!=='Holo'?c.v:c.r,isRv(c)||isAlt(c)?verMark(c,1):'','S. '+(POS[i].p+1)].filter(Boolean).join(' · '))}</button>
-${mult?`<div class="pq"><span class="p">${fmt(price(c))}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}</span>`}</div>`]}),emptyLV(q),listImg);
+${mult?`<div class="pq"><span class="p">${fmt(price(c))}${g10H(CUR,c.k)}</span><div class="mini"><button data-ld="${i}" data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${dups(c.k)}</b><button data-ld="${i}" data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(price(c))}${g10H(CUR,c.k)}</span>`}</div>`]}),emptyLV(q),listImg);
 }
 
 // Liste aktualisieren, ohne vorhandene Zeilen neu zu bauen: sonst werden alle Bilder kurz leer, sobald sich ein Preis ändert.
@@ -2119,7 +2147,7 @@ function renderAV(){
     const de=deName(c),rv=!c.rh&&S.b[sid]&&S.b[sid].rv&&S.b[sid].rv[c.k],ver=rv===2?VLAB[c.alt||(priceKey(sid,c.k).endsWith('-nh')?'n':'h')]:rv===1&&S.b[sid].m==='std'?'Reverse Holo':'',kind=[c.v&&c.v!=='Holo'?c.v:c.r,ver].filter(Boolean).join(' · ');
     return [sid+'|'+c.k,`<div class="li"><button class="lim" data-avo aria-label="${esc(c.n)} ansehen"><img loading="lazy" alt="" src="${esc(okId(c.t)?`https://tcgplayer-cdn.tcgplayer.com/product/${c.t}_200w.jpg`:c.img)}" data-fb="${esc(c.img)}"></button>
 <button class="t" data-avo><b>${esc(c.n)}${de?` <i>${esc(de)}</i>`:''}</b>${pts([c.no,set,kind].filter(Boolean).join(' · '))}</button>
-${mult?`<div class="pq"><span class="p">${fmt(p)}</span><div class="mini"><button data-avd data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}</span>`}</div>`]}),(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
+${mult?`<div class="pq"><span class="p">${fmt(p)}${g10H(sid,c.k)}</span><div class="mini"><button data-avd data-dq="-1" aria-label="Ein Duplikat weniger">−</button><b>${d}</b><button data-avd data-dq="1" aria-label="Ein Duplikat mehr">+</button></div></div>`:`<span class="p">${fmt(p)}${g10H(sid,c.k)}</span>`}</div>`]}),(q?`<div class="empty"><b>Nichts zu „${esc(q)}“ gefunden</b><p>Prüfe die Schreibweise oder such nach Kartennummer oder Set.</p></div>`
     :mult?'<div class="empty"><b>Keine Doppelten</b><p>Tippe in einem Binder eine Karte an und erhöhe „doppelt“ mit +.</p></div>'
     :'<div class="empty"><b>Noch keine Karte abgehakt</b><p>Öffne einen Binder und hake deine Karten ab oder scanne sie mit „Scannen“.</p></div>'),listImg);
 }
@@ -2321,7 +2349,7 @@ function bpBetter(){for(const [box,e] of bpSharp.splice(0))if(box.isConnected)se
 // Höchstens 2,5 s auf die obersten Bilder warten, dann geht es auch ohne
 const bpReady=()=>Promise.race([Promise.all(bpPics.filter(Boolean)),new Promise(r=>setTimeout(r,2500))]);
 async function bpFill(){const tok=bpTok;bpBetter();for(let i=0;i<bpList.length&&tok===bpTok;i++)await bpPic(i)}
-const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong></div>`;
+const bpInfo=e=>`<div class="bp-i"><b>${esc(e.c.n)}</b><span>${esc([deName(e.c),e.no,e.r].filter(Boolean).join(' · '))}</span><strong>${e.p==null?'kein Preis':fmt(e.p)}</strong>${g10S(g10X(e.id,e.v))}</div>`;
 const bpGlow=on=>$('#pack').classList.toggle('glow',!!on);
 function bpShow(){
   const k=[...$('#bpStk').children],e=bpList[bpAt];
@@ -2339,7 +2367,7 @@ function bpSummary(keep){
   if(from){const b=$(`#bpSum [data-zoom="${bpZi}"]`),im=b&&b.querySelector('.im');if(im){b.style.cssText='position:relative;z-index:3';bpGrow(im,from,im.getBoundingClientRect());setTimeout(()=>{b.style.cssText=''},340)}}
   if(!keep){
     const l=bpList.map((e,i)=>[e,i]).sort((a,b)=>BPR[b[0].code].i-BPR[a[0].code].i||b[1]-a[1]),sum=bpList.reduce((a,e)=>a+(e.p||0),0),no=bpList.filter(e=>e.p==null).length;
-    $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b><small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
+    $('#bpSum').innerHTML=`<div class="bp-tot"><span>Wert der ${bpList.length} Karten</span><b>${fmt(sum)}</b></div><div class="bp-g">${l.map(([e,i])=>`<button class="bp-gc${e.hit?' hit':''}" data-zoom="${i}" aria-label="${esc(e.c.n)} groß zeigen"><span class="im"><img alt="" src="${esc(tcgImg(e.c)||e.c.img)}" data-alt="${esc(e.c.img)}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${e.p==null?'kein Preis':fmt(e.p)}</b>${g10S(g10X(e.id,e.v))}<small>${esc(e.c.n)}</small><small>${esc(e.r)}</small></button>`).join('')}</div>
 <p class="bp-nt">${no?no+(no===1?' Karte hat':' Karten haben')+' noch keinen Preis. ':''}Aktuelle Preise von ${SRC==='cm'?'Cardmarket':'TCGPlayer, in Euro umgerechnet'}. Das Pack ist virtuell, dein Binder bleibt unverändert.</p>`;
     $('#bpSum').scrollTop=0;
   }
@@ -2389,7 +2417,7 @@ function pkCount(set,list){
   for(const e of list)a.r[e.code]=(a.r[e.code]||0)+1;
   const s=a.s[set.id]||(a.s[set.id]=[0,0]);s[0]++;s[1]=dec(s[1]+v,1e9);
   if(!a.b||v>a.b.v)a.b={s:set.id,v:dec(v,1e6),d:pkToday()};
-  a.t=a.t.concat(list.filter(e=>e.p).map(e=>({x:e.id,n:e.c.n,c:e.code,p:dec(e.p,1e6),...(okId(e.c.t)?{t:String(e.c.t)}:{}),...(okImg(e.c.img)?{img:e.c.img}:{})}))).sort((p,q)=>q.p-p.p).slice(0,PKTOP);
+  a.t=a.t.concat(list.filter(e=>e.p).map(e=>({x:e.id,...(e.v?{y:1}:{}),n:e.c.n,c:e.code,p:dec(e.p,1e6),...(okId(e.c.t)?{t:String(e.c.t)}:{}),...(okImg(e.c.img)?{img:e.c.img}:{})}))).sort((p,q)=>q.p-p.p).slice(0,PKTOP);
   dirty.add('pk');saveLocal();
 }
 // Zähler aller Geräte zusammenrechnen
@@ -2415,7 +2443,7 @@ function renderPkStat(){
   $('#pkStBody').innerHTML=`<div class="ps-top"><div><span>Packs geöffnet</span><b>${N(a.n)}</b></div><div><span>Wert der Karten</span><b>${fmt(a.v)}</b></div></div>
 <ul class="ps-l">${li('Wert je Pack',fmt(a.v/a.n),'im Schnitt')}${a.b?li('Bestes Pack',fmt(a.b.v),[sn(a.b.s),day(a.b.d)].filter(Boolean).join(', ')):''}${li('Gezogene Karten',N(a.k))}${li('Seltene Karten',N(a.h),`Zu erwarten waren ${N(a.x,1)}, also ${luck}`)}${li('Packs mit seltener Karte',N(a.w/a.n*100)+' %',pl(a.w,'Pack','Packs')+' von '+N(a.n))}${a.zm?li('Längste Pechsträhne',pl(a.zm,'Pack','Packs'),'nacheinander ohne seltene Karte'):''}${a.g?li('Gott-Packs',N(a.g)):''}</ul>
 <div class="tr-sec">Seltenheiten</div><ul class="ps-l">${Object.entries(rr).sort((p,q)=>q[1].i-p[1].i).map(([n,q])=>li(n,N(q.n),rate(q.n))).join('')}</ul>
-${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.t.map(c=>`<div class="ps-c"><span class="im"><img loading="lazy" alt="" src="${esc(tcgImg(c))}" data-alt="${esc(c.img||'')}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${fmt(c.p)}</b><small>${esc(c.n)}</small><small>${esc(BPR[c.c]?BPR[c.c].n:'')}</small></div>`).join('')}</div>`:''}
+${a.t.length?`<div class="tr-sec">Wertvollste Karten</div><div class="bp-g">${a.t.map(c=>`<div class="ps-c"><span class="im"><img loading="lazy" alt="" src="${esc(tcgImg(c))}" data-alt="${esc(c.img||'')}" onerror="const a=this.dataset.alt;this.dataset.alt='';if(a&&a!==this.src)this.src=a;else this.remove()"></span><b>${fmt(c.p)}</b>${g10S(c.y?null:g10X(c.x))}<small>${esc(c.n)}</small><small>${esc(BPR[c.c]?BPR[c.c].n:'')}</small></div>`).join('')}</div>`:''}
 <div class="tr-sec">Sets</div><ul class="ps-l">${sets.map(([id,s])=>li(sn(id),fmt(s[1]),pl(s[0],'Pack','Packs')+', '+fmt(s[1]/s[0])+' je Pack')).join('')}</ul>
 <p class="bp-nt">${a.f?'Gezählt seit '+day(a.f)+'. ':''}Es gelten die Preise vom Moment des Öffnens.${a.o?' '+pl(a.o,'Karte hatte','Karten hatten')+' keinen Preis und '+(a.o===1?'fehlt':'fehlen')+' im Wert.':''} Als selten zählen alle Karten, bei denen der bunte Schein erscheint. Die Packs sind virtuell, dein Binder bleibt unverändert.</p>`;
 }
@@ -2931,22 +2959,22 @@ function renderTrade(){
   movePill();
   if(ttab==='for'&&forI>=0){
     const c=CARDS[forI],o=offersFor(forI),de=deName(c);
-    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
-    const dRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</div></div>`;
+    const tRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)||'<br>'}<span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></div></div>`;
+    const dRow=x=>`<div class="tcard">${x.t.i>=0?`<button class="lim" data-open="${x.t.i}" aria-label="Karte ansehen">${trImg(x.t.img,x.t.fb)}</button>`:trImg(x.t.img,x.t.fb)}<div class="t"><b>${esc(x.t.n)}${x.t.de?` <i>${esc(x.t.de)}</i>`:''}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</div><div class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)}${x.e!=null?`${gOn()?'':'<br>'}<span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</div></div>`;
     body.innerHTML=`<button class="ib sm" data-tt-back style="margin-bottom:8px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>Alle Vorschläge</button>
-<div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b>${pts([c.no,c.v&&c.v!=='Holo'?c.v:c.r,'Seite '+(POS[forI].p+1)].join(' · '))}</div><b>${fmt(o.v)}</b></div></div>
+<div class="sug"><div class="hd">${trImg(tcgImg(c),c.img)}<div class="t"><b>${esc(c.n)}${de?` <i style="font-style:normal;font-weight:400;color:var(--mute)">${esc(de)}</i>`:''}</b>${pts([c.no,c.v&&c.v!=='Holo'?c.v:c.r,'Seite '+(POS[forI].p+1)].join(' · '))}</div><b>${fmt(o.v)}${g10H(CUR,c.k)}</b></div></div>
 ${o.v==null?'<p class="note">Für diese Karte gibt es noch keinen Preis. Lade in den Optionen die Preise neu oder schau später noch einmal.</p>':`
 <div class="tr-sec">Eine Karte dafür (${o.single.length})</div>
 ${o.single.slice(0,10).map(tRow).join('')||'<p class="hlp">Keine einzelne Tauschkarte mit ähnlichem Wert (bis ±35 % bzw. ±1 €).</p>'}
 <div class="tr-sec">Mehrere Karten zusammen (${o.combos.length})</div>
-${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span></span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
+${o.combos.map(cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="sug"><div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return v==null?'–':eur0.format(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div></div>`}).join('')||'<p class="hlp">Keine passende Kombination aus 2–3 Karten (bis ±15 % bzw. ±0,25 €).</p>'}
 ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.length})</div><p class="hlp" style="margin-top:0">Bei günstigen Karten oft Verhandlungssache – sortiert nach dem Wert, der am nächsten liegt.</p>${o.dupes.map(dRow).join('')}`:''}
 <p class="hlp">Plus heißt: die gewünschte Karte ist mehr wert als dein Angebot. Bewertung wie bei den Vorschlägen.</p>`}`;
   }else{
     const {rows,count,miss}=suggestions();
-    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}<br><span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
-    const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${x.e!=null?`<br><span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
-    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span></span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
+    const offer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)||'<br>'}<span class="badge ${x.r[1]}">${x.r[0]} ${dTxt(x.d,x.e)}</span></span></div>`;
+    const dOffer=x=>`<div class="opt off">${trImg(x.t.img,x.t.fb)}<span class="t"><b>${esc(x.t.n)}${x.t.qty>1?' ×'+x.t.qty:''}</b>${pts(x.t.sub)}</span><span class="v">${fmt(x.t.v)}${g10H(x.t.sid,x.t.k)}${x.e!=null?`${gOn()?'':'<br>'}<span class="badge ${x.r?x.r[1]:'b-ok'}">${x.r?x.r[0]+' ':''}${dTxt(x.d,x.e)}</span>`:''}</span></div>`;
+    const combo=cb=>{const r=rate(cb.d,cb.e)||['Okay','b-ok',2];return `<div class="combo"><span class="cs">${cb.parts.map(p=>trImg(p.img,p.fb)).join('')}</span><span class="t"><b>${cb.parts.map(p=>esc(p.n)).join(' + ')}</b><span>${cb.parts.map(p=>fmt(p.v)).join(' + ')}</span>${gOn()?`<span class="g10">PSA 10 ${cb.parts.map(p=>{const v=g10(p.sid,gKey(p.sid,p.k));return v==null?'–':eur0.format(v)}).join(' + ')}</span>`:''}</span><span class="v">${fmt(cb.sum)}<br><span class="badge ${r[1]}">${r[0]} ${dTxt(cb.d,cb.e)}</span></span></div>`};
     body.innerHTML=`<details class="note"><summary>So bewerte ich die Vorschläge</summary><ul>
 <li>Für jede fehlende Karte aus <b>${esc(setName(CUR))}</b> suche ich passende Karten aus deinen anderen Bindern.</li>
 <li><b>Tauschbar:</b> alle Doppelten; aus anderen Sets auch die letzte Karte, außer sie hat den Haken „Letzte behalten“. Aus dem geöffneten Set nur Doppelte.</li>
@@ -2955,7 +2983,7 @@ ${o.dupes.length?`<div class="tr-sec">Deine Doppelten zum Anbieten (${o.dupes.le
 <li>Bei <b>günstigen Wunschkarten</b> (unter 3 €) zeige ich zusätzlich immer deine Doppelten, die vom Wert am nächsten liegen – auch wenn es nicht genau passt.</li></ul></details>
 ${!PS()?'<p class="note">Lade zuerst die Preise (Optionen → Preise aktualisieren), dann kann ich vergleichen.</p>':''}
 ${count?`<p class="sum">${rows.length} von ${miss} fehlenden Karten mit Vorschlag · ${count} tauschbar</p>`:'<p class="note">Noch nichts zum Tauschen: Trage Doppelte ein oder scanne Karten aus anderen Sets.</p>'}
-${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b>${pts([x.m.c.no,x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r].join(' · '))}</div><b>${fmt(x.m.v)}</b></button>
+${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trImg(tcgImg(x.m.c),x.m.c.img)}<div class="t"><b>${esc(x.m.c.n)}${x.m.pm<=2?`<span class="tag">Seite ${POS[x.m.i].p+1} fast voll</span>`:''}</b>${pts([x.m.c.no,x.m.c.v&&x.m.c.v!=='Holo'?x.m.c.v:x.m.c.r].join(' · '))}</div><b>${fmt(x.m.v)}${g10H(CUR,x.m.c.k)}</b></button>
 ${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
   }
   body.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.outerHTML='<span class="noimg"></span>'}));
@@ -3208,7 +3236,7 @@ function liveNeed(id){
 }
 function liveInfo(id){
   const e=LJ.get(id);if(!e||!e.j)return null;
-  if(!e.i||Date.now()-e.i.at>1500){const cv=candVars(e.j)[0],v=candVal(e.j,cv);e.i={at:Date.now(),v,s:fmt(v),miss:!candHave(cv)}}
+  if(!e.i||Date.now()-e.i.at>1500){const cv=candVars(e.j)[0],v=candVal(e.j,cv);e.i={at:Date.now(),v,s:fmt(v),g:gOn()?g10T(g10V(cv)):'',miss:!candHave(cv)}}
   return e.i;
 }
 // Gelesene Kartennummer unter den Karten mit gleichem Motiv suchen: Nummer und Gesamtzahl (oder Kürzel) müssen passen
@@ -3229,7 +3257,7 @@ function liveChanged(found){
 function liveStatus(t){const e=$('#lvStat');if(e.textContent!==t)e.textContent=t;e.hidden=!t}
 async function startLive(){
   liveStatus('Live-Scan wird gestartet …');if(!LTR){$('#lvSum').innerHTML='';$('#lvFin').disabled=true}
-  try{if(!window.PBLive)await loadScript('live.js?v=2')}catch(e){liveStatus('Live-Scan nicht ladbar. Prüfe die Internetverbindung.');return}
+  try{if(!window.PBLive)await loadScript('live.js?v=3')}catch(e){liveStatus('Live-Scan nicht ladbar. Prüfe die Internetverbindung.');return}
   if(!stream||!scanLive||$('#scan').hidden)return;
   if(!P||!P.usdEur)loadRate().then(r=>{if(r){ensureP();if(!P.usdEur)P.usdEur=r}}).catch(()=>{});
   tdSets().catch(()=>{});
@@ -3255,7 +3283,7 @@ function renderLiveList(keep){
     all+=x.on?x.q:0;if(x.on&&v!=null)sum+=v*x.q;
     // gleiches Motiv in mehreren Sets, Nummer nicht gelesen: Auswahl anbieten
     const alts=!x.sure&&x.cands.length>1?`<select data-la="${ix}" aria-label="Set wählen">${x.cands.map(id=>{const aj=LJ.get(id)&&LJ.get(id).j;if(!aj)liveNeed(id);return `<option value="${esc(id)}"${id===x.id?' selected':''}>${esc(aj?`${(aj.set&&aj.set.name)||''} · ${aj.localId}${aj.set&&aj.set.cardCount&&aj.set.cardCount.official?'/'+aj.set.cardCount.official:''}`:id)}</option>`}).join('')}</select>`:'';
-    return `<div class="lrow${x.on?'':' off'}"><div class="tcard"><button class="pick" role="checkbox" aria-checked="${x.on}" data-lt="${ix}" aria-label="${esc(j.name)} hinzufügen"><i>${ICON_CHK}</i></button><img alt="" src="${esc(jImg(j))}"><div class="t"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span${have?'':' class="miss"'}>${have?`Hast du: ${have}×`:S.b[cv.sid]?'Fehlt dir noch':'Neu · legt ein Masterset an'}</span></div><div class="v">${fmt(v)}${x.q>1&&v!=null?`<small>${x.q}× = ${fmt(v*x.q)}</small>`:''}</div></div>
+    return `<div class="lrow${x.on?'':' off'}"><div class="tcard"><button class="pick" role="checkbox" aria-checked="${x.on}" data-lt="${ix}" aria-label="${esc(j.name)} hinzufügen"><i>${ICON_CHK}</i></button><img alt="" src="${esc(jImg(j))}"><div class="t"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span${have?'':' class="miss"'}>${have?`Hast du: ${have}×`:S.b[cv.sid]?'Fehlt dir noch':'Neu · legt ein Masterset an'}</span></div><div class="v">${fmt(v)}${g10S(g10V(cv))}${x.q>1&&v!=null?`<small>${x.q}× = ${fmt(v*x.q)}</small>`:''}</div></div>
 ${x.on?`<div class="ed">${alts?`<span class="cwarn" style="flex:1 1 100%;margin:0">Dieses Motiv gibt es in mehreren Sets. Vergleiche die Nummer auf der Karte.</span>${alts}`:''}${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((y,vi)=>`<button role="radio" aria-checked="${vi===x.v}" class="${vi===x.v?'on':''}" data-lv="${ix}:${vi}">${esc(y.lab)}</button>`).join('')}</div>`:''}<div class="stp" style="margin-left:auto"><button data-lq="${ix}:-1" aria-label="Weniger"${x.q<=1?' disabled':''}>−</button><b>${x.q}</b><button data-lq="${ix}:1" aria-label="Mehr">+</button></div></div>`:''}</div>`}).join('');
   const foto=PHT.length||phBad,none=PHT.filter(x=>!x.n).length,pl=$('.phs')?$('.phs').scrollLeft:0;
   const note=[none?`Auf ${none===1?'einem Foto':none+' Fotos'} wurde keine Karte erkannt. Fotografiere gerade von oben und ohne Spiegelung.`:'',phBad?`${phBad===1?'Ein Bild konnte':phBad+' Bilder konnten'} nicht geöffnet werden.`:''].filter(Boolean).join(' ');
@@ -3296,7 +3324,7 @@ async function readPhotos(files){
   const show=t=>{if(!alive())return;if(t!=null)msg=t;const e=$('#phStat');if(e)e.textContent=msg||(files.length>1?`Foto ${Math.min(i+1,files.length)} von ${files.length}`:'Karten werden erkannt')+(sum?` · ${sum} Karte${sum>1?'n':''} erkannt`:'')+' …'};
   $('#scRes').hidden=true;$('#scDone').hidden=false;$('#scDoneT').textContent=files.length>1?'Fotos werden gelesen':'Foto wird gelesen';
   $('#scDoneBody').innerHTML='<div class="busy" role="status"><i class="spin"></i><span id="phStat"></span></div><div class="btns"><button class="ib" data-phstop>Abbrechen</button></div>';scFoot();show('');
-  try{if(!window.PBLive)await loadScript('live.js?v=2')}catch(e){photoFail(alive);return}
+  try{if(!window.PBLive)await loadScript('live.js?v=3')}catch(e){photoFail(alive);return}
   if(!P||!P.usdEur)loadRate().then(r=>{if(r){ensureP();if(!P.usdEur)P.usdEur=r}}).catch(()=>{});
   tdSets().catch(()=>{});
   const api={files:LIVE_FILES,status:show,match:liveMatch};
@@ -3374,7 +3402,7 @@ function renderCands(){
   $('#scCands').innerHTML=lastCands.map((j,ix)=>{
       const vs=candVars(j),sel=candSel[ix]||(candSel[ix]={v:0,q:1});if(sel.v>=vs.length)sel.v=0;
       const cv=vs[sel.v],v=candVal(j,cv),have=candHave(cv);
-      return `<div class="cand"><img alt="" src="${esc(jImg(j))}" onerror="this.outerHTML='<span class=&quot;noimg&quot;></span>'"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>
+      return `<div class="cand"><img alt="" src="${esc(jImg(j))}" onerror="this.outerHTML='<span class=&quot;noimg&quot;></span>'"><b>${esc(j.name)}</b><span>${esc((j.set&&j.set.name)||'')} · ${esc(j.localId)}${j.set&&j.set.cardCount&&j.set.cardCount.official?'/'+esc(j.set.cardCount.official):''}</span><span>${v!=null?'Wert ca. '+fmt(v):'kein Preis'}${j.rarity?' · '+esc(j.rarity):''}</span>${gOn()?`<span class="g10">${g10T(g10V(cv))}</span>`:''}
 ${vs.length>1?`<div class="cvar" role="radiogroup" aria-label="Variante">${vs.map((x,vi)=>`<button role="radio" aria-checked="${vi===sel.v}" class="${vi===sel.v?'on':''}" data-cv="${ix}:${vi}">${esc(x.lab)}</button>`).join('')}</div>`:''}
 <div class="cqty"><span>${have?`Hast du: ${have}×`:'Noch nicht im Binder'}</span><div class="stp"><button data-cq="${ix}:-1" aria-label="Weniger"${sel.q<=1?' disabled':''}>−</button><b>${sel.q}</b><button data-cq="${ix}:1" aria-label="Mehr">+</button></div></div>
 ${cv.rhv?'<span class="cwarn">Dieser Binder zeigt jede Karte einmal – das Reverse Holo zählt als normale Karte.</span>':''}
