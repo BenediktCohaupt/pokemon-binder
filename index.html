@@ -2704,7 +2704,7 @@ async function refreshPrices(){
    höchstens alle 14 Tage, das offene zuerst, dann das älteste, und teilt den Stand über den Abgleich (psa.json). */
 const PI='https://www.pokeinvest.io/api/',PSA_AGE=14*864e5,PSA_WAIT=12*3600e3;
 let PSAK=(k=>typeof k==='string'?k:'')(LS.get('pb30.psakey','')),psaBusy=false,psaErr='';
-const psaTried={};
+const psaTried={};let psaPushT=0; // einzeln geladene Karten gesammelt hochladen
 async function piGet(path){
   const r=await fetch(PI+path,{headers:{'X-API-Key':PSAK}});
   const lim=+r.headers.get('X-Calls-Limit'),use=+r.headers.get('X-Calls-Used');if(lim)LS.set('pb30.psause',[use,lim]);
@@ -2769,7 +2769,7 @@ function psaShow(){rerenderAll();if(!$('#scDone').hidden)liveListSoon()}
 function psaOne(j,done){
   const sid=(j.set&&j.set.id)||'',k=String(j.localId),id=sid+'|'+k,t=tpid(j);
   if(G.s[sid]||!okId(t)||!SIDR.test(sid)||!KR.test(k)||psaTried[id]||!psaReady()||(G.x[id]&&Date.now()-G.x[id].at<PSA_AGE))return;
-  psaTried[id]=1;piGet('prices/'+t).then(r=>{G.x[id]={at:Date.now(),v:r?psa10(r.graded):0};LS.set('pb30.psa',G);LJ.forEach(e=>{delete e.i});if(done)done()}).catch(e=>{psaErr=e.message});
+  psaTried[id]=1;piGet('prices/'+t).then(r=>{G.x[id]={at:Date.now(),v:r?psa10(r.graded):0};LS.set('pb30.psa',G);LJ.forEach(e=>{delete e.i});clearTimeout(psaPushT);psaPushT=setTimeout(pushPSA,5000);if(done)done()}).catch(e=>{psaErr=e.message});
 }
 function psaInfo(t){
   const e=$('#sPsaInfo'),u=LS.get('pb30.psause',null),sets=Object.values(G.s),n=sets.reduce((a,x)=>a+Object.keys(x.p).length,0),at=Math.max(0,...sets.map(x=>x.at));
