@@ -5,6 +5,7 @@ Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Si
 ## 1. Begrenzung von Anfragen (Rate Limiting)
 - Alle ausgehenden API-Aufrufe laufen über einen Begrenzer: TCGdex max. 20/s, GitHub max. 5/s, Wechselkurs max. 2 pro 10 s, PokeInvest max. 2/s.
 - Antworten 429/503 und das GitHub-Limit (`x-ratelimit-remaining: 0`) werden mit Pause (Retry-After bzw. Reset-Zeit, sonst 0,8 s / 1,6 s / 3,2 s) höchstens dreimal wiederholt.
+- Jede Anfrage hat ein Zeitlimit (15 s, GitHub 45 s), damit eine hängende Verbindung den Abgleich nicht blockiert.
 - „Preise aktualisieren“ ist pro Set höchstens einmal pro Minute möglich, „Jetzt synchronisieren“ höchstens alle 5 s, Änderungen werden 1,5 s gesammelt, bevor sie hochgeladen werden.
 - PSA-10-Preise: je Set höchstens alle 14 Tage, ein Abruf je 10 Karten (kostenlos sind 500 im Monat). Ist das Kontingent leer, pausiert die App 12 Stunden. Einzelne Karten aus Sets ohne Binder (Scanner, seltene Karte aus einem Pack) kosten je einen Abruf und werden 14 Tage gemerkt.
 - Fehlende Bilder und Set-Logos werden höchstens alle 6 Stunden nachgeladen, nur für die betroffenen Karten.
@@ -26,6 +27,12 @@ Die Binder-App ist eine statische Web-App (GitHub Pages) ohne eigenen Server. Si
 - Empfohlen: Fine-grained Token nur für ein Repository, nur „Contents: Read and write“, mit Ablaufdatum.
 - Die Sync-Daten liegen im eigenen privaten Repository `pokemon-binder-daten`. Der Token gilt nur dafür und kann die App nicht verändern. In das öffentliche App-Repository schreibt die App keine Sync-Daten mehr.
 - Alle Apps unter `benediktcohaupt.github.io` teilen sich den Browser-Speicher. Der Service Worker räumt deshalb nur Caches mit dem Präfix `pb30-` auf.
+
+## 4. Schutz vor Datenverlust
+- Änderungen gelten als offen (`dirty`, `sending`), bis GitHub das Speichern bestätigt hat. Sie überstehen Abbruch, Neustart und einen gleichzeitigen Abgleich und gehen beim Zurückkehren in die App oder wieder online erneut hoch.
+- Ist der Browser-Speicher voll, löscht die App zuerst nachladbare Setdaten; reicht das nicht, warnt sie.
+- Ein zweites Fenster übernimmt Änderungen sofort, statt sie zu überschreiben.
+- Der Service Worker ersetzt den alten Cache erst, wenn die neue Fassung vollständig geladen ist.
 
 ## Prüfliste vor jeder Änderung
 - [ ] Neue Anfrage an einen Dienst? → im Begrenzer (`RL`) und in der Content-Security-Policy eintragen.

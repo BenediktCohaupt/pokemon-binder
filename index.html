@@ -1031,6 +1031,12 @@ main.lvon.lvback .track,main.lvon.lvback .pnav{display:flex}main.lvback .lv{posi
    Höchstens N Anfragen pro Sekunde je Dienst, bei 429/503 oder GitHub-Limit mit Pause erneut versuchen (max. 3×). */
 const RL={'www.pokeinvest.io':{max:2,per:1000},'api.tcgdex.net':{max:20,per:1000},'api.github.com':{max:5,per:1000},'raw.githubusercontent.com':{max:5,per:1000},'open.er-api.com':{max:2,per:10000}};
 const _fetch=window.fetch.bind(window),rlQ={};let ghLimitUntil=0;
+// Zeitlimit je Anfrage: Eine hängende Verbindung darf Abgleich und Preise nicht bis zum Neustart blockieren
+async function timed(h,input,init){
+  const ms=/github/.test(h)?45000:15000;
+  try{return await _fetch(input,AbortSignal.timeout?{...init,signal:AbortSignal.timeout(ms)}:init)}
+  catch(e){throw e&&e.name==='TimeoutError'?new TypeError('network timeout'):e}
+}
 async function rlWait(h){const r=RL[h],q=rlQ[h]||(rlQ[h]=[]);
   for(;;){const now=Date.now();while(q.length&&now-q[0]>=r.per)q.shift();if(q.length<r.max){q.push(now);return}
     await new Promise(res=>setTimeout(res,r.per-(now-q[0])+5))}}
@@ -1038,7 +1044,7 @@ window.fetch=async function(input,init){
   let h='';try{h=new URL(typeof input==='string'?input:input.url,location.href).hostname}catch(e){}
   if(!RL[h])return _fetch(input,init);
   for(let a=0;;a++){
-    await rlWait(h);const r=await _fetch(input,init);
+    await rlWait(h);const r=await timed(h,input,init);
     const gl=h==='api.github.com'&&(r.status===403||r.status===429)&&r.headers.get('x-ratelimit-remaining')==='0';
     if(gl){const rs=+r.headers.get('x-ratelimit-reset');ghLimitUntil=rs?rs*1000:Date.now()+60000}
     if((r.status===429||r.status===503||gl)&&a<3){
@@ -1069,7 +1075,18 @@ function speedo(){let a=[];return {add(x){const t=performance.now();a.push([t,x]
   get(){if(a.length<2)return 0;const p=a[0],q=a[a.length-1];return performance.now()-q[0]>80?0:(q[1]-p[1])/Math.max(8,q[0]-p[0])}}}
 const pts=s=>`<span class="pts">${String(s).split(' · ').filter(Boolean).map(x=>`<i>${esc(x)}</i>`).join('')}</span>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// get: passt der gespeicherte Typ nicht zum Vorgabewert, gilt die Vorgabe
+const LS={get(k,d){try{const x=JSON.parse(localStorage.getItem(k));return x==null||(d!=null&&(typeof x!==typeof d||Array.isArray(x)!==Array.isArray(d)))?d:x}catch(e){return d}},
+  set(k,v){const t=JSON.stringify(v);try{localStorage.setItem(k,t);return true}catch(e){return lsFull(k,t)}}};
+// Speicher voll (alle Apps dieser Adresse teilen ihn): für Sammlung, Preise und Zugang zuletzt benutzte Setdaten opfern, die lassen sich neu laden
+let lsWarn=0;
+function lsFull(k,t){
+  if(!/^pb30\.(state|dirty|prices|psa|cfg)$/.test(k))return false;
+  const rc=LS.get('pb30.recent',{}),l=Object.keys(localStorage).filter(x=>x.startsWith('pb30.set.')&&x!=='pb30.set.'+homeSid()).sort((a,b)=>(rc[a.slice(9)]||0)-(rc[b.slice(9)]||0));
+  for(const x of l){localStorage.removeItem(x);try{localStorage.setItem(k,t);return true}catch(e){}}
+  if(Date.now()-lsWarn>60000){lsWarn=Date.now();toast('Speicher voll: Änderungen bleiben nur bis zum Schließen der App erhalten. Kopiere in den Optionen eine Sicherung.')}
+  return false;
+}
 const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
 const usd=new Intl.NumberFormat('de-DE',{style:'currency',currency:'USD'});
 const ICON_CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -1137,8 +1154,9 @@ async function loadTCGP(){
 function rebuildCur(){
   if(HOME){HOME.rebuild=true;return} // Karte aus einer Liste offen: nach dem Schließen nachholen
   if(CUR===SET30||loadingSet)return;const def=LS.get('pb30.set.'+CUR,null);if(!def)return;
-  const pg=curPage(),data=buildCards(def,B(CUR).m);
+  CMODE=B(CUR).m;const pg=curPage(),data=buildCards(def,CMODE);
   CARDS=data.cards;PAGES=data.pages;POS={};PAGES.forEach((p,pi)=>p.forEach((i,s2)=>{if(i>=0)POS[i]={p:pi,s:s2}}));
+  if(B().tot!==CARDS.length){B().tot=CARDS.length;changed('n:'+CUR)}
   buildBinder();lastPage=0;goPage(Math.min(pg,PAGES.length-1),false);updNav();updStats();if(LV)renderLV();
 }
 function price(c,sid=CUR){
@@ -1259,7 +1277,7 @@ function migrateP(p){
 }
 S=migrateS(S);P=migrateP(P);G=cleanG(LS.get('pb30.psa',null));
 // alte Sync-Schlüssel (nur Kartenschlüssel) auf das 30th-Set umstellen
-dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.startsWith('m:')||k==='pk')?k:'b:'+SET30+'|'+k));
+dirty=new Set([...dirty].map(k=>(k.startsWith('t:')||k.startsWith('b:')||k.startsWith('m:')||k.startsWith('n:')||k==='pk')?k:'b:'+SET30+'|'+k));
 const B=(sid=CUR)=>{if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};return S.b[sid]};
 const PS=(sid=CUR)=>P&&P.s&&P.s[sid]||null;
 const bk=(k,sid=CUR)=>'b:'+sid+'|'+k;
@@ -1393,12 +1411,23 @@ function mig30(){
 }
 /* ---------- Set-Definitionen (TCGdex) ---------- */
 const TDB='https://api.tcgdex.net/v2/';
-const SETMETA=()=>LS.get('pb30.setmeta',{});
+let SM=null;const SETMETA=()=>SM||(SM=LS.get('pb30.setmeta',{})); // im Speicher halten: wird je Karte gebraucht
 function setName(sid){if(sid===SET30)return '30th Celebration';const m=SETMETA()[sid];return (m&&m.n)||sid}
 // Karten eines TCGdex-Sets einmalig laden (mit Details: Seltenheit, Varianten, Preise)
 async function loadSetDefs(sid,progress,force){
   const key='pb30.set.'+sid,cached=LS.get(key,null);
+  const info=j=>{const vs=variantsOf(j);return {r:j.rarity||'',rev:!!(j.variants&&j.variants.reverse),vb:vs.vb,va:vs.va}};
   if(cached&&!force){
+    // Karten, deren Details beim ersten Laden fehlten (nd), nachholen: sonst fehlen Seltenheit und Reverse Holo für immer
+    if(!cached.nc){cached.nc=1;for(const c of cached.cards)if(!c.r)c.nd=1} // vor v86 gespeicherte Sets einmal prüfen
+    const nd=cached.cards.filter(c=>c.nd);
+    if(nd.length&&navigator.onLine){let n=0;const q=nd.slice();progress&&progress('Lade fehlende Karten …',0);
+      const w=async()=>{while(q.length){const c=q.shift();
+        try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(!r.ok&&r.status!==404)throw 0;
+          if(r.ok){const j=await r.json();Object.assign(c,info(j));if(!c.img&&j.image)c.img=j.image;if(!c.img&&!c.t)c.t=tpid(j)||undefined}
+          delete c.nd;n++;progress&&progress(`Lade fehlende Karten ${n}/${nd.length}`,n/nd.length)}
+        catch(e){q.length=0}}}; // nicht erreichbar: beim nächsten Öffnen weiter
+      await Promise.all(Array.from({length:8},w));if(n)LS.set(key,cached)}
     if(!(cached.v>=2)){
       const miss=cached.cards.filter(c=>!c.img&&!c.t);
       if(miss.length){progress&&progress('Lade fehlende Bilder …',0);let done=0;const q=miss.slice();
@@ -1417,15 +1446,15 @@ async function loadSetDefs(sid,progress,force){
   const deM={};for(const c of (de&&de.cards)||[])deM[c.id]=c.name;
   const off=(en.cardCount&&en.cardCount.official)||en.cards.length;
   const list=en.cards.slice();
-  const det={};let done=0;const q=list.slice();
-  async function worker(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)det[c.id]=await r.json()}catch(e){}done++;progress&&progress(`Lade Karten ${done}/${list.length}`,done/list.length)}}
+  const det={},none={};let done=0;const q=list.slice();
+  async function worker(){while(q.length){const c=q.shift();try{const r=await fetch(TDB+'en/cards/'+encodeURIComponent(c.id));if(r.ok)det[c.id]=await r.json();else if(r.status===404)none[c.id]=1}catch(e){}done++;progress&&progress(`Lade Karten ${done}/${list.length}`,done/list.length)}}
   await Promise.all(Array.from({length:8},worker));
   const cards=list.map(c=>{
-    const j=det[c.id]||{},v=j.variants||{},vs=variantsOf(j);
-    return {id:c.id,l:c.localId,n:c.name,de:deM[c.id]&&deM[c.id]!==c.name?deM[c.id]:'',r:j.rarity||'',img:c.image||j.image||'',t:c.image||j.image?undefined:tpid(j)||undefined,
-      rev:!!v.reverse,...(det[c.id]?{vb:vs.vb,va:vs.va}:{})};
+    const j=det[c.id]||{};
+    return {id:c.id,l:c.localId,n:c.name,de:deM[c.id]&&deM[c.id]!==c.name?deM[c.id]:'',r:'',img:c.image||j.image||'',t:c.image||j.image?undefined:tpid(j)||undefined,
+      rev:false,...(det[c.id]?info(j):none[c.id]?{}:{nd:1})};
   });
-  const def={sid,v:2,vv:1,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
+  const def={sid,v:2,vv:1,nc:1,name:en.name,off,serie:en.serie&&en.serie.name,at:Date.now(),cards};
   LS.set(key,def);
   // Preise gleich mitnehmen
   ensureP();const p={};
@@ -1463,13 +1492,13 @@ function cardsOf(sid){
   const def=LS.get('pb30.set.'+sid,null);if(!def)return [];
   return buildCards(def,B(sid).m).cards;
 }
-let loadingSet=false;
+let loadingSet=false,CMODE=''; // CMODE: Ansicht (std/master), mit der CARDS gebaut wurde
 async function openSet(sid,mode){
   if(loadingSet)return;leaveSet();loadingSet=true;
   const ov=$('#setLoad');
   try{
     if(mode&&!S.b[sid]){S.b[sid]={m:mode,h:{},d:{}};changed('m:'+sid)}
-    else if(!S.b[sid])S.b[sid]={m:'std',h:{},d:{}};
+    else if(!S.b[sid]){S.b[sid]={m:'std',h:{},d:{}};changed('m:'+sid)}
     let data;
     if(sid===SET30){data={cards:D30.cards,pages:D30.pages}}
     else{
@@ -1478,9 +1507,9 @@ async function openSet(sid,mode){
       data=buildCards(def,S.b[sid].m);
       const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:def.name};LS.set('pb30.setmeta',meta);
     }
-    if(S.b[sid].tot!==data.cards.length){S.b[sid].tot=data.cards.length;changed('m:'+sid)}
+    if(S.b[sid].tot!==data.cards.length){S.b[sid].tot=data.cards.length;changed('n:'+sid)} // n: nur die Kartenzahl, nicht die Ansicht
     if($('#track').children.length)LS.set('pb30.page.'+CUR,curPage());
-    CUR=sid;LS.set('pb30.cur',CUR);{const rc=LS.get('pb30.recent',{});rc[sid]=Date.now();LS.set('pb30.recent',rc)}
+    CUR=sid;CMODE=S.b[sid].m;LS.set('pb30.cur',CUR);{const rc=LS.get('pb30.recent',{});rc[sid]=Date.now();LS.set('pb30.recent',rc)}
     CARDS=data.cards;PAGES=data.pages;POS={};
     PAGES.forEach((p,pi)=>p.forEach((i,s)=>{if(i>=0)POS[i]={p:pi,s}}));
     if(CUR===SET30)applyXMap();
@@ -1525,16 +1554,21 @@ function updTitle(){const n=setName(homeSid());$('#setTitle').textContent=n;$('#
 async function loadSeries(force){
   const c=LS.get('pb30.series',null);
   if(!force&&c&&c.v===2&&Date.now()-c.at<7*864e5){SERIES=c.list;return SERIES}
-  const list=await fetch(TDB+'en/series').then(r=>r.json());
+  const was=(c&&c.v===2&&c.list)||[];let list;
+  try{list=await fetch(TDB+'en/series').then(r=>r.ok?r.json():Promise.reject(new Error('network')))}
+  catch(e){if(!was.length)throw e;SERIES=was;return SERIES} // offline: alte Liste weiter zeigen
   const deSets=await fetch(TDB+'de/sets').then(r=>r.ok?r.json():[]).catch(()=>[]);
   const deM={},deL={};for(const s of deSets){deM[s.id]=s.name;if(s.logo)deL[s.id]=s.logo}
-  const out=[];
+  const out=[];let miss=0;
   await Promise.all(list.filter(s=>s.id!=='tcgp').map(async(s,ix)=>{
-    try{const j=await fetch(TDB+'en/series/'+encodeURIComponent(s.id)).then(r=>r.json());
-      out.push({id:s.id,n:s.name,ix,logo:j.logo||'',sets:(j.sets||[]).filter(x=>x.id!=='30th-c').map(x=>({id:x.id,n:x.name,de:deM[x.id]&&deM[x.id]!==x.name?deM[x.id]:'',logo:x.logo||deL[x.id]||'',sym:x.symbol||'',slogo:j.logo||'',tot:x.cardCount&&x.cardCount.total,off:x.cardCount&&x.cardCount.official}))})}catch(e){}
+    try{const j=await fetch(TDB+'en/series/'+encodeURIComponent(s.id)).then(r=>r.ok?r.json():Promise.reject());
+      out.push({id:s.id,n:s.name,ix,logo:j.logo||'',sets:(j.sets||[]).filter(x=>x.id!=='30th-c').map(x=>({id:x.id,n:x.name,de:deM[x.id]&&deM[x.id]!==x.name?deM[x.id]:'',logo:x.logo||deL[x.id]||'',sym:x.symbol||'',slogo:j.logo||'',tot:x.cardCount&&x.cardCount.total,off:x.cardCount&&x.cardCount.official})).reverse()})}
+    catch(e){miss++;const o=was.find(x=>x.id===s.id);if(o)out.push({...o,ix})}
   }));
-  out.sort((a,b)=>b.ix-a.ix);out.forEach(s=>s.sets.reverse());
-  SERIES=out;LS.set('pb30.series',{v:2,at:Date.now(),list:out});if(CUR)updTitle();
+  if(!out.length)throw new Error('network');
+  out.sort((a,b)=>b.ix-a.ix);
+  SERIES=out;LS.set('pb30.series',{v:2,at:Date.now()-(miss?7*864e5-3600e3:0),list:out}); // unvollständig: in einer Stunde neu versuchen
+  if(CUR)updTitle();
   const meta=SETMETA();for(const s of out)for(const x of s.sets)meta[x.id]={...(meta[x.id]||{}),n:x.n,de:x.de,logo:x.logo};LS.set('pb30.setmeta',meta);
   return out;
 }
@@ -1552,10 +1586,11 @@ ${pr?`<span class="sp">${pr.h}${pr.t?`<i> / ${pr.t}</i>`:''}</span>`:''}</button
 const PK={};let pkT=null,pkMore=false;
 function pkSchedule(q){clearTimeout(pkT);pkT=setTimeout(()=>pkSearch(q),450)}
 async function pkSearch(q){
-  if(PK[q])return;PK[q]={busy:1};
+  if(PK[q]&&!PK[q].err)return;PK[q]={busy:1};
   try{
     const enc=encodeURIComponent(q);
-    const [en,de]=await Promise.all(['en','de'].map(l=>fetch(TDB+l+'/cards?name='+enc).then(r=>r.ok?r.json():[]).catch(()=>[])));
+    const [en,de]=await Promise.all(['en','de'].map(l=>fetch(TDB+l+'/cards?name='+enc).then(r=>r.ok?r.json():null).catch(()=>null)));
+    if(!en&&!de)throw 0;
     const ok={},ord={};let ix=0;for(const s of SERIES||[])for(const x of s.sets){ok[x.id]=1;ord[x.id]=ix++}
     const m={};
     for(const [l,arr] of [['en',en],['de',de]])for(const c of Array.isArray(arr)?arr:[]){
@@ -1627,7 +1662,7 @@ async function renderSets(){
   if(q&&!mine.length&&html.indexOf('<details')<0)html+=`<div class="empty"><b>Kein Set zu „${esc(q)}“ gefunden</b><p>Versuch den englischen oder deutschen Namen oder das Kürzel, z. B. „SSP“ oder „151“.</p></div>`;
   if(q.length>=3)html=`<section id="pkRes">${pkHTML(q)}</section>`+html;
   body.innerHTML=html;
-  if(q.length>=3&&!PK[q])pkSchedule(q);
+  if(q.length>=3&&(!PK[q]||PK[q].err))pkSchedule(q);
   const lc=LS.get('pb30.series',null);
   if(!q&&lc&&SERIES.some(s=>s.sets.some(x=>!x.logo))&&Date.now()-(lc.lgChk||0)>6*3600e3){
     lc.lgChk=Date.now();LS.set('pb30.series',lc);
@@ -1738,7 +1773,10 @@ function setDup(i,n){
   changed(bk(k));refreshSlot(i);updStats();
 }
 function changed(k){dirty.add(k);saveLocal();schedulePush()}
-function saveLocal(){avRefresh();LS.set('pb30.state',S);LS.set('pb30.dirty',[...dirty])}
+// sending = Änderungen, die gerade hochgeladen werden. Sie gelten bis zur Bestätigung als offen, sonst gingen sie verloren,
+// wenn die App währenddessen beendet wird oder ein Abgleich den alten Stand bringt.
+let sending=new Set();const openKeys=()=>new Set([...sending,...dirty]);
+function saveLocal(){avRefresh();LS.set('pb30.state',S);LS.set('pb30.dirty',[...openKeys()])}
 
 /* ---------- Detail (enlarge + flip) ---------- */
 // Offene Karte: SP = Stelle in der Wischreihenfolge SEQ (-1 = keine offen), openI = Index in CARDS (-1, solange das Set noch lädt)
@@ -2027,13 +2065,6 @@ async function loadDE(){
     try{const j=await fetch('https://api.tcgdex.net/v2/de/sets/'+s).then(r=>r.ok?r.json():null);for(const c of (j&&j.cards)||[])m[c.id]=c.name}catch(e){}
   }));
   if(Object.keys(m).length){DE={at:Date.now(),m};LS.set('pb30.de',DE);if(LV)renderLV()}
-}
-async function fillTradeDE(){
-  const ids=Object.keys(S.t).filter(id=>S.t[id]&&S.t[id].de===undefined);
-  for(const id of ids.slice(0,60)){
-    try{const r=await fetch('https://api.tcgdex.net/v2/de/cards/'+encodeURIComponent(id));const j=r.ok?await r.json():null;
-      if(S.t[id]){S.t[id].de=j&&j.name&&j.name!==S.t[id].n?j.name:'';changed('t:'+id)}}catch(e){}
-  }
 }
 
 /* ---------- Listenansicht anstelle des Binders ---------- */
@@ -2472,8 +2503,9 @@ function openPkStat(){const ov=$('#pkStat');renderPkStat();ov.hidden=false;$('#p
 function closePkStat(){const ov=$('#pkStat');if(ov.hidden)return;ov.classList.remove('on');setTimeout(()=>{if(!ov.classList.contains('on'))ov.hidden=true},250)}
 function bindPacks(){
   addEventListener('pagehide',bpFlush);document.addEventListener('visibilitychange',()=>{if(document.hidden)bpFlush()});
-  // Zweiter Tab im selben Browser nutzt denselben Zähler: dessen Stand sofort übernehmen, sonst ginge ein Pack verloren
-  addEventListener('storage',e=>{if(e.key!=='pb30.state'||!e.newValue)return;try{S.pk=mergePk(S.pk,cleanPk(JSON.parse(e.newValue).pk))}catch(x){}});
+  // Zweiter Tab im selben Browser: dessen Stand sofort übernehmen, sonst überschriebe das nächste Häkchen hier alles von dort
+  let stT=0;addEventListener('storage',e=>{if(e.key==='pb30.setmeta')SM=null;if(e.key!=='pb30.state'||!e.newValue)return;
+    try{mergeState(JSON.parse(e.newValue))}catch(x){return}clearTimeout(stT);stT=setTimeout(rerenderAll,100)});
   $('#pkStB').onclick=openPkStat;$('#pkStX').onclick=closePkStat;
   $('#bPacks').onclick=()=>{if(!$('#pkStat').hidden){closePkStat();return}if(!$('#packs').hidden){const b=$('#packsBody');if($('#packsQ').value){$('#packsQ').value='';renderPacks();b.scrollTop=0}else if(b.scrollTop>40)b.scrollTo({top:0,behavior:'smooth'});else closePacks();return}closeAllLayers();openPacks()};
   $('#packsX').onclick=closePacks;$('#packsQ').addEventListener('input',()=>{renderPacks();$('#packsBody').scrollTop=0});
@@ -2837,8 +2869,9 @@ function syncUI(state,msg){
   $('#syncTxt').textContent=msg;
   $('#sStat').textContent=connected()?`Verbunden mit ${CFG.owner}/${CFG.repo} · ${msg}`:'Nicht verbunden – Häkchen werden nur auf diesem Gerät gespeichert.';
 }
+const ghFetch=(u,o)=>fetch(u,o).catch(()=>{throw new Error('keine Verbindung zu GitHub, die App versucht es später erneut')});
 async function gh(path,opt={}){
-  const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+CFG.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  const r=await ghFetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+CFG.token,'X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
   if(r.status===404)return {status:404};
   const j=r.status===204?{}:await r.json().catch(()=>({}));
   return {status:r.status,ok:r.ok,j};
@@ -2871,19 +2904,26 @@ async function writeFile(name,obj,prevSha,msg){
   if(r.ok)return r.j.content.sha;
   const e=new Error(ghErr(r.status));e.status=r.status;throw e;
 }
-let pushT=null,pushing=false,again=false;
+let pushT=null,pushing=false,again=false,pushN=0;
 function schedulePush(){if(!connected()){syncUI('', 'Nur lokal');return}if(oldRepo()){oldHint();return}syncUI('busy','Ungespeichert …');clearTimeout(pushT);pushT=setTimeout(pushState,1500)}
 // Umzug vom App-Repository: Das erste umgezogene Gerät bringt seine ganze Sammlung mit, auch wenn ein anderes Gerät
 // im privaten Repository schon einen eigenen Stand angelegt hat. „mig“ im Stand zeigt, dass das erledigt ist.
-let MIG=LS.get('pb30.mig',0);
+let MIG=LS.get('pb30.mig',null)||0;
 function setMig(v){MIG=v;LS.set('pb30.mig',v)}
 function markAll(){for(const sid in S.b){dirty.add('m:'+sid);for(const k of Object.keys(S.b[sid].h).concat(Object.keys(S.b[sid].d)))dirty.add(bk(k,sid))}for(const id of Object.keys(S.t))dirty.add('t:'+id)}
 function mergeRemote(remote){
   if(!oldRepo()){if(remote&&remote.mig)setMig(1);else if(MIG==='neu'){markAll();setMig(1)}}
+  mergeState(remote);mig30();
+}
+// Fremden Stand übernehmen, eigene noch nicht hochgeladene Änderungen behalten.
+// GONE: gerade offene Sets, die es dort nicht mehr gibt; leer werden sie nicht wieder hochgeladen
+const GONE=new Set();
+function mergeState(remote){
   const m=migrateS(JSON.parse(JSON.stringify(remote||{})));
-  for(const k of dirty){
+  for(const k of openKeys()){
     if(k==='t:*'){m.t={};continue}
     if(k.startsWith('t:')){const id=k.slice(2);if(S.t&&S.t[id])m.t[id]=S.t[id];else delete m.t[id];continue}
+    if(k.startsWith('n:')){const a=S.b[k.slice(2)],r=m.b[k.slice(2)];if(a&&r&&a.m===r.m)r.tot=a.tot;continue}
     if(k.startsWith('m:')){const sid=k.slice(2);if(!S.b[sid]){delete m.b[sid];if(m.ci)for(const c in m.ci)if(c.startsWith(sid+'|'))delete m.ci[c];continue}if(S.b[sid]){const r=m.b[sid]||{h:{},d:{}};m.b[sid]={...r,m:S.b[sid].m,tot:S.b[sid].tot};if(S.b[sid].ka)m.b[sid].ka=1;else delete m.b[sid].ka}continue}
     if(k.startsWith('b:')){const [sid,ck]=k.slice(2).split('|');const lb=S.b[sid];if(!lb)continue;
       const rb=m.b[sid]||(m.b[sid]={m:lb.m,tot:lb.tot,h:{},d:{}});
@@ -2893,15 +2933,16 @@ function mergeRemote(remote){
       const ci=S.ci&&S.ci[sid+'|'+ck];if(ci){m.ci=m.ci||{};m.ci[sid+'|'+ck]=ci}}
   }
   m.pk=mergePk(m.pk,S.pk);
-  S=m;if(!S.b[CUR])S.b[CUR]={m:'std',h:{},d:{}};
-  mig30();
+  S=m;for(const sid of new Set([CUR,homeSid()]))if(!S.b[sid]){S.b[sid]={m:'std',h:{},d:{}};GONE.add(sid)}
 }
+const binEmpty=b=>!Object.keys(b.h).length&&!Object.keys(b.d).length;
+const pushB=()=>Object.fromEntries(Object.entries(S.b).filter(([sid,b])=>!(GONE.has(sid)&&binEmpty(b))));
 async function pullState(){
   if(!connected())return;
   syncUI('busy','Lade …');
   try{
     await ensureBranch();
-    const f=await readFile('state.json');
+    let f,n;do{n=pushN;f=await readFile('state.json')}while(n!==pushN); // währenddessen hochgeladen: der gelesene Stand ist schon alt
     if(f){sha.state=f.sha;mergeRemote(f.data);saveLocal();rerenderAll()}
     else{markAll();if(MIG==='neu')setMig(1)}
     if(!$('#pkStat').hidden)renderPkStat();
@@ -2919,23 +2960,19 @@ async function pullState(){
 async function pushState(){
   if(!connected()||oldRepo())return;
   if(pushing){again=true;return}
-  pushing=true;const sending=new Set(dirty);dirty.clear();saveLocal();
-  syncUI('busy','Speichere …');
+  pushing=true;syncUI('busy','Speichere …');
   try{
-    for(let t=0;t<3;t++){
+    for(let t=0;;t++){
+      for(const k of dirty)sending.add(k);dirty.clear();saveLocal();
       try{
-        sha.state=await writeFile('state.json',{v:2,b:S.b,t:S.t,ci:S.ci,pk:S.pk,...(MIG===1?{mig:1}:{}),at:new Date().toISOString()},sha.state,'Binder aktualisiert');
-        syncUI('ok','Synchronisiert');break;
+        sha.state=await writeFile('state.json',{v:2,b:pushB(),t:S.t,ci:S.ci,pk:S.pk,...(MIG===1?{mig:1}:{}),at:new Date().toISOString()},sha.state,'Binder aktualisiert');
+        pushN++;sending.clear();saveLocal();syncUI('ok','Synchronisiert');break;
       }catch(e){
-        if(e.status===409||e.status===422){
-          for(const k of sending)dirty.add(k);
-          const f=await readFile('state.json');sha.state=f?f.sha:null;if(f){mergeRemote(f.data);rerenderAll()}
-          for(const k of dirty)sending.add(k);dirty.clear();
-          if(t===2)throw e;
-        }else throw e;
+        if((e.status!==409&&e.status!==422)||t===2)throw e;
+        const f=await readFile('state.json');sha.state=f?f.sha:null;if(f){mergeRemote(f.data);rerenderAll()}
       }
     }
-  }catch(e){for(const k of sending)dirty.add(k);saveLocal();syncUI('err','Nicht gespeichert – '+e.message)}
+  }catch(e){for(const k of sending)dirty.add(k);sending.clear();saveLocal();syncUI('err','Nicht gespeichert – '+e.message)}
   finally{pushing=false;if(again){again=false;pushState()}}
 }
 async function pushPrices(){
@@ -2955,7 +2992,12 @@ let lateAll=false,lateBack=false,psaViewT=0;
 function showBack(){lateBack=false;if(openI>=0){$('#fBack').innerHTML=backHTML(openI);bindBack(openI)}}
 function rerenderAll(){
   if(SP>=0){lateAll=true;if(swStop||swX||swGo)lateBack=true;else showBack();return}
-  lateAll=false;CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade()}
+  lateAll=false;
+  // anderes Gerät hat den offenen Binder gelöscht oder umgestellt
+  let out=false;for(const sid of GONE){if(S.b[sid]&&!binEmpty(S.b[sid]))dirty.add('m:'+sid);else if(sid!==SET30){delete S.b[sid];if(sid===CUR)out=true}}GONE.clear();
+  if(out){saveLocal();openSet(SET30);return}
+  if(CUR!==SET30&&B().m!==CMODE)rebuildCur();
+  CARDS.forEach((c,i)=>refreshSlot(i));updStats();if(LV)renderLV();if(!$('#shTrade').hidden)renderTrade()}
 
 /* ---------- Sheets ---------- */
 function openSheet(id){$(id).hidden=false}
@@ -3006,7 +3048,6 @@ function eurOf(p){
 const isAvg=(sid,k)=>{const p=pEntry(sid,priceKey(sid,k));return !!(p&&p.u!=null&&P&&P.usdEur&&p.c!=null)};
 const fmtT=(v,sid,k)=>(v!=null&&isAvg(sid,k)?'Ø\u00a0':'')+fmt(v);
 const tv30=c=>valOf(CUR,c.k);
-const tvX=id=>eurOf(P&&P.x&&P.x[id]);
 const TD='https://api.tcgdex.net/v2/en/';
 const tdImg=(img,q)=>okImg(img)?img+'/'+(q||'low')+'.webp':'';
 // TCGPlayer-Produktnummer aus TCGdex-Kartendetails (Ersatz, wenn TCGdex kein Bild hat, z. B. bei Promos)
@@ -3016,7 +3057,7 @@ function tpid(j){if(!j)return null;
   return null}
 const tpImg=(t,big)=>okId(t)?`https://tcgplayer-cdn.tcgplayer.com/product/${t}_in_${big?'1000x1000':'400x400'}.jpg`:'';
 const jImg=j=>j.image?tdImg(j.image):(tpImg(tpid(j))||ptcgImg(j.id));
-const CODE_MAP={'30C':'30th',SVI:'sv01',PAL:'sv02',OBF:'sv03',MEW:'sv03.5',PAR:'sv04',PAF:'sv04.5',TEF:'sv05',TWM:'sv06',SFA:'sv06.5',SCR:'sv07',SSP:'sv08',PRE:'sv08.5',JTG:'sv09',DRI:'sv10',SVP:'svp',MEP:'mep',MEE:'mee',SVE:'sve'};
+const CODE_MAP={'30C':'30th',SVI:'sv01',PAL:'sv02',OBF:'sv03',MEW:'sv03.5',PAR:'sv04',PAF:'sv04.5',TEF:'sv05',TWM:'sv06',SFA:'sv06.5',SCR:'sv07',SSP:'sv08',PRE:'sv08.5',JTG:'sv09',DRI:'sv10',BLK:'sv10.5b',WHT:'sv10.5w',MEG:'me01',PFL:'me02',ASC:'me02.5',POR:'me03',CRI:'me04',PBL:'me05',DLR:'me06',SVP:'svp',MEP:'mep',MEE:'mee',SVE:'sve'};
 const IGNORE=new Set(['EN','DE','FR','IT','ES','PT','THE','AND','POKEMON','ILLUS','HP','GAME','FREAK','NINTENDO','CREATURES','INC']);
 
 function tradables(){
@@ -3104,7 +3145,7 @@ function movePill(){
   if(pillAt==null){pill.style.transition='none';requestAnimationFrame(()=>pill.style.transition='')}
   tabs.style.setProperty('--l',l+'px');tabs.style.setProperty('--r',rr+'px');pillAt=l;
 }
-let ttab='sug',tSort=LS.get('pb30.tsort','p-d');
+let ttab='sug';
 function trImg(src,fb){if(!src)return '<span class="noimg"></span>';return `<img loading="lazy" alt="" src="${esc(src)}"${fb?` data-fb="${esc(fb)}"`:''}>`}
 function renderTrade(){
   const body=$('#tBody');
@@ -3140,11 +3181,6 @@ ${rows.map(x=>`<div class="sug"><button class="hd hdb" data-for="${x.m.i}">${trI
 ${x.dup?`<div class="give">Doppelte zum Anbieten:</div>${x.dup.map(dOffer).join('')}`:`<div class="give">Dafür geben:</div>${x.single.map(offer).join('')}${x.combo?combo(x.combo):''}`}</div>`).join('')}`;
   }
   body.querySelectorAll('img').forEach(im=>im.addEventListener('error',()=>{const f=im.dataset.fb;im.dataset.fb='';if(f&&im.src!==f)im.src=f;else im.outerHTML='<span class="noimg"></span>'}));
-}
-function setTradeQty(id,q){
-  if(!S.t[id])return;
-  if(q<=0)delete S.t[id];else S.t[id].q=Math.min(99,q);
-  changed('t:'+id);renderTrade();
 }
 
 /* ---------- Scanner + Kartensuche (TCGdex) ---------- */
@@ -3233,7 +3269,7 @@ async function loadOCR(st){
   await OCR.load(st);
   return OCR;
 }
-const KNOWN=Object.keys(CODE_MAP).concat(['MEG','PFL','ASC','POR','BLK','WHT','SVE']);
+const KNOWN=Object.keys(CODE_MAP);
 const L2D={O:'0',I:'1',L:'1',S:'5',B:'8',Z:'2',G:'6'},D2L={'0':'O','1':'I','5':'S','8':'B','2':'Z','6':'G'};
 function fixCode(raw){
   let t=(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -3339,12 +3375,13 @@ async function tdSets(){
   SETS=list.map(s=>({id:s.id,name:s.name,off:s.cardCount&&s.cardCount.official,tot:s.cardCount&&s.cardCount.total}));
   LS.set('pb30.tdsets',{at:Date.now(),list:SETS});return SETS;
 }
+// Karte zu Set und Nummer: null = gibt es nicht, undefined = nicht erreichbar
 async function tdCard(setId,num){
-  const n=parseInt(num,10);const vars=[...new Set([String(n).padStart(3,'0'),String(n),String(n).padStart(2,'0')])];
+  const m=/^([A-Z]*)0*(\d+)([A-Z]?)$/.exec(String(num).toUpperCase()),vars=m?[...new Set([m[1]?2:3,1,2,3].map(n=>m[1]+m[2].padStart(n,'0')+m[3].toLowerCase()))]:[String(num)];let off=false;
   for(const v of vars){
-    try{const r=await fetch(TD+'cards/'+encodeURIComponent(setId+'-'+v));if(r.ok)return await r.json()}catch(e){}
+    try{const r=await fetch(TD+'cards/'+encodeURIComponent(setId+'-'+v));if(r.ok)return await r.json();if(r.status!==404)off=true}catch(e){off=true}
   }
-  return null;
+  return off?undefined:null;
 }
 let finding=false;
 async function findCards(keep){
@@ -3358,15 +3395,15 @@ async function findCardsRun(keep){
   try{
     const sets=await tdSets();const tries=[];
     if(code&&CODE_MAP[code])tries.push(CODE_MAP[code]);
-    if(tot){const hits=sets.filter(s=>String(s.off)===tot).slice(-8).reverse();for(const s of hits)if(!tries.includes(s.id))tries.push(s.id)}
+    if(tot){const hits=sets.filter(s=>String(s.off)===tot&&!/^(P-)?[A-Z]/.test(s.id)).slice(-8).reverse();for(const s of hits)if(!tries.includes(s.id))tries.push(s.id)}
     if(!tries.length&&code){const s=sets.find(s=>s.id.toUpperCase()===code||s.id.toUpperCase().replace(/\./g,'')===code);if(s)tries.push(s.id)}
-    const res=(await Promise.all(tries.slice(0,10).map(id=>tdCard(id,num)))).filter(Boolean);
+    const all=await Promise.all(tries.slice(0,10).map(id=>tdCard(id,num))),res=all.filter(Boolean);
+    if(!res.length&&all.includes(undefined))throw 0;
     lastCands=res;candSel=res.map(()=>({v:0,q:1}));
     $('#scState').innerHTML=(keep===true?hitChips():'')+(res.length?`<p class="hlp">${res.length>1?'Mehrere Treffer – tippe auf deine Karte.':'Gefunden:'}</p>`:($('#scFix').open=true,'<p class="note">Keine Karte gefunden. Prüfe Nummer und Gesamtzahl (die Zahl hinter dem Schrägstrich) oder das Setkürzel.</p>'));
     renderCands();
   }catch(e){$('#scState').innerHTML='<p class="note">Kartendatenbank nicht erreichbar. Prüfe die Internetverbindung.</p>'}
 }
-const scanTarget='binder';
 /* ---------- Live-Scan: mehrere Karten gleichzeitig (live.js, vision.js, live-worker.js) ---------- */
 let scanLive=LS.get('pb30.scanlive',false)===true,liveKeep=false;
 let LTR=null,LI=[],PHF=[],PHT=[],phRun=0,phBad=0,picking=false; // Verfolgung des laufenden Durchgangs, Liste nach „Fertig“
@@ -3581,7 +3618,7 @@ function commitCard(j,vi,qty){
   const isNew=!S.b[sid];if(isNew)S.b[sid]={m:sid===SET30?'pc':'master',h:{},d:{}};const b=B(sid);
   rememberCard(sid,bk0,j);
   if(isNew){changed('m:'+sid);const meta=SETMETA();meta[sid]={...(meta[sid]||{}),n:(j.set&&j.set.name)||sid};LS.set('pb30.setmeta',meta)}
-  const prev={h:b.h[k],d:b.d[k]};
+  const prev={h:b.h[k]};
   const prevRv=b.rv&&b.rv[k];
   if(b.h[k])b.d[k]=(b.d[k]||0)+q;else{b.h[k]=1;if(q>1)b.d[k]=(b.d[k]||0)+q-1;b.rv=b.rv||{};if(cv.rhv)b.rv[k]=1;else if(cv.alt)b.rv[k]=2;else delete b.rv[k]}
   changed(bk(k,sid));
@@ -3593,7 +3630,9 @@ function commitCard(j,vi,qty){
   const sync=()=>{if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)refreshSlot(i);updStats()}};sync();
   const what=prev.h?`+${q} doppelt`:(q>1?`abgehakt + ${q-1} doppelt`:'abgehakt');
   const entry={n:j.name+(vs.length>1?' · '+cv.lab:''),sub:`${setName(sid)} · ${what}${isNew?' · neues Masterset':''}`,img:jImg(j),
-    undo:()=>{if(prev.h)b.h[k]=1;else delete b.h[k];if(prev.d)b.d[k]=prev.d;else delete b.d[k];if(b.rv){if(prevRv)b.rv[k]=prevRv;else delete b.rv[k]}changed(bk(k,sid));sync()}};
+    // genau die q Karten wieder abziehen: dieselbe Karte kann im Durchgang mehrmals vorkommen, und S kann inzwischen neu sein
+    undo:()=>{const b=S.b[sid];if(!b)return;const n=(b.h[k]?1:0)+(b.d[k]||0)-q;
+      if(n>0){b.h[k]=1;if(n>1)b.d[k]=n-1;else delete b.d[k]}else{delete b.h[k];delete b.d[k];if(b.rv){if(prevRv)b.rv[k]=prevRv;else delete b.rv[k]}}changed(bk(k,sid));sync()}};
   return entry;
 }
 // Knöpfe aus dem Inhalt in die feste Fußleiste verschieben, Scroll-Pfeil aktualisieren
@@ -3754,6 +3793,8 @@ function bindGestures(){
   // Leistenzustand aktuell halten
   new MutationObserver(()=>tabState()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
 }
+// Zurück in der App oder wieder online: abgleichen, dabei gehen auch liegengebliebene Änderungen mit
+function catchUp(){if(connected()&&!pushing)pulling=pullState();if(CUR)dailyPrices()}
 function bind(){
   bindGestures();
   const hdr=()=>{document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px')};hdr();addEventListener('resize',hdr);setTimeout(hdr,300);setTimeout(()=>tabState(),350);addEventListener('resize',()=>tabGlide());
@@ -3857,14 +3898,8 @@ function bind(){
   $('#bTrade').onclick=()=>{if(!$('#shTrade').hidden){if(ttab==='for'){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}closeSheets();return}closeAllLayers();document.documentElement.style.setProperty('--hdr',$('header.top').offsetHeight+'px');$('#tBody').innerHTML='<div class="skl"></div><div class="skl"></div><div class="skl"></div>';openSheet('#shTrade');setTimeout(()=>{renderTrade();$('#tBody').scrollTop=tSc},30)};
   $('#tBody').addEventListener('click',e=>{if(e.target.closest('[data-tt-back]')){ttab='sug';forI=-1;renderTrade();$('#tBody').scrollTop=tSc;return}
     const f=e.target.closest('[data-for]');if(f){tSc=$('#tBody').scrollTop;forI=+f.dataset.for;ttab='for';renderTrade();$('#tBody').scrollTop=0}});
-  $('#tBody').addEventListener('change',e=>{if(e.target.id==='tSort'){tSort=e.target.value;LS.set('pb30.tsort',tSort);renderTrade()}});
   $('#tTabs').onclick=e=>{const b=e.target.closest('[data-tt]');if(b){ttab=b.dataset.tt;renderTrade()}};
   $('#tBody').addEventListener('click',e=>{
-    const q=e.target.closest('[data-tq]');if(q){const id=q.dataset.tq;setTradeQty(id,(S.t[id].q||1)+(+q.dataset.dq));return}
-    const d=e.target.closest('[data-ls]');if(d){const sid=d.dataset.ls,k=d.dataset.lk,dq=+d.dataset.dq;
-      if(sid===CUR){const i=CARDS.findIndex(c=>c.k===k);if(i>=0)setDup(i,dups(k)+dq)}
-      else{const b=B(sid),n=Math.max(0,(b.d[k]||0)+dq);if(n)b.d[k]=n;else delete b.d[k];changed(bk(k,sid))}
-      renderTrade();return}
     const o=e.target.closest('[data-open]');if(o){const i=+o.dataset.open;openCard(i,o.querySelector('img')||o)}
   });
   $('#scX').onclick=()=>scanSession.length?finishScan():closeScanner();$('#scX2').onclick=()=>scanSession.length?finishScan():closeScanner();
@@ -3918,13 +3953,14 @@ function bind(){
   holdBtn($('#sImpGo'),'Zum Übernehmen gedrückt halten – ersetzt deine Häkchen',()=>{
     try{const raw=$('#sImp').value;if(raw.length>3e6){toast('Die Sicherung ist zu groß (über 3 MB) – das ist keine Sicherung dieser App.');return}
       const j=JSON.parse(raw);if(!j||typeof j!=='object'||(!j.h&&!j.b))throw 0;
-      const oldT=S.t||{},oldPk=S.pk;S=migrateS({h:j.h,d:j.d,b:j.b,ci:j.ci,pk:j.pk,t:j.t&&typeof j.t==='object'?j.t:oldT});S.pk=mergePk(S.pk,oldPk);dirty.add('pk');migrateTrade();
-      for(const id in S.t)dirty.add('t:'+id);
-      for(const sid in S.b){dirty.add('m:'+sid);for(const k of Object.keys(S.b[sid].h).concat(Object.keys(S.b[sid].d)))dirty.add(bk(k,sid))}saveLocal();rerenderAll();schedulePush();$('#sImpBox').hidden=true;toast('Sicherung übernommen');
+      const oldT=S.t||{},oldPk=S.pk;markAll(); // auch wegfallende Karten und Binder als geändert merken, sonst kommen sie beim Abgleich zurück
+      S=migrateS({h:j.h,d:j.d,b:j.b,ci:j.ci,pk:j.pk,t:j.t&&typeof j.t==='object'?j.t:oldT});S.pk=mergePk(S.pk,oldPk);dirty.add('pk');migrateTrade();
+      markAll();if(!S.b[CUR])GONE.add(CUR);saveLocal();rerenderAll();schedulePush();$('#sImpBox').hidden=true;toast('Sicherung übernommen');
     }catch(e){toast('Das ist keine gültige Sicherung – kopiere sie vollständig über „Sicherung kopieren“ und füge sie hier ein.')}
   });
 
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(connected()&&!pushing&&(!dirty.size||!sha.state))pulling=pullState();if(CUR)dailyPrices()});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;catchUp()});
+  addEventListener('online',catchUp);
 }
 
 /* ---------- Start ---------- */
@@ -3955,6 +3991,7 @@ async function start(){
   if(migrateTrade())toast('Tauschkarten wurden in ihre Mastersets übernommen');
   if(mig30())toast('30th-Binder umgebaut: jede Karte einmal, die MEP-Promos liegen jetzt im Promo-Set');
   await openSet(want===SET30||S.b[want]?want:SET30);
+  if(!$('#track').children.length)await openSet(SET30); // gemerktes Set nicht ladbar (offline)
   if(connected())pulling=pullState();else syncUI('','Nur lokal');
   if(oldRepo())setTimeout(()=>toastAct('Sync pausiert: bitte auf das private Repository umstellen','Einrichten',()=>$('#bSet').click(),9000),1500);
   loadTCGP();
